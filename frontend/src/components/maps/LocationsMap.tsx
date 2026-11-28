@@ -139,25 +139,25 @@ const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const buildInfoWindowContent = (location: LocationWithActivity, t: TFunction, faults?: FindingsByLocationItem) => {
-  const address = location.address ?? '—'
-  const status = resolveLocationStatus(location)
-  const statusMeta = getStatusVariant(status, t)
-  const faultsLine =
-    faults && faults.open > 0
-      ? `<div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: ${faults.out_of_service > 0 ? FAULT_RED : FAULT_AMBER};">
-        <span>${escapeHtml(t('findings:locationBadge.open', { count: faults.open }))}${faults.out_of_service > 0 ? ` · ${escapeHtml(t('findings:locationBadge.outOfService', { count: faults.out_of_service }))}` : ''}</span>
-      </div>${faults.to_order > 0 ? `<div style="font-size: 12px; color: #0369a1; margin-bottom: 6px;">${escapeHtml(t('findings:locationBadge.toOrder'))}: ${faults.to_order}</div>` : ''}`
-      : ''
+  const address = location.address ? escapeHtml(location.address) : ''
+  const statusMeta = getStatusVariant(resolveLocationStatus(location), t)
+  const chips: string[] = [
+    `<span class="lm-iw__chip"><span class="lm-iw__dot" style="background:${statusMeta.color}"></span>${escapeHtml(statusMeta.label)}</span>`,
+  ]
+  if (faults && faults.open > 0) {
+    const tone = faults.out_of_service > 0 ? 'lm-iw__chip--red' : 'lm-iw__chip--amber'
+    const text = `${t('findings:locationBadge.open', { count: faults.open })}${faults.out_of_service > 0 ? ` · ${t('findings:locationBadge.outOfService', { count: faults.out_of_service })}` : ''}`
+    chips.push(`<span class="lm-iw__chip ${tone}">${escapeHtml(text)}</span>`)
+    if (faults.to_order > 0) {
+      chips.push(`<span class="lm-iw__chip lm-iw__chip--blue">${escapeHtml(`${t('findings:locationBadge.toOrder')}: ${faults.to_order}`)}</span>`)
+    }
+  }
   return `
-    <div style="padding: 12px; max-width: 220px; font-size: 14px; color: #0f172a;">
-      <div style="font-weight: 600; margin-bottom: 6px;">${location.name}</div>
-      <div style="font-size: 12px; color: #64748b; margin-bottom: 8px;">${address}</div>
-      ${faultsLine}
-      <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #64748b;">
-        <span style="display: inline-block; height: 8px; width: 8px; border-radius: 999px; background: ${statusMeta.color};"></span>
-        <span>${t('locations:locationsMap.statusLabel')}: ${statusMeta.label}</span>
-      </div>
-      <button id="location-info-${location.id}" style="margin-top: 10px; width: 100%; border: none; border-radius: 8px; padding: 8px 10px; background: #2563eb; color: white; font-size: 12px; font-weight: 600; cursor: pointer;">${t('locations:locationsMap.openProfile')}</button>
+    <div class="lm-iw">
+      <div class="lm-iw__name">${escapeHtml(location.name ?? '')}</div>
+      ${address ? `<div class="lm-iw__addr">${address}</div>` : ''}
+      <div class="lm-iw__chips">${chips.join('')}</div>
+      <button type="button" id="location-info-${location.id}" class="lm-iw__btn">${escapeHtml(t('locations:locationsMap.openProfile'))} <span aria-hidden="true">→</span></button>
     </div>
   `
 }
