@@ -329,7 +329,13 @@
       "recurrence_not_found": "Ovaj ponavljajući radni nalog više ne postoji.",
       "finding_location_mismatch": "Kvar pripada drugoj lokaciji.",
       "date_range_too_long": "Odabrano razdoblje je predugo.",
-      "calendar_failed": "Kalendar se nije mogao učitati. Pokušajte ponovno."
+      "calendar_failed": "Kalendar se nije mogao učitati. Pokušajte ponovno.",
+      "database_error": "Došlo je do pogreške na poslužitelju. Pokušajte ponovno.",
+      "last_admin_protected": "Posljednjeg aktivnog administratora tvrtke nije moguće degradirati, onemogućiti niti ukloniti.",
+      "user_not_manageable": "Ovim računom ne može upravljati administrator tvrtke (superadmin ili član druge tvrtke).",
+      "cannot_change_own_role": "Ne možete promijeniti vlastitu ulogu.",
+      "user_erased": "Ovaj korisnik je izbrisan i ne može se mijenjati.",
+      "user_no_email": "Ovaj korisnik nema e-mail adresu."
     }
   },
   "languageSwitcher": {

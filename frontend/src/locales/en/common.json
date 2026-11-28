@@ -329,7 +329,13 @@
       "recurrence_not_found": "This recurring work order no longer exists.",
       "finding_location_mismatch": "The fault belongs to a different location.",
       "date_range_too_long": "The selected period is too long.",
-      "calendar_failed": "Could not load the calendar. Please try again."
+      "calendar_failed": "Could not load the calendar. Please try again.",
+      "database_error": "Something went wrong on the server. Please try again.",
+      "last_admin_protected": "The last active admin of the company cannot be demoted, disabled or removed.",
+      "user_not_manageable": "This account cannot be managed by a company admin (superadmin or member of another company).",
+      "cannot_change_own_role": "You cannot change your own role.",
+      "user_erased": "This user has been erased and cannot be changed.",
+      "user_no_email": "This user has no e-mail address."
     }
   },
   "languageSwitcher": {

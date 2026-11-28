@@ -177,7 +177,7 @@ const clearAttempts = (ip) => {
   loginAttempts.delete(ip);
 };
 
-// ✅ Block disabled users on next authenticated request
+// ✅ Block disabled users on next authenticated request; end sessions revoked by an admin / password reset (session_epoch)
 app.use(async (req, res, next) => {
   const userId = req.session?.user_id;
   if (!userId) {
@@ -185,10 +185,20 @@ app.use(async (req, res, next) => {
   }
 
   try {
-    const [[row]] = await db.query('SELECT is_active FROM users WHERE id = ? LIMIT 1', [userId]);
+    const row = await loadAuthState(userId);
     if (row && row.is_active === 0) {
       return req.session.destroy(() => res.status(401).json({ error: 'Account disabled', code: 'account_disabled' }));
     }
+    if (row) {
+      if (req.session.session_epoch === undefined) {
+        // session created by a path that does not stamp it (e.g. invitation accept): adopt the current epoch
+        req.session.session_epoch = row.session_epoch;
+      } else if (Number(req.session.session_epoch) !== row.session_epoch) {
+        return req.session.destroy(() => res.status(401).json({ error: 'Session expired', code: 'session_expired' }));
+      }
+    }
+    // "Last seen" for the admin user list: throttled to one write per user per minute (see utils/userSessions.js)
+    touchLastSeen(userId);
     return next();
   } catch (err) {
     console.error('Greška pri provjeri deaktivacije korisnika:', err);
@@ -378,6 +388,7 @@ const billingWebhookRouter = require('./routes/billing-webhook');
 const { ensureCompanySubscription, checkRoleCapacity, roleLimitErrorBody, getAccessState } = require('./utils/subscriptions');
 const { isMultiCompanyEnabled } = require('./utils/features');
 const { getPrimaryMembership } = require('./utils/membership');
+const { touchLastSeen, loadAuthState } = require('./utils/userSessions');
 const { startEmailWorker } = require('./utils/email-worker');
 
 const isSafeMethod = (method) => ['GET', 'HEAD', 'OPTIONS'].includes(method);
@@ -494,6 +505,7 @@ app.get('/api/companies/:companyId/users', requireCompanyContext, async (req, re
   }
 });
 
+app.use('/api/company-users', requireCompanyContext, requireSubscriptionAccess, require('./routes/company-users'));
 app.use('/api/users', requireCompanyContext, requireSubscriptionAccess, usersRouter);
 // Public read-only page of one location behind a secret link: NO session, NO company context (derived from the link row).
 app.use('/api/public/share', require('./routes/public-share'));

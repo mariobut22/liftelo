@@ -10,6 +10,7 @@ const { checkRoleCapacity } = require('../utils/subscriptions');
 const { getUserIdentities } = require('../utils/identities');
 const { establishSessionForUser } = require('../utils/sessionAuth');
 const { linkIdentityToUser, findUserByEmail, findUserByProviderIdentity } = require('../utils/identities');
+const { createResetToken, consumeResetToken } = require('../utils/passwordReset');
 
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -659,14 +660,11 @@ router.post('/forgot-password', async (req, res) => {
   try {
     const [[userRow]] = await db.query('SELECT id FROM users WHERE email = ? LIMIT 1', [email]);
     if (userRow?.id) {
-      const token = crypto.randomBytes(32).toString('hex');
-      const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
-      await db.query(
-        `INSERT INTO password_resets (user_id, token, expires_at, used)
-         VALUES (?, ?, ?, 0)`,
-        [userRow.id, token, expiresAt]
-      );
-      console.log(`[PASSWORD RESET] http://localhost:5173/reset-password?token=${token}`);
+      const { token } = await createResetToken(userRow.id);
+      // Dev aid only: never print a usable reset link into production logs. (Admin-triggered resets: POST /api/company-users/:id/reset-link.)
+      if (process.env.NODE_ENV !== 'production') {
+        console.log(`[PASSWORD RESET] http://localhost:5173/reset-password?token=${token}`);
+      }
     }
     return res.json({ success: true });
   } catch (err) {
@@ -682,36 +680,20 @@ router.post('/reset-password', async (req, res) => {
     return res.status(400).json({ error: 'Missing token or password', code: 'missing_required_fields' });
   }
 
-  if (new_password.length < 8) {
+  if (typeof new_password !== 'string' || new_password.length < 8) {
     return res.status(400).json({ error: 'Password must be at least 8 characters', code: 'password_too_short' });
   }
 
   try {
-    const [[resetRow]] = await db.query(
-      `SELECT id, user_id, expires_at, used
-       FROM password_resets
-       WHERE token = ?
-       LIMIT 1`,
-      [token]
-    );
-
-    if (!resetRow || resetRow.used) {
+    const hashedPassword = await bcrypt.hash(new_password, 10);
+    // single use + expiry + sign-out of all devices are handled atomically in utils/passwordReset.js
+    const userId = await consumeResetToken(String(token), hashedPassword);
+    if (!userId) {
       return res.status(400).json({ error: 'Invalid or expired token', code: 'invalid_or_expired_token' });
     }
 
-    if (new Date(resetRow.expires_at) < new Date()) {
-      return res.status(400).json({ error: 'Token expired', code: 'invalid_or_expired_token' });
-    }
-
-    const hashedPassword = await bcrypt.hash(new_password, 10);
-    await db.query('UPDATE users SET password_hash = ? WHERE id = ? LIMIT 1', [
-      hashedPassword,
-      resetRow.user_id
-    ]);
-    await db.query('UPDATE password_resets SET used = 1 WHERE id = ? LIMIT 1', [resetRow.id]);
-
     await logAudit({
-      userId: resetRow.user_id,
+      userId,
       companyId: null,
       action: 'reset_password',
       metadata: { ip: req.ip }
