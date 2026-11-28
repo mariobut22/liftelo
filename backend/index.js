@@ -87,13 +87,21 @@ app.use((req, _res, next) => {
   next()
 })
 
+// Login lasts SESSION_MAX_AGE_DAYS (default 90) of inactivity: persistent cookie that is refreshed on every
+// response (rolling), so an actively used account stays logged in and a closed/killed browser keeps the login.
+const SESSION_MAX_AGE_DAYS = Math.min(Math.max(Number(process.env.SESSION_MAX_AGE_DAYS) || 90, 1), 365)
+const SESSION_MAX_AGE_MS = SESSION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000
+
 // ✅ MySQL session store konfiguracija
 const sessionStore = new MySQLStore({
   host: process.env.DB_HOST || 'localhost',
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'liftelo',
-  port: process.env.DB_PORT || 3306
+  port: process.env.DB_PORT || 3306,
+  // keep rows as long as the cookie lives (default would be 24 h) and purge expired ones
+  expiration: SESSION_MAX_AGE_MS,
+  clearExpired: true
 });
 
 console.log('[SESSION INIT CHECK]', {
@@ -105,8 +113,10 @@ app.use(session({
   secret: sessionSecret,
   resave: false,
   saveUninitialized: false,
+  rolling: true,
   proxy: true,
   cookie: {
+    maxAge: SESSION_MAX_AGE_MS,
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',

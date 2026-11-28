@@ -3,6 +3,11 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-11-28 – Dulja prijava (ostaje prijavljen)
+- **Tko:** Claude · **Mario:** odlogiravalo ga je nakon nekog vremena/zatvaranja Chromea.
+- **Uzrok:** session cookie bez `maxAge` (briše se kad se browser/app ugasi) + sesija u bazi isticala nakon 24 h (zadano `express-mysql-session`).
+- **Popravak (`backend/index.js`):** trajni cookie `maxAge` = `SESSION_MAX_AGE_DAYS` (zadano 90 dana, opcionalna env), `rolling: true` (svaka aktivnost produljuje), isto `expiration` u store-u + `clearExpired`. Bez migracije. Odjava i dalje radi; admin postavka `session_timeout_hours` ostaje dodatni rok.
+
 ## 2026-11-25 – Glavna sesija preuzima ulogu CEO asistenta; roadmap
 - **Tko:** Claude · **Mario:** želi razgovarati na razini CEO asistenta (datumi, lansiranje, zarada), bez novog agenta.
 - **Novo:** u `CLAUDE.md` dodana uloga CEO asistenta glavnoj sesiji; novi dokument `docs/roadmap.md` (stanje, blokeri za zarađivanje, prijedlog faza s datumima i pretpostavkama, odluke za Marija, rizici). Bez promjena koda.
