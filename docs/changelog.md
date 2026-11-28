@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-11-28 – Popravak: popis korisnika na stagingu (nedostajao stupac)
+- **Tko:** Claude · Mario je vidio "Došlo je do pogreške na poslužitelju" na Korisnici tvrtke; log: `Unknown column 'u.invite_token'` (staging baza nikad nije dobila stupce poziva; to je kvarilo i pozivnice).
+- **Popravak:** nova re-runnable migracija `backend/migrations/20261128_users_invite_columns.sql` (dodaje `users.invite_token`, `users.invite_expires` ako ne postoje). Pokrenuti `staging-migrate`; za produkciju uključiti u paket (sigurna i ako stupci već postoje).
+
 ## 2026-11-28 – Prijava preživi restart servera (pravi uzrok odjava)
 - **Tko:** Claude · **Mario:** odlogiravalo ga je.
 - **Pravi uzrok:** `express-session` u `backend/index.js` nije imao `store`, pa je koristio MemoryStore: **svaki deploy/restart PM2 brisao je sve prijave** (MySQL store je bio napravljen, ali nikad spojen). Uz raniji popravak cookieja (90 dana) sad je spojen `store: sessionStore`.
