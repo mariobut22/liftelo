@@ -26,7 +26,8 @@
     "delete": "Delete",
     "downloadPdf": "Download PDF",
     "upload": "Upload",
-    "resetFilters": "Reset filters"
+    "resetFilters": "Reset filters",
+    "close": "Close"
   },
   "states": {
     "noResults": "No results.",

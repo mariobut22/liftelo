@@ -43,6 +43,7 @@ type GoogleMapInstance = {
   setCenter: (center: { lat: number; lng: number }) => void
   setZoom: (zoom: number) => void
   fitBounds: (bounds: GoogleLatLngBoundsInstance) => void
+  addListener: (event: string, handler: () => void) => void
 }
 
 type GoogleMarkerOptions = {
@@ -154,6 +155,7 @@ const buildInfoWindowContent = (location: LocationWithActivity, t: TFunction, fa
   }
   return `
     <div class="lm-iw">
+      <button type="button" id="location-close-${location.id}" class="lm-iw__close" aria-label="${escapeHtml(t('common:actions.close'))}"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <div class="lm-iw__name">${escapeHtml(location.name ?? '')}</div>
       ${address ? `<div class="lm-iw__addr">${address}</div>` : ''}
       <div class="lm-iw__chips">${chips.join('')}</div>
@@ -231,6 +233,8 @@ function LocationsMap({ locations, faultsByLocation }: LocationsMapProps) {
             streetViewControl: true,
             fullscreenControl: true,
           })
+          // tapping the empty map closes the open pin popup
+          mapRef.current.addListener('click', () => infoWindowRef.current?.close())
         } else {
           maps.event.trigger(mapRef.current, 'resize')
           mapRef.current.setCenter(center)
@@ -285,6 +289,9 @@ function LocationsMap({ locations, faultsByLocation }: LocationsMapProps) {
             infoWindowRef.current.open({ map: mapRef.current, anchor: marker })
 
             maps.event.addListenerOnce(infoWindowRef.current, 'domready', () => {
+              document.getElementById(`location-close-${location.id}`)?.addEventListener('click', () => {
+                infoWindowRef.current?.close()
+              })
               const button = document.getElementById(`location-info-${location.id}`)
               if (!button) return
               button.addEventListener('click', () => {

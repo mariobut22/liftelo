@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-11-28 – Zatvaranje prozorčića na karti
+- **Tko:** Claude · **Mario:** želi moći zatvoriti prozorčić da vidi ostatak karte.
+- **Promjena (`LocationsMap.tsx`, `index.css`, `common.json` en/hr `actions.close`):** vlastiti okrugli X gumb u kutu prozorčića (Googleov mali gumb sakriven) + dodir na praznu kartu zatvara prozorčić.
+
 ## 2026-11-28 – Ljepši prozorčić na karti lokacija
 - **Tko:** Claude · **Mario:** Google InfoWindow izgledao "HTTP basic".
 - **Promjena (`LocationsMap.tsx`, `index.css`):** zaobljena kartica, naziv + adresa, čipovi (status, otvoreni kvarovi, za naručiti), tamni gumb "Otvori profil →" u tonu aplikacije, manji gumb za zatvaranje. Karta/popup ostaju svijetli i u tamnom načinu. **Sigurnosni ispravak:** naziv i adresa lokacije sada se HTML-escapeaju (prije su išli sirovo u InfoWindow = XSS rizik).

@@ -26,7 +26,8 @@
     "delete": "Obriši",
     "downloadPdf": "Preuzmi PDF",
     "upload": "Učitaj",
-    "resetFilters": "Poništi filtre"
+    "resetFilters": "Poništi filtre",
+    "close": "Zatvori"
   },
   "states": {
     "noResults": "Nema rezultata.",

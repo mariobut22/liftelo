@@ -137,23 +137,9 @@ iframe {
   overflow: hidden !important;
   max-height: none !important;
 }
+/* Google's own (tiny, offset) close button is replaced by .lm-iw__close inside the content */
 .gm-style .gm-style-iw-chr {
-  position: absolute;
-  top: 0;
-  right: 0;
-  height: 0;
-  z-index: 1;
-}
-.gm-style .gm-style-iw-chr button.gm-ui-hover-effect {
-  width: 32px !important;
-  height: 32px !important;
-  top: 6px !important;
-  right: 6px !important;
-}
-.gm-style .gm-style-iw-chr button.gm-ui-hover-effect span {
-  width: 16px !important;
-  height: 16px !important;
-  margin: 8px !important;
+  display: none !important;
 }
 .lm-iw {
   min-width: 200px;
@@ -218,3 +204,22 @@ iframe {
 }
 .lm-iw__btn:hover { background: #27272a; }
 .lm-iw__btn:focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }
+
+.lm-iw { position: relative; }
+.lm-iw__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  height: 32px;
+  width: 32px;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 999px;
+  background: #f4f4f5;
+  color: #52525b;
+  cursor: pointer;
+}
+.lm-iw__close:hover { background: #e4e4e7; color: #18181b; }
+.lm-iw__close:focus-visible { outline: 2px solid #71717a; outline-offset: 2px; }
