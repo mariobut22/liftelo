@@ -111,6 +111,7 @@ console.log('[SESSION INIT CHECK]', {
 app.use(session({
   name: 'liftelo.sid',
   secret: sessionSecret,
+  store: sessionStore, // MySQL-backed: logins survive backend restarts/deploys (was in-memory before)
   resave: false,
   saveUninitialized: false,
   rolling: true,

@@ -3,6 +3,12 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-11-28 – Prijava preživi restart servera (pravi uzrok odjava)
+- **Tko:** Claude · **Mario:** odlogiravalo ga je.
+- **Pravi uzrok:** `express-session` u `backend/index.js` nije imao `store`, pa je koristio MemoryStore: **svaki deploy/restart PM2 brisao je sve prijave** (MySQL store je bio napravljen, ali nikad spojen). Uz raniji popravak cookieja (90 dana) sad je spojen `store: sessionStore`.
+- **Posljedica:** nakon deploya svi se jednom moraju ponovo prijaviti; poslije toga prijava preživljava restart. Provjereno izoliranim testom (prijava -> restart servera -> sesija živa). Tablica `sessions` se stvara pri startu.
+- Isto: `Users.tsx` media query dodan u i18n allowlist (lažna uzbuna).
+
 ## 2026-11-28 – Upravljanje korisnicima tvrtke (admin): uređivanje, uklanjanje, zadnja aktivnost, mjesečna statistika, reset lozinke
 - **Tko:** coder · **Mario:** na popisu "Korisnici tvrtke" po korisniku otvoriti, urediti, ukloniti, vidjeti zadnju prijavu/online, kratku mjesečnu statistiku i reset lozinke; samo admin.
 - **Migracija (ručno, nakon deploya):** `backend/migrations/20261128_users_admin_columns.sql` (re-runnable) dodaje `users.last_seen_at` i `users.session_epoch`. Staging: `staging-migrate`; produkcija: Mario nakon backupa. Bez migracije sve radi (last seen prazan, odjava svih uređaja ne radi), ništa ne puca.
