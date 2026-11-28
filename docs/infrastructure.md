@@ -322,3 +322,11 @@ Migracije (pokrenuti nakon deploya): `20261122_company_branding.sql` (`companies
 - **Logo:** `LogoMarkDark` sam prelazi na bijeli znak u tamnom. Bočni izbornik je uvijek tamni (`theme-light` + `bg-zinc-950`). Google karta: pločice i info-prozor ostaju kakvi jesu.
 - **Test:** `frontend/scripts/mobile-check/dark-check.cjs` (vidi README mobile-check): toggle + audit svijetlih površina i kontrasta na svim rutama. Nova stranica: dodaj rutu u `ROUTES`.
 
+
+## 25. Upravljanje korisnicima tvrtke (admin, od 2026-11-28)
+Opis i pravila: changelog 2026-11-28. Kratko za druge agente:
+- **API `/api/company-users`** (`backend/routes/company-users.js`, samo admin firme): `GET /`, `GET /:id`, `GET /:id/month-stats`, `PATCH /:id {role?, full_name?}`, `POST /:id/disable|enable|sign-out|remove {anonymize?}|reset-link`. Odgovor člana nosi `can{}` zastavice (što UI smije ponuditi), `status` (`active|disabled|invited`), `online`, `last_seen_seconds_ago`, `last_login_seconds_ago`, `is_last_admin`. Kodovi: `last_admin_protected, cannot_change_own_role, user_not_manageable, user_erased, invalid_user_state, role_limit_reached, too_many_attempts, user_no_email, cannot_target_self`.
+- **Sesije:** živa sesija = memorija procesa; per-user odjava = `users.session_epoch` (middleware u `index.js`, `utils/userSessions.js`: `endUserSessions(userId, conn?)`, `loadAuthState`, `touchLastSeen`). Svaki novi put koji sam stvara sesiju mora upisati `req.session.session_epoch` (`establishSessionForUser` to radi; ostalo se "posvoji" pri prvom zahtjevu).
+- **Reset tokeni:** `utils/passwordReset.js` (`createResetToken`, `consumeResetToken`; `password_resets.token` = `sha256:<hex>`, jednokratno, 60 min). Javna stranica `/reset-password`, endpoint `POST /api/auth/reset-password`.
+- **Migracija:** `20261128_users_admin_columns.sql` (`users.last_seen_at`, `users.session_epoch`). Testovi: `backend/scripts/users-admin-test.js`, `frontend/scripts/mobile-check/users-admin-check.cjs`.
+- **Napomena:** mail s linkom ostaje u `email_outbox.html` (sadrži token do isteka; token vrijedi 60 min i jednokratan je).

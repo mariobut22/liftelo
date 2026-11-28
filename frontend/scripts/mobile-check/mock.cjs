@@ -255,6 +255,83 @@ const importPreviewFor = (fileName) => {
     summary: { rows: rows.length, ok: count('ok'), warning: count('warning'), error: count('error'), will_create: plan(false), will_create_with_warnings: plan(true) }, rows }
 }
 
+// ---- company user management (users-admin-check.cjs): GET/PATCH/POST /api/company-users[...] ----
+const cuSeed = () => [
+  { id: 1, email: 'mario.verylongemailaddress@example-company.com', full_name: 'Marijana Kovačević', role: 'admin', status: 'active', erased: false, is_superadmin: false, other_companies: 0, seen: 20, login: 3600 },
+  { id: 2, email: 'ivan.horvat.s.jako.dugim.emailom@primjer-tvrtke.hr', full_name: 'Ivan Horvat', role: 'technician', status: 'active', erased: false, is_superadmin: false, other_companies: 0, seen: 3 * 3600, login: 5 * 3600 },
+  { id: 3, email: 'viewer@primjer-tvrtke.hr', full_name: null, role: 'viewer', status: 'active', erased: false, is_superadmin: false, other_companies: 0, seen: null, login: null },
+  { id: 4, email: 'disabled@primjer-tvrtke.hr', full_name: 'Disabled Dan', role: 'technician', status: 'disabled', erased: false, is_superadmin: false, other_companies: 0, seen: 30 * 86400, login: 31 * 86400 },
+  { id: 5, email: null, full_name: null, role: 'technician', status: 'disabled', erased: true, is_superadmin: false, other_companies: 0, seen: null, login: null },
+  { id: 6, email: 'admin2@primjer-tvrtke.hr', full_name: 'Second Admin', role: 'admin', status: 'active', erased: false, is_superadmin: false, other_companies: 0, seen: 400, login: 86400 },
+]
+let companyUsers = cuSeed()
+let cuInvitations = [{ invitation_id: 1, email: 'invited@primjer-tvrtke.hr', role: 'technician', status: 'invited', expires_at: new Date(Date.now() + 2 * 864e5).toISOString() }]
+let cuEmailConfigured = false
+let cuLastAdmin = false // true = only member 1 is an admin (last admin protection UI)
+const cuCalls = []
+const cuMember = (m) => {
+  const self = m.id === userId
+  const manageable = !m.is_superadmin && m.other_companies === 0 && !m.erased
+  const admins = companyUsers.filter((x) => x.role === 'admin' && x.status === 'active')
+  const isLast = m.role === 'admin' && m.status === 'active' && admins.length === 1
+  return {
+    id: m.id, email: m.email, full_name: m.full_name, role: m.role, status: m.status, erased: m.erased, is_self: self, is_superadmin: m.is_superadmin,
+    other_companies: m.other_companies, is_last_admin: isLast, created_at: d(60),
+    last_login_at: m.login === null ? null : new Date(Date.now() - m.login * 1000).toISOString(), last_login_seconds_ago: m.login,
+    last_seen_at: m.seen === null ? null : new Date(Date.now() - m.seen * 1000).toISOString(), last_seen_seconds_ago: m.seen,
+    online: m.status === 'active' && m.seen !== null && m.seen <= 300,
+    can: {
+      edit_name: manageable, edit_role: !self && !m.is_superadmin && !m.erased, disable: manageable && !self && m.status === 'active', enable: manageable && m.status === 'disabled',
+      remove: manageable && !self, reset_password: manageable && !self && m.status === 'active', sign_out: manageable && !self,
+    },
+  }
+}
+const companyUsersApi = (method, url, scenario) => {
+  const p = url.pathname.replace(/^\/api/, '')
+  if (scenario !== 'admin' && scenario !== 'admin-ok' && scenario !== 'superadmin') return { __status: 403, body: { error: 'Forbidden', code: 'forbidden' } }
+  let body = {}
+  try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+  const mm = /^\/company-users\/(\d+)(?:\/([a-z-]+))?$/.exec(p)
+  if (p === '/company-users' && method === 'GET') return { members: companyUsers.map(cuMember), invitations: cuInvitations, email_configured: cuEmailConfigured }
+  if (!mm) return {}
+  const m = companyUsers.find((x) => x.id === Number(mm[1]))
+  if (!m) return { __status: 404, body: { error: 'User not found in company', code: 'user_not_found' } }
+  const sub = mm[2]
+  if (method === 'GET' && !sub) {
+    return {
+      member: cuMember(m), email_configured: cuEmailConfigured, month_stats: { month: '2026-11', rms: 7, interventions: 3, work_orders_completed: 2 },
+      latest_rms: [{ id: 1, location_id: 1, location_name: locations[0].name, created_at: d(1) }],
+      latest_interventions: [{ id: 2, location_id: 2, location_name: 'Lokacija 2', created_at: d(2) }],
+    }
+  }
+  if (method === 'GET' && sub === 'month-stats') return { month: '2026-11', rms: 7, interventions: 3, work_orders_completed: 2 }
+  cuCalls.push({ method, id: m.id, sub: sub || null, body })
+  const mem = cuMember(m)
+  if (method === 'PATCH') {
+    if (body.role !== undefined && body.role !== m.role) {
+      if (mem.is_self) return { __status: 400, body: { error: 'x', code: 'cannot_change_own_role' } }
+      if (mem.is_last_admin) return { __status: 409, body: { error: 'x', code: 'last_admin_protected' } }
+      m.role = body.role
+    }
+    if (body.full_name !== undefined) m.full_name = body.full_name
+    return { success: true, changed: Object.keys(body) }
+  }
+  if (sub === 'disable') { if (mem.is_last_admin) return { __status: 409, body: { error: 'x', code: 'last_admin_protected' } }; m.status = 'disabled'; return { success: true } }
+  if (sub === 'enable') { m.status = 'active'; return { success: true } }
+  if (sub === 'sign-out') return { success: true }
+  if (sub === 'remove') {
+    if (mem.is_last_admin) return { __status: 409, body: { error: 'x', code: 'last_admin_protected' } }
+    if (body.anonymize) { m.erased = true; m.email = null; m.full_name = null; m.status = 'disabled' } else companyUsers = companyUsers.filter((x) => x.id !== m.id)
+    return { success: true, anonymized: Boolean(body.anonymize) }
+  }
+  if (sub === 'reset-link') {
+    const token = 'a1b2c3d4e5f60718'.repeat(4)
+    if (cuEmailConfigured) return { success: true, email_configured: true, email_sent: true, expires_at: new Date(Date.now() + 36e5).toISOString(), expires_in_minutes: 60 }
+    return { success: true, email_configured: false, email_sent: false, expires_at: new Date(Date.now() + 36e5).toISOString(), expires_in_minutes: 60, reset_url: `http://localhost:5199/reset-password?token=${token}` }
+  }
+  return {}
+}
+
 // role: admin | superadmin | technician | admin-ok (admin with nothing needing attention on the home page)
 function resolve(method, url, scenario) {
   let m0
@@ -280,6 +357,8 @@ function resolve(method, url, scenario) {
       work_orders: byLoc(wo, (r) => ({ status: r.status, due_date: r.due_date })),
     }
   }
+  if (p.startsWith('/company-users')) return companyUsersApi(method, url, scenario)
+  if (p === '/auth/reset-password' && method === 'POST') { let b = {}; try { b = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ } return b.token === 'badtoken' ? { __status: 400, body: { error: 'Invalid or expired token', code: 'invalid_or_expired_token' } } : { success: true } }
   if (p === '/login/check') return authed ? { user: user(role) } : { user: null }
   if (p === '/users/companies') return [{ id: 1, name: 'Rijeka Dizalo servis d.o.o.', role: viewer ? 'viewer' : role === 'technician' ? 'technician' : 'admin' }, { id: 2, name: 'Technique d.o.o.', role: 'technician' }]
   if (p === '/legal/config') return legalFail ? { __status: 500, body: { error: 'boom' } } : { acceptance_enabled: legalEnabled }
@@ -600,6 +679,10 @@ module.exports = {
   setVerify: (v) => { sigVerify = v },
   setSignatureState: (type, id, state) => { sigStates.set(type + ':' + id, state) }, // intervention-detail-check.cjs: e.g. ('intervention', 2, 'unsigned')
   resetSignatures: () => { sigStates.clear(); sigVerify = 'ok' },
+  resetCompanyUsers: () => { companyUsers = cuSeed(); cuInvitations = [{ invitation_id: 1, email: 'invited@primjer-tvrtke.hr', role: 'technician', status: 'invited', expires_at: new Date(Date.now() + 2 * 864e5).toISOString() }]; cuEmailConfigured = false; cuCalls.length = 0 }, // users-admin-check.cjs
+  setCompanyUsersEmail: (v) => { cuEmailConfigured = v },
+  setCompanyUsersLastAdmin: (v) => { cuLastAdmin = v; if (v) { companyUsers = companyUsers.filter((x) => x.id !== 6) } },
+  companyUsersCalls: cuCalls,
   setUserLanguage: (v) => { userLanguage = v },
   recorded,
   handle: async (route, role) => {
@@ -624,6 +707,8 @@ module.exports = {
     if (req.method() === 'PUT' && /^\/api\/work-orders\/\d+\/items$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
     if (['POST', 'PATCH'].includes(req.method()) && (url.pathname === '/api/work-orders' || url.pathname.startsWith('/api/work-order-recurrences'))) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'POST' && (url.pathname === '/api/elevators/qr-labels' || url.pathname === '/api/records/filter')) url.searchParams.set('__body', req.postData() || '{}')
+    if (['POST', 'PATCH'].includes(req.method()) && url.pathname.startsWith('/api/company-users')) url.searchParams.set('__body', req.postData() || '{}')
+    if (req.method() === 'POST' && url.pathname === '/api/auth/reset-password') url.searchParams.set('__body', req.postData() || '{}')
     if (url.pathname === '/api/search' && searchDelayMs) await new Promise((r) => setTimeout(r, searchDelayMs))
     const data = resolve(req.method(), url, role)
     if (data && data.__status) return route.fulfill({ status: data.__status, contentType: 'application/json', body: JSON.stringify(data.body) })

@@ -17,7 +17,7 @@ const VERSION = '__SW_VERSION__'
 const PRECACHE = /*__SW_PRECACHE__*/ []
 const CACHE_PREFIX = 'liftelo-shell-'
 const CACHE = CACHE_PREFIX + VERSION
-const SPA_ROUTE = /^\/(?:$|dashboard(?:\/|$)|q\/|login$|register$|activate$|accept-invite$|onboarding$|superadmin(?:\/|$))/
+const SPA_ROUTE = /^\/(?:$|dashboard(?:\/|$)|q\/|login$|register$|activate$|accept-invite$|reset-password$|onboarding$|superadmin(?:\/|$))/
 const NAVIGATION_TIMEOUT_MS = 3500
 
 self.addEventListener('install', (event) => {

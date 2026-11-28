@@ -9,6 +9,13 @@ import type { RmsVisit, RmsVisitDetail } from '../types/rms'
 import type { Intervention, InterventionDetail, InterventionPhoto } from '../types/intervention'
 import type { StatsResponse } from '../types/stats'
 import type { User } from '../types/user'
+import type {
+  CompanyMemberDetail,
+  CompanyMembersResponse,
+  CompanyMonthStats,
+  CompanyUserRole,
+  ResetLinkResult,
+} from '../types/company-user'
 import type { RmsOverviewRow } from '../types/rms-overview'
 import type { Project } from '../types/project'
 import type { Company } from '../types/company'
@@ -870,6 +877,59 @@ export function updateInterventionStatus(id: number, status: string) {
   return apiFetch(`/api/interventions/${id}/status`, {
     method: 'PUT',
     body: JSON.stringify({ status }),
+  })
+}
+
+// ---- Company user management (admin only; backend routes/company-users.js) ----
+export function getCompanyMembers() {
+  return apiFetch<CompanyMembersResponse>('/api/company-users')
+}
+
+export function getCompanyMember(id: number) {
+  return apiFetch<CompanyMemberDetail>(`/api/company-users/${id}`)
+}
+
+export function getCompanyMemberMonthStats(id: number) {
+  return apiFetch<CompanyMonthStats>(`/api/company-users/${id}/month-stats`)
+}
+
+export function updateCompanyMember(id: number, payload: { role?: CompanyUserRole; full_name?: string }) {
+  return apiFetch<{ success: boolean; changed: string[] }>(`/api/company-users/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function disableCompanyMember(id: number) {
+  return apiFetch<{ success: boolean }>(`/api/company-users/${id}/disable`, { method: 'POST' })
+}
+
+export function enableCompanyMember(id: number) {
+  return apiFetch<{ success: boolean }>(`/api/company-users/${id}/enable`, { method: 'POST' })
+}
+
+export function signOutCompanyMember(id: number) {
+  return apiFetch<{ success: boolean }>(`/api/company-users/${id}/sign-out`, { method: 'POST' })
+}
+
+/** Remove from the company (access + sessions end, history stays); `anonymize` also erases personal data (irreversible). */
+export function removeCompanyMember(id: number, anonymize: boolean) {
+  return apiFetch<{ success: boolean; anonymized: boolean }>(`/api/company-users/${id}/remove`, {
+    method: 'POST',
+    body: JSON.stringify({ anonymize }),
+  })
+}
+
+/** Creates a single-use reset link; e-mailed when SMTP is configured, otherwise returned (`reset_url`) for the admin to share. */
+export function createMemberResetLink(id: number) {
+  return apiFetch<ResetLinkResult>(`/api/company-users/${id}/reset-link`, { method: 'POST' })
+}
+
+/** Public: completes a reset started by an admin (or forgot-password). */
+export function resetPasswordWithToken(payload: { token: string; new_password: string }) {
+  return apiFetch<{ success: boolean }>('/api/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify(payload),
   })
 }
 
