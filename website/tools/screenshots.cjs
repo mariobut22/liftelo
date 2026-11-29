@@ -49,6 +49,13 @@ const COMMON = [
   ['12345678901', '00000000000'],
   ['"Ivan"', '"Petra Novak"'],
   ['"+385"', '"+385 1 555 0100"'],
+  ['ivan.horvat.s.jako.dugim.emailom@primjer-tvrtke.hr', 'luka.peric@demo-lift.example'],
+  ['admin2@primjer-tvrtke.hr', 'iva.maric@demo-lift.example'],
+  ['viewer@primjer-tvrtke.hr', 'upravitelj@demo-lift.example'],
+  ['disabled@primjer-tvrtke.hr', 'dino.matic@demo-lift.example'],
+  ['invited@primjer-tvrtke.hr', 'novi.serviser@demo-lift.example'],
+  ['Disabled Dan', 'Dino Matić'],
+  ['Second Admin', 'Iva Marić'],
   ['"comment":"ok"', '"comment":"Sve uredno"'],
   ['Dizalo se zaustavlja između katova.', 'Dizalo se zaustavlja između katova.'],
   ['Potrebna zamjena kontaktora i provjera vrata kabine - dug opis koji se mora prelomiti u više redova na malom ekranu.', 'Potrebna zamjena kontaktora i provjera vrata kabine.'],
@@ -155,6 +162,7 @@ function transform(p, data, lang, method) {
   if (/^\/interventions\/by-location\/\d+$/.test(p)) return [{ id: 2, visit_date: daysAgo(9).slice(0, 10), date: daysAgo(9), status: STATUS_WARN, type: 'POZIV', technician: 'Luka Perić', created_at: daysAgo(9), description: 'Zamjena kontaktora.' }]
   if (p === '/rms-overview' && method === 'GET' && Array.isArray(data)) return buildOverview(locs).rows
   if (p === '/rms-overview/kpi') { const o = buildOverview(locs); data.total_rms = o.inv + o.not; data.invoiced = o.inv; data.not_invoiced = o.not }
+  if (p === '/company-users' && data.members) data.members = data.members.filter((m) => m.id !== 5 && m.id !== 4)
   if (p === '/company') { data.logo_path = '/uploads/logos/1-logo.svg'; data.name = 'Demo Lift d.o.o.' }
   if (/^\/billing\/current$/.test(p) && data.subscription?.plan) { data.subscription.plan.price_cents = 17900; data.subscription.plan.name = 'Pro'; data.subscription.plan.trial_days = 14 }
   if (p === '/billing/plans' && Array.isArray(data)) data.forEach((pl) => { pl.price_cents = ({ starter: 7900, pro: 17900, corporate: 39900 })[pl.code] ?? pl.price_cents; pl.trial_days = 14 })
@@ -181,16 +189,22 @@ const shots = [
   // phone
   { name: 'phone-home', vp: PHONE, path: '/dashboard/home' },
   { name: 'phone-qr', vp: PHONE, path: `/q/${qrToken(12)}` },
-  { name: 'phone-location', vp: PHONE, path: '/dashboard/locations/1', scroll: 120 },
-  { name: 'phone-faults', vp: PHONE, path: '/dashboard/findings' },
-  { name: 'phone-report', vp: PHONE, path: '/dashboard/interventions/2' },
   { name: 'phone-rms-new', vp: PHONE, path: `/q/${qrToken(12)}`, click: 'rms' },
+  { name: 'phone-location', vp: PHONE, path: '/dashboard/locations/1' },
+  { name: 'phone-faults', vp: PHONE, path: '/dashboard/findings' },
+  { name: 'phone-calendar', vp: PHONE, path: '/dashboard/calendar', scroll: 330 },
+  { name: 'phone-report', vp: PHONE, path: '/dashboard/interventions/2' },
+  { name: 'phone-import', vp: PHONE, path: '/dashboard/import', importFile: true },
+  { name: 'phone-share', vp: PHONE, path: `/s/${mock.SHARE_TOKEN}`, anon: true },
+  { name: 'phone-users', vp: PHONE, path: '/dashboard/users', scroll: 560 },
+  { name: 'phone-dark', vp: PHONE, path: '/dashboard/home', dark: true },
   // desktop
   { name: 'desk-home', vp: DESK, path: '/dashboard/home' },
   { name: 'desk-locations', vp: DESK, path: '/dashboard/locations', hideMap: true },
-  { name: 'desk-settings', vp: DESK, path: '/dashboard/settings' },
-  { name: 'desk-faults', vp: DESK, path: '/dashboard/findings' },
+  { name: 'desk-calendar', vp: DESK, path: '/dashboard/calendar' },
   { name: 'desk-overview', vp: DESK, path: '/dashboard/rms-overview' },
+  { name: 'desk-users', vp: DESK, path: '/dashboard/users' },
+  { name: 'desk-settings', vp: DESK, path: '/dashboard/settings', branding: true },
   { name: 'desk-report', vp: DESK, path: '/dashboard/interventions/2' },
 ]
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null
@@ -207,9 +221,10 @@ const langs = process.env.LANGS ? process.env.LANGS.split(',') : ['hr', 'en']
         userAgent: mobile ? devices['iPhone 13'].userAgent : undefined, locale: lang === 'hr' ? 'hr-HR' : 'en-GB',
         timezoneId: 'Europe/Zagreb',
       })
-      mock.setAuthed(true)
+      mock.setAuthed(!s.anon)
+      mock.resetShare && mock.resetShare()
       mock.setLanguage(lang)
-      await ctx.addInitScript((l) => localStorage.setItem('liftelo_language', l), lang)
+      await ctx.addInitScript(([l, dk]) => { localStorage.setItem('liftelo_language', l); if (dk) localStorage.setItem('liftelo-theme', 'dark') }, [lang, !!s.dark])
       await ctx.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
         const st = document.createElement('style')
         st.textContent = '.tsqd-parent-container,[class*="tsqd-"]{display:none!important}*{caret-color:transparent!important}'
@@ -241,6 +256,12 @@ const langs = process.env.LANGS ? process.env.LANGS.split(',') : ['hr', 'en']
       page.on('pageerror', (e) => console.log('PAGEERROR', lang, s.name, e.message))
       await page.goto(BASE + s.path, { waitUntil: 'networkidle' })
       await page.waitForTimeout(900)
+      if (s.importFile) {
+        const csv = 'Naziv;Adresa;Dizalo;Serijski broj\nZgrada Vukovarska 12;Vukovarska 12, 10000 Zagreb;Lift A;SN-1204\nZgrada Vukovarska 12;Vukovarska 12, 10000 Zagreb;Lift B;SN-1315\nPoslovni centar Delta;Savska cesta 88, 10000 Zagreb;Lift A;SN-2204\nStambena zgrada Park;Ulica Park 5, 21000 Split;Lift A;SN-3204\n'
+        await page.locator('[data-testid=import-file-input]').setInputFiles({ name: 'lokacije.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+        await page.waitForTimeout(1200)
+      }
+      if (s.branding) { await page.evaluate(() => { const el = document.querySelector('[data-testid=branding-card]'); if (el) el.scrollIntoView({ block: 'start' }) }); await page.waitForTimeout(500) }
       if (s.click === 'rms') {
         const btn = page.locator('button', { hasText: /RMS/ }).first()
         await btn.click().catch(() => console.log('no rms button', s.name))
