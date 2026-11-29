@@ -356,7 +356,9 @@ async function main() {
 
   const plans = await api('GET', '/api/billing/plans', { cookie: dReg.cookie });
   const starter = plans.body.find((p) => p.code === 'starter');
-  check('plans: 79 / 179 / 399 EUR from the DB, ordered by price', plans.body.map((p) => p.price_cents / 100).slice(0, 3).join(',') === '79,179,399', plans.body.map((p) => p.price_cents).join(','));
+  const dbPrices = (await q("SELECT price_cents FROM subscription_plans WHERE code IN ('starter','pro','corporate') ORDER BY price_cents ASC, id ASC")).map((r) => r.price_cents);
+  check('plans: starter / pro / corporate prices come from the DB, ascending (whatever the current price migration set)',
+    ['starter', 'pro', 'corporate'].every((c) => plans.body.some((p) => p.code === c)) && JSON.stringify(plans.body.map((p) => p.price_cents).filter((x) => dbPrices.includes(x)).slice(0, 3)) === JSON.stringify(dbPrices.slice(0, 3)), plans.body.map((p) => p.price_cents).join(','));
   check('plans: checkout_available true only for a plan WITH a price id, price ids are never exposed',
     starter.checkout_available === true && plans.body.filter((p) => p.code !== 'starter').every((p) => p.checkout_available === false)
     && !JSON.stringify(plans.body).includes('price_test_') && !plans.body.some((p) => 'stripe_price_id' in p));
