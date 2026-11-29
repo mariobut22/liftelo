@@ -14,6 +14,7 @@ const { getPrimaryMembership } = require('../utils/membership');
 const { ensureCompanySubscription, checkRoleCapacity, roleLimitErrorBody } = require('../utils/subscriptions');
 const { isCompanyAdmin, getCompanyRole } = require('../utils/membership');
 const { buildPersonalDataExport, anonymizeUser, PrivacyError } = require('../utils/userPrivacy');
+const { endUserSessions } = require('../utils/userSessions');
 
 // A company admin may reset the password of / globally deactivate a member only when that account belongs to
 // this company alone and is not a superadmin. Otherwise a company admin could take over any account whose
@@ -599,6 +600,8 @@ router.put('/:id/password', async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await db.query('UPDATE users SET password_hash = ? WHERE id = ? LIMIT 1', [hashedPassword, targetUserId]);
+    // the old password must stop working everywhere: end the user's sessions on all devices
+    await endUserSessions(targetUserId);
 
     await logAudit({
       userId,

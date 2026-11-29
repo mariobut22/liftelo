@@ -43,6 +43,7 @@ type GoogleMapInstance = {
   setCenter: (center: { lat: number; lng: number }) => void
   setZoom: (zoom: number) => void
   fitBounds: (bounds: GoogleLatLngBoundsInstance) => void
+  addListener: (event: string, handler: () => void) => void
 }
 
 type GoogleMarkerOptions = {
@@ -139,25 +140,26 @@ const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 const buildInfoWindowContent = (location: LocationWithActivity, t: TFunction, faults?: FindingsByLocationItem) => {
-  const address = location.address ?? '—'
-  const status = resolveLocationStatus(location)
-  const statusMeta = getStatusVariant(status, t)
-  const faultsLine =
-    faults && faults.open > 0
-      ? `<div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: ${faults.out_of_service > 0 ? FAULT_RED : FAULT_AMBER};">
-        <span>${escapeHtml(t('findings:locationBadge.open', { count: faults.open }))}${faults.out_of_service > 0 ? ` · ${escapeHtml(t('findings:locationBadge.outOfService', { count: faults.out_of_service }))}` : ''}</span>
-      </div>${faults.to_order > 0 ? `<div style="font-size: 12px; color: #0369a1; margin-bottom: 6px;">${escapeHtml(t('findings:locationBadge.toOrder'))}: ${faults.to_order}</div>` : ''}`
-      : ''
+  const address = location.address ? escapeHtml(location.address) : ''
+  const statusMeta = getStatusVariant(resolveLocationStatus(location), t)
+  const chips: string[] = [
+    `<span class="lm-iw__chip"><span class="lm-iw__dot" style="background:${statusMeta.color}"></span>${escapeHtml(statusMeta.label)}</span>`,
+  ]
+  if (faults && faults.open > 0) {
+    const tone = faults.out_of_service > 0 ? 'lm-iw__chip--red' : 'lm-iw__chip--amber'
+    const text = `${t('findings:locationBadge.open', { count: faults.open })}${faults.out_of_service > 0 ? ` · ${t('findings:locationBadge.outOfService', { count: faults.out_of_service })}` : ''}`
+    chips.push(`<span class="lm-iw__chip ${tone}">${escapeHtml(text)}</span>`)
+    if (faults.to_order > 0) {
+      chips.push(`<span class="lm-iw__chip lm-iw__chip--blue">${escapeHtml(`${t('findings:locationBadge.toOrder')}: ${faults.to_order}`)}</span>`)
+    }
+  }
   return `
-    <div style="padding: 12px; max-width: 220px; font-size: 14px; color: #0f172a;">
-      <div style="font-weight: 600; margin-bottom: 6px;">${location.name}</div>
-      <div style="font-size: 12px; color: #64748b; margin-bottom: 8px;">${address}</div>
-      ${faultsLine}
-      <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: #64748b;">
-        <span style="display: inline-block; height: 8px; width: 8px; border-radius: 999px; background: ${statusMeta.color};"></span>
-        <span>${t('locations:locationsMap.statusLabel')}: ${statusMeta.label}</span>
-      </div>
-      <button id="location-info-${location.id}" style="margin-top: 10px; width: 100%; border: none; border-radius: 8px; padding: 8px 10px; background: #2563eb; color: white; font-size: 12px; font-weight: 600; cursor: pointer;">${t('locations:locationsMap.openProfile')}</button>
+    <div class="lm-iw">
+      <button type="button" id="location-close-${location.id}" class="lm-iw__close" aria-label="${escapeHtml(t('common:actions.close'))}"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <div class="lm-iw__name">${escapeHtml(location.name ?? '')}</div>
+      ${address ? `<div class="lm-iw__addr">${address}</div>` : ''}
+      <div class="lm-iw__chips">${chips.join('')}</div>
+      <button type="button" id="location-info-${location.id}" class="lm-iw__btn">${escapeHtml(t('locations:locationsMap.openProfile'))} <span aria-hidden="true">→</span></button>
     </div>
   `
 }
@@ -231,6 +233,8 @@ function LocationsMap({ locations, faultsByLocation }: LocationsMapProps) {
             streetViewControl: true,
             fullscreenControl: true,
           })
+          // tapping the empty map closes the open pin popup
+          mapRef.current.addListener('click', () => infoWindowRef.current?.close())
         } else {
           maps.event.trigger(mapRef.current, 'resize')
           mapRef.current.setCenter(center)
@@ -285,6 +289,9 @@ function LocationsMap({ locations, faultsByLocation }: LocationsMapProps) {
             infoWindowRef.current.open({ map: mapRef.current, anchor: marker })
 
             maps.event.addListenerOnce(infoWindowRef.current, 'domready', () => {
+              document.getElementById(`location-close-${location.id}`)?.addEventListener('click', () => {
+                infoWindowRef.current?.close()
+              })
               const button = document.getElementById(`location-info-${location.id}`)
               if (!button) return
               button.addEventListener('click', () => {

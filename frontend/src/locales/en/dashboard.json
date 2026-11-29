@@ -22,6 +22,21 @@
     "missing": "Missing: {{count}}",
     "complete": "{{percent}}% complete"
   },
+  "rmsDeadlines": {
+    "title": "RMS deadlines",
+    "daysLeft_one": "{{count}} day left in this month",
+    "daysLeft_other": "{{count}} days left in this month",
+    "lastDay": "Last day of the month",
+    "missing_one": "{{count}} location still without RMS",
+    "missing_other": "{{count}} locations still without RMS",
+    "noneMissingThisMonth": "All locations done this month",
+    "overdue_one": "{{count}} overdue from last month",
+    "overdue_other": "{{count}} overdue from last month",
+    "overdueFrom": "No RMS in {{month}}",
+    "more_one": "{{count}} more",
+    "more_other": "{{count}} more",
+    "allDone": "All RMS for this month are done."
+  },
   "missingRmsLocations": {
     "title": "Missing RMS locations",
     "count_one": "{{count}} location",
@@ -62,5 +77,16 @@
     "title": "Scan QR code",
     "text": "Scan the sticker on the elevator to start an RMS or intervention for exactly that elevator.",
     "button": "Scan QR code"
+  },
+  "today": {
+    "title": "Today",
+    "newRms": "New RMS",
+    "newIntervention": "New intervention",
+    "orders": "Work orders (most urgent first)",
+    "overdue": "Overdue",
+    "dueToday": "Due today",
+    "faults_one": "{{count}} open fault",
+    "faults_other": "{{count}} open faults",
+    "empty": "Nothing due today. Nice work!"
   }
 }

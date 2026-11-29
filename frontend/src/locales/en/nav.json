@@ -1,11 +1,15 @@
 {
   "commandPalette": {
-    "searchProjectsWorkOrdersLocations": "Search projects, work orders, locations...",
-    "commandPalette": "Command palette",
-    "quicklySearchAcrossApplication": "Quickly search across the application.",
-    "project": "Project {{name}}",
-    "workOrder": "Work order #{{number}}",
-    "location": "{{name}}"
+    "title": "Search",
+    "open": "Search",
+    "description": "Search locations, elevators, vehicles, RMS visits, interventions and work orders.",
+    "placeholder": "Search locations, elevators, work orders...",
+    "hint": "Type at least {{n}} characters to search.",
+    "noResults": "No results for \"{{query}}\".",
+    "error": "Search failed. Check your connection and try again.",
+    "rmsVisit": "RMS visit #{{id}}",
+    "intervention": "Intervention #{{id}}",
+    "workOrder": "Work order #{{id}}"
   },
   "accessDialog": {
     "serviceCurrentlyDisabled": "Service is currently disabled",
@@ -41,7 +45,10 @@
     "createIntervention": "Create intervention",
     "createWorkOrder": "Create work order",
     "newVehicle": "New vehicle",
-    "scanQr": "Scan QR code"
+    "scanQr": "Scan QR code",
+    "mainNavigation": "Main navigation",
+    "accountMenu": "Account menu",
+    "quickCreate": "Create new"
   },
   "header": {
     "dashboard": "Dashboard"
@@ -62,7 +69,8 @@
     "profile": "Profile",
     "stats": "Statistics",
     "superadminDashboard": "Dashboard",
-    "companies": "Companies"
+    "companies": "Companies",
+    "calendar": "Calendar"
   },
   "breadcrumb": {
     "superadmin": "Superadmin",
@@ -72,5 +80,11 @@
     "trialEndsInDays_one": "Trial ends in {{count}} day.",
     "trialEndsInDays_other": "Trial ends in {{count}} days.",
     "trialEndsInDays_few": "Trial ends in {{count}} days."
+  },
+  "groups": {
+    "work": "Work",
+    "reports": "Reports",
+    "other": "Other",
+    "administration": "Administration"
   }
 }

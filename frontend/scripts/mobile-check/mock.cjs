@@ -1,5 +1,8 @@
 /* Fake API for the mobile harness. Unknown GETs return []; unknown writes return {}. */
 let authed = true
+// company branding + web push state (branding-check.cjs / push-check.cjs)
+let brand = { logo_path: null, accent: null }
+let pushState = { enabled: false, subscribed: new Set(), calls: [], testSent: 1 }
 let exportState = { allowed: true, retry_after_seconds: 0, in_progress: false, files: { count: 12, bytes: 38 * 1024 * 1024, missing: 0, refused: 0, included: true, max_included_bytes: 524288000 } } // GET /api/company/export/check (legal-check.cjs)
 let legalEnabled = true // GET /api/legal/config + /legal/status: false = LEGAL_ACCEPTANCE_ENABLED off on the server (default here: ON so older checks that tick the box stay valid)
 let legalFail = false // true = GET /legal/config answers 500 (frontend must treat it as disabled)
@@ -27,7 +30,20 @@ const user = (role) => ({ id: userId, username: role === 'superadmin' ? 'superad
 const plan = { id: 2, code: 'pro', name: 'Pro', billing_interval: 'monthly', price_cents: 5900, seats_included: 7, admin_limit: 2, technician_limit: 5, trial_days: 7 }
 const billing = { company_id: 1, access: { locked: false, reason: null }, subscription: { id: 1, company_id: 1, status: 'active', trial_ends_at: null, current_period_end: d(-20), cancel_at_period_end: false, seats_override: null, admin_limit_override: null, technician_limit_override: null, plan }, usage: { active_members: 3, admins: 1, technicians: 2, admin_limit: 2, technician_limit: 5, pending_invites: 0, pending_admin_invites: 0, pending_technician_invites: 0, admins_remaining: 1, technicians_remaining: 3, can_add_admin: true, can_add_technician: true } }
 const rms = [1, 2, 3].map((i) => ({ id: i, location_id: i, location_name: locations[i - 1].name, visit_date: d(i).slice(0, 10), rms_month: d(i).slice(0, 10), created_at: d(i), status: i === 2 ? 'warning' : 'ok', technician_name: 'Ivan Horvat', pdf_available: true, date: d(i) }))
+const SHARE_TOKEN = 'Zk3pQ9vXw2LmN7aRtYb4HcDeFgJ6uIoPsT1VnBxCyAE' // 43 chars like the real tokens
+let shareEnabled = false
+const sharePayload = {
+  generated_at: new Date().toISOString(), location: { name: long, address: 'Ulica kralja Zvonimira 12, 51000 Rijeka' }, company: { name: 'Rijeka Dizalo servis d.o.o.' },
+  elevators: [{ label: 'Lift A', last_rms_date: '2026-11-12', next_rms_month: '2027-01', open_faults: 1 }, { label: 'Lift B', last_rms_date: null, next_rms_month: null, open_faults: 0 }],
+  rms_visits: [{ date: '2026-11-12', technician: 'Ivan', elevator_count: 2, outcome: 'repair_in_service', items: [{ elevator: 'Lift A', status: 'repair_in_service' }, { elevator: 'Lift B', status: 'ok' }] }, { date: '2026-09-10', technician: 'Ivan', elevator_count: 2, outcome: 'ok', items: [] }],
+  interventions: [{ date: '2026-10-20', technician: 'Marko', outcome: 'repair_out_of_service', elevators: ['Lift A'] }],
+  open_faults: [{ elevator: 'Lift A', severity: 'out_of_service', date: '2026-11-01' }],
+  pdf_available: false,
+}
 let ovwVisitsFail = false
+let deadlinesFixture = null // rms-deadlines-check.cjs: GET /rms/deadlines answer; null = default sample (warning, 3 missing + 1 overdue); {__status: 500} = failure
+let searchFail = false // search-check.cjs: GET /search answers 500
+let searchDelayMs = 0 // search-check.cjs: slow answer (loading state)
 const ovwMonths = {
   1: { 11: { service_date: '2026-11-20T00:00:00.000Z', invoice_status: 'not_invoiced' }, 10: { service_date: '2026-10-01T00:00:00.000Z', invoice_status: 'not_invoiced' }, 9: { service_date: '2026-09-09T00:00:00.000Z', invoice_status: 'invoiced' } },
   2: { 6: { service_date: '2026-06-03T00:00:00.000Z', invoice_status: 'invoiced' } },
@@ -155,6 +171,35 @@ const findingEvent = (role, f, body) => {
   return { id: 1, state: f.state }
 }
 
+// ---- Work orders from faults, recurring work orders and the calendar (work-order-fault-check.cjs, recurring-check.cjs, calendar-check.cjs)
+const workOrderPosts = [] // bodies of POST /api/work-orders
+let recurrences = []
+let recurrenceNextId = 1
+const pad2 = (n) => String(n).padStart(2, '0')
+const ymdLocal = (dt) => `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`
+const addDaysLocal = (n) => { const dt = new Date(); dt.setDate(dt.getDate() + n); return ymdLocal(dt) }
+const seedRecurrence = () => ({ id: recurrenceNextId++, location_id: 1, location_name: locations[0].name, elevator_id: 11, elevator_label: 'Lift A', description: 'Tromjesečni pregled sigurnosnih uređaja', general_comment: null, frequency: 'quarterly', start_date: addDaysLocal(-60), end_date: null, assigned_user_id: 2, assigned_user_name: 'Ivan Horvat', is_active: true, generated_count: 1, last_work_order_id: 1, next_due_date: addDaysLocal(30) })
+const resetWoExtras = () => { wo.splice(2); workOrderPosts.length = 0; recurrences = []; recurrenceNextId = 1; findingsDb.forEach((f) => { delete f.work_orders }) }
+// GET /api/calendar?from&to: fixed relative sample (work orders +3 open and -2 overdue and +10 completed; month ends; recurrence +20)
+const calendarFor = (url, role) => {
+  const from = url.searchParams.get('from'); const to = url.searchParams.get('to')
+  const inRange = (date) => date >= from && date <= to
+  const tech = role === 'technician'
+  const orders = [
+    { id: 1, status: 'open', date: addDaysLocal(0), title: 'Provjeriti vrata kabine', location_name: locations[0].name, assignees: 'Marijana Kovačević' },
+    { id: 2, status: 'completed', date: addDaysLocal(10), title: 'Zamjena kontaktora', location_name: locations[1].name, assignees: 'Marijana Kovačević' },
+    { id: 3, status: 'open', date: addDaysLocal(-2), title: 'Podmazivanje vodilica', location_name: locations[2].name, assignees: 'Ivan Horvat' },
+  ].filter((o) => inRange(o.date) && (!tech || o.id !== 3))
+  const deadlines = []
+  for (let dt = new Date(from + 'T00:00:00'); ymdLocal(dt) <= to; dt = new Date(dt.getFullYear(), dt.getMonth() + 1, 1)) {
+    const last = new Date(dt.getFullYear(), dt.getMonth() + 1, 0)
+    const date = ymdLocal(last)
+    if (inRange(date)) deadlines.push({ date, month: date.slice(0, 7), expected: 3, done: date < ymdLocal(new Date()) ? 3 : 1, missing: date < ymdLocal(new Date()) ? 0 : 2, missing_locations: date < ymdLocal(new Date()) ? [] : [{ id: 2, name: locations[1].name }, { id: 3, name: locations[2].name }] })
+  }
+  const rec = { recurrence_id: 5, date: addDaysLocal(5), title: 'Godišnji pregled strojarnice', location_name: locations[0].name, frequency: 'yearly' }
+  return { from, to, role, work_orders: orders, rms_deadlines: deadlines, recurrences: inRange(rec.date) ? [rec] : [] }
+}
+
 // Report signatures (report-signature-check.cjs): derived state per report (id 1 waiting for the client, 2 completed, 3 closed
 // without client signature); the fake POST actions change it. setVerify('ok'|'differs'|...) controls GET .../verify.
 const sigStates = new Map()
@@ -174,12 +219,146 @@ const sigRecords = (type, body) => {
   return body.signature_state ? rows.filter((r) => r.signature_state === body.signature_state) : rows
 }
 
+// ---- Import of locations/elevators (import-check.cjs): the scenario is chosen by the uploaded FILE NAME (the real backend decides by content)
+let locationsEmpty = false // true = the company has no locations yet (first-run guide, empty state)
+let importApplyFailures = 0 // the next N apply calls answer 500 (retry must reuse the same client_request_id)
+const importApplies = [] // every apply request seen: { requestId, includeWarnings }
+const importMsg = (code, level, params) => ({ code, level, ...(params ? { params } : {}) })
+const importRow = (row, status, name, address, elevator, messages = []) => ({ row, status, name, address, elevator, messages })
+const importPreviewFor = (fileName) => {
+  const lower = fileName.toLowerCase()
+  const errs = { 'toomany': ['import_too_many_rows', 400], 'missing': ['import_missing_columns', 400], 'unreadable': ['import_file_unreadable', 400], 'invalid': ['import_invalid_file', 415], 'emptyfile': ['import_file_empty', 400], 'locked': ['subscription_locked', 402] }
+  for (const [key, [code, status]] of Object.entries(errs)) if (lower.includes(key)) return { __status: status, body: { error: 'x', code } }
+  let rows
+  if (lower.includes('mixed')) {
+    rows = [
+      importRow(2, 'ok', 'Ulica Drage Šćitara 22', 'Drage Šćitara 22, Rijeka', 'D1'),
+      importRow(3, 'ok', 'Ulica Drage Šćitara 22', 'Drage Šćitara 22, Rijeka', 'D2', [importMsg('location_value_differs', 'info', { field: 'contact_phone' })]),
+      importRow(4, 'warning', 'Medovićeva 9', 'Medovićeva ul. 9, Rijeka', 'D1', [importMsg('location_exists', 'warning')]),
+      importRow(5, 'error', '', 'Bez naziva 1', 'D1', [importMsg('name_required', 'error')]),
+      importRow(6, 'error', 'Predugačko', 'Ulica 5', null, [importMsg('field_too_long', 'error', { field: 'contact_phone', max: 50 }), importMsg('invalid_rms_frequency', 'error')]),
+      importRow(7, 'warning', 'Ulica Drage Šćitara 22', 'Drage Šćitara 22, Rijeka', 'D2', [importMsg('duplicate_elevator_in_file', 'warning', { label: 'D2' })]),
+      importRow(8, 'ok', 'Krešimirova 10', 'Krešimirova ul. 10, 51000 Rijeka', null),
+    ]
+    for (let i = 9; i < 40; i++) rows.push(importRow(i, 'ok', `Zgrada broj ${i}`, `Ulica ${i}, Rijeka`, 'D1'))
+  } else if (lower.includes('allbad')) {
+    rows = [importRow(2, 'error', '', '', 'D1', [importMsg('name_required', 'error'), importMsg('address_required', 'error')])]
+  } else {
+    rows = [importRow(2, 'ok', 'Ulica Drage Šćitara 22', 'Drage Šćitara 22, Rijeka', 'D1'), importRow(3, 'ok', 'Ulica Drage Šćitara 22', 'Drage Šćitara 22, Rijeka', 'D2'), importRow(4, 'ok', 'Krešimirova 10', 'Krešimirova ul. 10, Rijeka', null)]
+  }
+  const count = (st) => rows.filter((r) => r.status === st).length
+  const plan = (withWarnings) => {
+    const used = rows.filter((r) => r.status === 'ok' || (withWarnings && r.status === 'warning'))
+    return { locations: new Set(used.map((r) => r.name + '|' + r.address)).size, elevators: used.filter((r) => r.elevator).length, skipped: rows.length - used.length }
+  }
+  return { file: { type: lower.endsWith('.csv') ? 'csv' : 'xlsx', rows: rows.length }, columns: [{ header: 'Naziv', field: 'name' }, { header: 'Adresa', field: 'address' }, { header: 'Dizalo', field: 'elevator_label' }, { header: 'Boja', field: null }],
+    summary: { rows: rows.length, ok: count('ok'), warning: count('warning'), error: count('error'), will_create: plan(false), will_create_with_warnings: plan(true) }, rows }
+}
+
+// ---- company user management (users-admin-check.cjs): GET/PATCH/POST /api/company-users[...] ----
+const cuSeed = () => [
+  { id: 1, email: 'mario.verylongemailaddress@example-company.com', full_name: 'Marijana Kovačević', role: 'admin', status: 'active', erased: false, is_superadmin: false, other_companies: 0, seen: 20, login: 3600 },
+  { id: 2, email: 'ivan.horvat.s.jako.dugim.emailom@primjer-tvrtke.hr', full_name: 'Ivan Horvat', role: 'technician', status: 'active', erased: false, is_superadmin: false, other_companies: 0, seen: 3 * 3600, login: 5 * 3600 },
+  { id: 3, email: 'viewer@primjer-tvrtke.hr', full_name: null, role: 'viewer', status: 'active', erased: false, is_superadmin: false, other_companies: 0, seen: null, login: null },
+  { id: 4, email: 'disabled@primjer-tvrtke.hr', full_name: 'Disabled Dan', role: 'technician', status: 'disabled', erased: false, is_superadmin: false, other_companies: 0, seen: 30 * 86400, login: 31 * 86400 },
+  { id: 5, email: null, full_name: null, role: 'technician', status: 'disabled', erased: true, is_superadmin: false, other_companies: 0, seen: null, login: null },
+  { id: 6, email: 'admin2@primjer-tvrtke.hr', full_name: 'Second Admin', role: 'admin', status: 'active', erased: false, is_superadmin: false, other_companies: 0, seen: 400, login: 86400 },
+]
+let companyUsers = cuSeed()
+let cuInvitations = [{ invitation_id: 1, email: 'invited@primjer-tvrtke.hr', role: 'technician', status: 'invited', expires_at: new Date(Date.now() + 2 * 864e5).toISOString() }]
+let cuEmailConfigured = false
+let cuLastAdmin = false // true = only member 1 is an admin (last admin protection UI)
+const cuCalls = []
+const cuMember = (m) => {
+  const self = m.id === userId
+  const manageable = !m.is_superadmin && m.other_companies === 0 && !m.erased
+  const admins = companyUsers.filter((x) => x.role === 'admin' && x.status === 'active')
+  const isLast = m.role === 'admin' && m.status === 'active' && admins.length === 1
+  return {
+    id: m.id, email: m.email, full_name: m.full_name, role: m.role, status: m.status, erased: m.erased, is_self: self, is_superadmin: m.is_superadmin,
+    other_companies: m.other_companies, is_last_admin: isLast, created_at: d(60),
+    last_login_at: m.login === null ? null : new Date(Date.now() - m.login * 1000).toISOString(), last_login_seconds_ago: m.login,
+    last_seen_at: m.seen === null ? null : new Date(Date.now() - m.seen * 1000).toISOString(), last_seen_seconds_ago: m.seen,
+    online: m.status === 'active' && m.seen !== null && m.seen <= 300,
+    can: {
+      edit_name: manageable, edit_role: !self && !m.is_superadmin && !m.erased, disable: manageable && !self && m.status === 'active', enable: manageable && m.status === 'disabled',
+      remove: manageable && !self, reset_password: manageable && !self && m.status === 'active', sign_out: manageable && !self,
+    },
+  }
+}
+const companyUsersApi = (method, url, scenario) => {
+  const p = url.pathname.replace(/^\/api/, '')
+  if (scenario !== 'admin' && scenario !== 'admin-ok' && scenario !== 'superadmin') return { __status: 403, body: { error: 'Forbidden', code: 'forbidden' } }
+  let body = {}
+  try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+  const mm = /^\/company-users\/(\d+)(?:\/([a-z-]+))?$/.exec(p)
+  if (p === '/company-users' && method === 'GET') return { members: companyUsers.map(cuMember), invitations: cuInvitations, email_configured: cuEmailConfigured }
+  if (!mm) return {}
+  const m = companyUsers.find((x) => x.id === Number(mm[1]))
+  if (!m) return { __status: 404, body: { error: 'User not found in company', code: 'user_not_found' } }
+  const sub = mm[2]
+  if (method === 'GET' && !sub) {
+    return {
+      member: cuMember(m), email_configured: cuEmailConfigured, month_stats: { month: '2026-11', rms: 7, interventions: 3, work_orders_completed: 2 },
+      latest_rms: [{ id: 1, location_id: 1, location_name: locations[0].name, created_at: d(1) }],
+      latest_interventions: [{ id: 2, location_id: 2, location_name: 'Lokacija 2', created_at: d(2) }],
+    }
+  }
+  if (method === 'GET' && sub === 'month-stats') return { month: '2026-11', rms: 7, interventions: 3, work_orders_completed: 2 }
+  cuCalls.push({ method, id: m.id, sub: sub || null, body })
+  const mem = cuMember(m)
+  if (method === 'PATCH') {
+    if (body.role !== undefined && body.role !== m.role) {
+      if (mem.is_self) return { __status: 400, body: { error: 'x', code: 'cannot_change_own_role' } }
+      if (mem.is_last_admin) return { __status: 409, body: { error: 'x', code: 'last_admin_protected' } }
+      m.role = body.role
+    }
+    if (body.full_name !== undefined) m.full_name = body.full_name
+    return { success: true, changed: Object.keys(body) }
+  }
+  if (sub === 'disable') { if (mem.is_last_admin) return { __status: 409, body: { error: 'x', code: 'last_admin_protected' } }; m.status = 'disabled'; return { success: true } }
+  if (sub === 'enable') { m.status = 'active'; return { success: true } }
+  if (sub === 'sign-out') return { success: true }
+  if (sub === 'remove') {
+    if (mem.is_last_admin) return { __status: 409, body: { error: 'x', code: 'last_admin_protected' } }
+    if (body.anonymize) { m.erased = true; m.email = null; m.full_name = null; m.status = 'disabled' } else companyUsers = companyUsers.filter((x) => x.id !== m.id)
+    return { success: true, anonymized: Boolean(body.anonymize) }
+  }
+  if (sub === 'reset-link') {
+    const token = 'a1b2c3d4e5f60718'.repeat(4)
+    if (cuEmailConfigured) return { success: true, email_configured: true, email_sent: true, expires_at: new Date(Date.now() + 36e5).toISOString(), expires_in_minutes: 60 }
+    return { success: true, email_configured: false, email_sent: false, expires_at: new Date(Date.now() + 36e5).toISOString(), expires_in_minutes: 60, reset_url: `http://localhost:5199/reset-password?token=${token}` }
+  }
+  return {}
+}
+
 // role: admin | superadmin | technician | admin-ok (admin with nothing needing attention on the home page)
 function resolve(method, url, scenario) {
   let m0
   const viewer = scenario === 'viewer'
   const role = scenario === 'admin-ok' ? 'admin' : viewer ? 'technician' : scenario
   const p = url.pathname.replace(/^\/api/, '')
+  if (p === '/search') { // global search (search-check.cjs): case-insensitive contains, 5 per type, vehicles only for admins
+    if (searchFail) return { __status: 500, body: { error: 'x' } }
+    const q = (url.searchParams.get('q') || '').trim().toLowerCase()
+    const empty = { query: q, locations: [], elevators: [], vehicles: [], rms: [], interventions: [], work_orders: [] }
+    if (q.length < 2) return empty
+    const has = (v) => String(v || '').toLowerCase().includes(q)
+    const num = /^#?\d+$/.test(q) ? Number(q.replace('#', '')) : -1
+    const hitLoc = locations.filter((l) => has(l.name) || has(l.address))
+    const byLoc = (list, extra) => list.filter((r) => has(r.location_name) || has(locations[r.location_id - 1].address) || r.id === num).slice(0, 5).map((r) => ({ id: r.id, location_id: r.location_id, location_name: r.location_name, ...extra(r) }))
+    return {
+      query: q,
+      locations: hitLoc.slice(0, 5).map((l) => ({ id: l.id, name: l.name, address: l.address })),
+      elevators: locations.flatMap((l) => l.elevators.filter((e) => has(e.label) || has(e.serial_number)).map((e) => ({ id: e.id, label: e.label, serial_number: e.serial_number, location_id: l.id, location_name: l.name }))).slice(0, 5),
+      vehicles: role === 'admin' ? vehicles.filter((v) => has(v.name)).slice(0, 5).map((v) => ({ id: v.id, name: v.name })) : [],
+      rms: byLoc(rms, (r) => ({ date: r.visit_date })),
+      interventions: byLoc([1, 2, 3].map((i) => intervention(i)), (r) => ({ date: r.date })),
+      work_orders: byLoc(wo, (r) => ({ status: r.status, due_date: r.due_date })),
+    }
+  }
+  if (p.startsWith('/company-users')) return companyUsersApi(method, url, scenario)
+  if (p === '/auth/reset-password' && method === 'POST') { let b = {}; try { b = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ } return b.token === 'badtoken' ? { __status: 400, body: { error: 'Invalid or expired token', code: 'invalid_or_expired_token' } } : { success: true } }
   if (p === '/login/check') return authed ? { user: user(role) } : { user: null }
   if (p === '/users/companies') return [{ id: 1, name: 'Rijeka Dizalo servis d.o.o.', role: viewer ? 'viewer' : role === 'technician' ? 'technician' : 'admin' }, { id: 2, name: 'Technique d.o.o.', role: 'technician' }]
   if (p === '/legal/config') return legalFail ? { __status: 500, body: { error: 'boom' } } : { acceptance_enabled: legalEnabled }
@@ -190,6 +369,14 @@ function resolve(method, url, scenario) {
   }
   if (p === '/company/export/check') return exportState
   if (p === '/billing/current') return billing
+  if (method === 'POST' && p === '/import/locations/preview') return importPreviewFor(url.searchParams.get('__file') || 'ok.xlsx')
+  if (method === 'POST' && p === '/import/locations/apply') {
+    importApplies.push({ requestId: url.searchParams.get('__rid'), includeWarnings: url.searchParams.get('__warn') === 'true' })
+    if (importApplyFailures > 0) { importApplyFailures -= 1; return { __status: 500, body: { error: 'Import failed' } } }
+    const preview = importPreviewFor(url.searchParams.get('__file') || 'ok.xlsx')
+    const plan = url.searchParams.get('__warn') === 'true' ? preview.summary.will_create_with_warnings : preview.summary.will_create
+    return { locations_created: plan.locations, elevators_created: plan.elevators, skipped: plan.skipped }
+  }
   if (p === '/billing/plans') return [plan, { ...plan, id: 1, code: 'starter', name: 'Starter', price_cents: 2900 }, { ...plan, id: 3, code: 'corporate', name: 'Corporate', price_cents: 11900, admin_limit: null, technician_limit: null }]
   if (findingsFail && method === 'GET' && (p === '/findings/by-location' || p === '/findings')) return { __status: 500, body: { error: 'x' } }
   if (p === '/findings/by-location') return findingsByLocation()
@@ -222,7 +409,7 @@ function resolve(method, url, scenario) {
       user: { id: 1, name: 'Marijana' }, user_stats: { rms_count: 12, intervention_count: 4 },
       rms_summary: ok ? { expected: 10, done: 10, late: 0, missing: 0 } : { expected: 10, done: 6, late: 2, missing: 2 },
       rms_missing_locations: missingLocs, alerts: { count: ok ? 0 : 2 },
-      work_orders: { open_assigned_count: role === 'technician' ? 7 : (ok ? 0 : 2), items: role === 'technician' ? [1, 2, 3, 4, 5].map((i) => ({ id: i, location_id: i, location_name: i === 1 ? long : `Lokacija ${i}`, due_date: i === 1 ? day(-4) : (i === 5 ? null : day(i * 3)) })) : (ok ? [] : [{ id: 1, location_id: 1, location_name: 'Lokacija 1', due_date: day(2) }]) },
+      work_orders: { open_assigned_count: role === 'technician' ? 7 : (ok ? 0 : 2), items: role === 'technician' ? [1, 2, 3, 4, 5].map((i) => ({ id: i, location_id: i, location_name: i === 1 ? long : `Lokacija ${i}`, due_date: i === 1 ? day(-4) : (i === 2 ? day(0) : (i === 5 ? null : day(i * 3))) })) : (ok ? [] : [{ id: 1, location_id: 1, location_name: 'Lokacija 1', due_date: day(2) }]) },
       vehicles: role === 'technician' ? null : { expiring_soon_count: ok ? 0 : 2, expiring_soon_list: ok ? [] : [{ id: 1, name: 'Renault Kangoo ZG-1234-AB', registration_expiry_date: day(-5).slice(0, 10) }, { id: 2, name: 'Fiat Doblo', registration_expiry_date: day(12).slice(0, 10) }] },
       notifications: { has_rms_alerts: !ok, overdue_work_orders_count: ok ? 0 : 3, rms_coverage_low: !ok },
     }
@@ -230,7 +417,7 @@ function resolve(method, url, scenario) {
   if (method === 'POST' && p === '/elevators/qr-labels') {
     let body = {}
     try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
-    const rows = locations.filter((l) => !body.location_id || l.id === body.location_id).flatMap((l) => l.elevators.filter((e) => !body.elevator_id || e.id === body.elevator_id).map((e) => qrLabel(l, e)))
+    const rows = locations.filter((l) => (!body.location_id || l.id === body.location_id) && (!body.location_ids || body.location_ids.includes(l.id))).flatMap((l) => l.elevators.filter((e) => !body.elevator_id || e.id === body.elevator_id).map((e) => qrLabel(l, e)))
     return rows
   }
   if (method === 'POST' && (m0 = p.match(/^\/elevators\/(\d+)\/qr-token\/regenerate$/))) {
@@ -250,13 +437,29 @@ function resolve(method, url, scenario) {
     }
     return { __status: 404, body: { error: 'QR code not found', code: 'qr_not_found' } }
   }
-  if (p === '/locations' || p === '/locations/with-last-activity') return locations
+  if (p === '/locations' || p === '/locations/with-last-activity') return locationsEmpty ? [] : locations
+  // share link (share-check.cjs): admin card + PUBLIC page. Token 'EXPIRED...' / 'bad...' answer the identical 404 like the real backend.
+  if ((m0 = p.match(/^\/locations\/(\d+)\/share-link$/))) {
+    if (role !== 'admin' && role !== 'admin-ok' && role !== 'superadmin') return { __status: 403, body: { error: 'Admin only', code: 'forbidden' } }
+    if (method === 'POST') { shareEnabled = true; return { __status: 201, body: { id: 5, token: SHARE_TOKEN, path: `/s/${SHARE_TOKEN}`, expires_at: null } } }
+    if (method === 'DELETE') { shareEnabled = false; return { revoked: 1 } }
+    return shareEnabled ? { enabled: true, link: { id: 5, created_at: d(2), expires_at: null, expired: false } } : { enabled: false, link: null }
+  }
+  if ((m0 = p.match(/^\/public\/share\/(.+)$/))) {
+    if (decodeURIComponent(m0[1]) !== SHARE_TOKEN) return { __status: 404, body: { error: 'Not found', code: 'share_not_found' } }
+    return sharePayload
+  }
   if (p === '/locations/all-elevators') return locations.flatMap((l) => l.elevators.map((e) => ({ id: e.id, location_id: l.id, label: e.label, serial_number: e.serial_number || null }))) // offline read cache
   let m
   if ((m = p.match(/^\/locations\/(\d+)$/))) return locations[0]
   if ((m0 = p.match(/^\/locations\/(\d+)\/elevators/))) return (locations.find((l) => l.id === Number(m0[1])) || locations[0]).elevators // each location has its own elevator ids (QR scan test preselects an exact elevator)
+  // location profile (location-profile-check.cjs): latest RMS per elevator, active status and the RMS list of the location
+  if ((m0 = p.match(/^\/locations\/(\d+)\/rms-visits\/latest$/))) return { id: 1, location_id: Number(m0[1]), visit_date: d(1).slice(0, 10), created_at: d(1), items: [{ id: 1, elevator_label: 'Lift A', status: 'O.K.', comment: null }, { id: 2, elevator_label: 'Lift B', status: 'Potreban popravak - Dizalo u funkciji', comment: 'Bučan pogon' }] }
+  if (p.match(/^\/locations\/\d+\/active-status$/)) return { status: 'Potreban popravak - Dizalo u funkciji', source: 'rms', updatedAt: d(1) }
+  if (p.match(/^\/rms-visits\/location\/\d+$/)) return rms.map((r) => ({ id: r.id, visit_date: r.visit_date, created_at: r.created_at, notes_general: r.id === 1 ? 'Sve u redu' : null, technician: 'Ivan Horvat' }))
   if (p.match(/^\/locations\/\d+\/(rms|interventions|latest|active|status)/)) return p.includes('latest') || p.includes('active') ? {} : (p.includes('interventions') ? [intervention(1)] : rms)
   if (p === '/rms') return rms
+  if (p === '/rms/deadlines') return deadlinesFixture || { year: 2026, month: 11, days_in_month: 30, days_left: 6, urgency: 'warning', expected: 3, done: 0, missing_count: 3, overdue_count: 1, missing_locations: locations.map((l) => ({ id: l.id, name: l.name })), overdue_locations: [{ id: locations[0].id, name: locations[0].name, year: 2026, month: 10 }] }
   if (p.match(/^\/rms-visits\/\d+$/)) return { ...(rms[Number(p.split('/').pop()) - 1] || rms[0]), notes_general: 'Opća napomena', signature_status: 'unsigned', items: [{ id: 1, visit_id: 1, elevator_label: 'Lift A', status: 'ok', comment: 'Sve uredno, bez primjedbi' }, { id: 2, visit_id: 1, elevator_label: 'Lift B', status: 'warning', comment: 'Buka u vodilicama' }] }
   // annual RMS overview (rms-overview-check.cjs): location 1 = November with TWO RMS (cell shows the latest, 20th), October with ONE RMS
   // attributed by rms_month, September = manual date without RMS, August empty; location 2 = invoiced June with one RMS
@@ -288,6 +491,43 @@ function resolve(method, url, scenario) {
     sigStates.set(m0[1] + ':' + m0[2], m0[3] === 'client-declined' ? 'closed_without_client' : 'completed')
     return { id: Number(m0[2]), signature_state: sigStateOf(m0[1], Number(m0[2])) }
   }
+  if (method === 'POST' && p === '/work-orders') {
+    let body = {}
+    try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+    if (role !== 'admin') return { __status: 403, body: { error: 'Forbidden', code: 'forbidden' } }
+    workOrderPosts.push(body)
+    const id = 77 + workOrderPosts.length - 1
+    const loc = locations.find((l) => l.id === body.location_id) || locations[0]
+    const links = []
+    if (body.finding_id) {
+      const f = findingsDb.find((x) => x.id === body.finding_id)
+      if (!f) return { __status: 404, body: { error: 'x', code: 'finding_not_found' } }
+      if (f.location_id !== body.location_id) return { __status: 400, body: { error: 'x', code: 'finding_location_mismatch' } }
+      f.work_orders = [...(f.work_orders || []), { id, status: 'open', due_date: body.due_date || null }]
+      f.events.push({ id: Date.now() % 100000, event_type: 'work_order_created', state: null, note: null, user_id: userId, user_name: 'Marijana Kovačević', intervention_id: null, work_order_id: id, created_at: new Date().toISOString() })
+      links.push({ id: f.id, elevator_label: f.elevator_label, severity: f.severity, description: f.description })
+    }
+    wo.push({ id, location_id: loc.id, location_name: loc.name, issued_date: d(0), due_date: body.due_date || null, status: 'open', comment: null, general_comment: body.general_comment || null, created_at: d(0), assigned_users: [], items: (body.items || []).map((it, i) => ({ id: i + 1, text: it.description, description: it.description, is_completed: false })), elevators: [], findings: links })
+    return { id }
+  }
+  if (p === '/calendar') return calendarFor(url, viewer ? 'viewer' : role)
+  if (p === '/work-order-recurrences' || p.match(/^\/work-order-recurrences\/\d+$/)) {
+    if (role !== 'admin') return { __status: 403, body: { error: 'Forbidden', code: 'forbidden' } }
+    let body = {}
+    try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+    if (method === 'GET') return { items: recurrences }
+    if (method === 'POST') {
+      const loc = locations.find((l) => l.id === body.location_id)
+      if (!loc || !body.description) return { __status: 400, body: { error: 'x', code: 'missing_required_fields' } }
+      const row = { id: recurrenceNextId++, location_id: loc.id, location_name: loc.name, elevator_id: body.elevator_id || null, elevator_label: body.elevator_id ? 'Lift A' : null, description: body.description, general_comment: body.general_comment || null, frequency: body.frequency, start_date: body.start_date, end_date: body.end_date || null, assigned_user_id: body.assigned_user_id || null, assigned_user_name: body.assigned_user_id ? 'Korisnik 1' : null, is_active: true, generated_count: 0, last_work_order_id: null, next_due_date: body.start_date }
+      recurrences.unshift(row)
+      return { id: row.id }
+    }
+    const row = recurrences.find((r) => r.id === Number(p.split('/').pop()))
+    if (!row) return { __status: 404, body: { error: 'x', code: 'recurrence_not_found' } }
+    if (method === 'PATCH') { row.is_active = Boolean(body.is_active); return { id: row.id, is_active: row.is_active } }
+    if (method === 'DELETE') { recurrences = recurrences.filter((r) => r !== row); return { deleted: true } }
+  }
   if (p === '/work-orders') return wo
   if (method === 'PUT' && (m0 = p.match(/^\/work-orders\/(\d+)\/items$/))) {
     const id = Number(m0[1])
@@ -300,7 +540,7 @@ function resolve(method, url, scenario) {
   }
   if (p.match(/^\/work-orders\/\d+$/)) {
     const o = wo.find((x) => x.id === Number(p.split('/').pop())) || wo[0]
-    return { ...o, assigned_users: woAssigned ? [{ id: userId, name: 'Marijana Kovačević' }] : [{ id: 999, name: 'Ivan Horvat' }], work_lines: woLines[o.id] || [] }
+    return { findings: [], ...o, assigned_users: woAssigned ? [{ id: userId, name: 'Marijana Kovačević' }] : [{ id: 999, name: 'Ivan Horvat' }], work_lines: woLines[o.id] || [] }
   }
   if (p === '/projects') return [project, { ...project, id: 2 }]
   if (p.match(/^\/projects\/\d+$/)) return project
@@ -315,7 +555,21 @@ function resolve(method, url, scenario) {
   if (p === '/settings/session') return { session_timeout_hours: 8 }
   if (p === '/settings/company') return { default_language: language }
   if (p === '/settings/email') return { company_email_enabled: true, smtp_configured: true }
-  if (p === '/company') return { id: 1, name: 'Rijeka Dizalo servis d.o.o.', address: 'Ulica 1, Rijeka', contact_person: 'Ivan', contact_phone: '+385', oib: '12345678901', notes: '' }
+  if (p === '/company/logo' && method === 'POST') { brand.logo_path = '/uploads/company-logos/1-1700000000000-abcdef123456.png'; pushState.calls.push('logo:upload'); return { path: brand.logo_path } }
+  if (p === '/company/logo' && method === 'DELETE') { brand.logo_path = null; pushState.calls.push('logo:remove'); return { path: null } }
+  if (p === '/company/branding' && method === 'PUT') {
+    let accent = null
+    try { accent = JSON.parse(url.searchParams.get('__body') || '{}').accent_color ?? null } catch { /* ignore */ }
+    if (accent !== null && !/^#[0-9a-fA-F]{6}$/.test(accent)) return { __status: 400, body: { error: 'Accent colour must be a hex value', code: 'invalid_accent_color' } }
+    brand.accent = accent ? accent.toUpperCase() : null
+    pushState.calls.push('accent:' + brand.accent)
+    return { brand_accent_color: brand.accent }
+  }
+  if (p === '/push/config') return pushState.enabled ? { enabled: true, public_key: 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM' } : { enabled: false, public_key: null }
+  if (p === '/push/subscribe' && method === 'POST') { pushState.calls.push('subscribe'); return { subscribed: true } }
+  if (p === '/push/unsubscribe' && method === 'POST') { pushState.calls.push('unsubscribe'); return { removed: 1 } }
+  if (p === '/push/test' && method === 'POST') { pushState.calls.push('test'); return { sent: pushState.testSent, removed: 0, failed: 0 } }
+  if (p === '/company') return { id: 1, name: 'Rijeka Dizalo servis d.o.o.', address: 'Ulica 1, Rijeka', contact_person: 'Ivan', contact_phone: '+385', oib: '12345678901', notes: '', logo_path: brand.logo_path, brand_accent_color: brand.accent }
   if (p === '/notifications') return [{ id: 1, title: 'Kašnjenje RMS-a za lokaciju s jako dugim nazivom', body: 'Opis obavijesti koji je prilično dugačak', link: '/dashboard/rms', read_at: null, created_at: d(1) }]
   if (p === '/stats/rms') return { total_locations: 10, expected_rms: 10, done_count: 6, late_count: 2, missing_count: 2, coverage_percent: 60 }
   if (p.match(/^\/superadmin\/companies\/\d+\/.+/) && method === 'POST') return { success: true }
@@ -391,6 +645,9 @@ const collect = (v) => {
 
 module.exports = {
   setAuthed: (v) => { authed = v },
+  setLocationsEmpty: (v) => { locationsEmpty = v }, // import-check.cjs: a company without locations (first-run guide, empty state)
+  setImportApplyFailures: (n) => { importApplyFailures = n },
+  importApplies, // import-check.cjs
   setLegalEnabled: (v) => { legalEnabled = v },
   setLegalFail: (v) => { legalFail = v },
   setLegalNeeded: (v) => { legalNeeded = v },
@@ -403,12 +660,29 @@ module.exports = {
   resetFindings: () => { findingsDb = seedFindings(); findingsNextId = 100; findingsFail = false },
   setFindingState: (id, state) => { const f = findingsDb.find((x) => x.id === id); if (f) f.state = state }, // tags-check.cjs: e.g. (5, 'resolved') leaves location 3 without open faults
   setFindingsFail: (v) => { findingsFail = v }, // GET /findings and /findings/by-location answer 500 (tags-check.cjs: the forms must keep working)
+  resetShare: () => { shareEnabled = false },
+  SHARE_TOKEN,
   resetQr: () => { qrTokens.clear(); qrGen.clear() },
+  workOrderPosts, // work-order-fault-check.cjs: bodies of POST /api/work-orders
+  resetWoExtras, // removes work orders/recurrences/links created during a check
+  seedRecurrence: () => { recurrences.push(seedRecurrence()) }, // recurring-check.cjs
   setLanguage: (v) => { language = v },
+  setSearchFail: (v) => { searchFail = v },
+  setSearchDelay: (v) => { searchDelayMs = v },
+  resetBranding: () => { brand = { logo_path: null, accent: null } }, // branding-check.cjs
+  setBrand: (v) => { brand = { ...brand, ...v } },
+  resetPush: (enabled = false) => { pushState = { enabled, subscribed: new Set(), calls: [], testSent: 1 } }, // push-check.cjs
+  setPushTestSent: (n) => { pushState.testSent = n },
+  pushCalls: () => pushState.calls.slice(),
   setOvwVisitsFail: (v) => { ovwVisitsFail = v }, // rms-overview-check.cjs: GET /rms-overview/visits answers 500
+  setDeadlines: (v) => { deadlinesFixture = v }, // rms-deadlines-check.cjs: fixture of GET /rms/deadlines (null = default)
   setVerify: (v) => { sigVerify = v },
   setSignatureState: (type, id, state) => { sigStates.set(type + ':' + id, state) }, // intervention-detail-check.cjs: e.g. ('intervention', 2, 'unsigned')
   resetSignatures: () => { sigStates.clear(); sigVerify = 'ok' },
+  resetCompanyUsers: () => { companyUsers = cuSeed(); cuInvitations = [{ invitation_id: 1, email: 'invited@primjer-tvrtke.hr', role: 'technician', status: 'invited', expires_at: new Date(Date.now() + 2 * 864e5).toISOString() }]; cuEmailConfigured = false; cuCalls.length = 0 }, // users-admin-check.cjs
+  setCompanyUsersEmail: (v) => { cuEmailConfigured = v },
+  setCompanyUsersLastAdmin: (v) => { cuLastAdmin = v; if (v) { companyUsers = companyUsers.filter((x) => x.id !== 6) } },
+  companyUsersCalls: cuCalls,
   setUserLanguage: (v) => { userLanguage = v },
   recorded,
   handle: async (route, role) => {
@@ -417,10 +691,25 @@ module.exports = {
     if (url.pathname === '/api/company/export' && req.method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/zip', headers: { 'Content-Disposition': 'attachment; filename="liftelo-export-company-1-20261110.zip"' }, body: 'PK-fake-zip' })
     if (req.resourceType() === 'document' || req.resourceType() === 'script') return route.continue()
     if (url.pathname.startsWith('/api/uploads')) return route.fulfill({ status: 404, body: '' })
+    if (req.method() === 'GET' && /^\/api\/import\/template\.(xlsx|csv)$/.test(url.pathname)) {
+      const kind = url.pathname.endsWith('.csv') ? 'csv' : 'xlsx'
+      return route.fulfill({ status: 200, contentType: kind === 'csv' ? 'text/csv' : 'application/octet-stream', headers: { 'Content-Disposition': `attachment; filename="liftelo-template-${url.searchParams.get('lang')}.${kind}"` }, body: 'PK-fake' })
+    }
+    if (req.method() === 'POST' && url.pathname.startsWith('/api/import/locations/')) {
+      const raw = req.postDataBuffer() ? req.postDataBuffer().toString('latin1') : ''
+      url.searchParams.set('__file', /filename="([^"]+)"/.exec(raw)?.[1] || 'ok.xlsx')
+      url.searchParams.set('__rid', /name="client_request_id"\r\n\r\n([^\r]+)/.exec(raw)?.[1] || '')
+      url.searchParams.set('__warn', /name="include_warnings"\r\n\r\n([^\r]+)/.exec(raw)?.[1] || 'false')
+    }
     if (req.method() === 'PUT' && url.pathname === '/api/users/me/language') { try { userLanguage = JSON.parse(req.postData()).language } catch { /* ignore */ } } // like the real backend: the account language is persisted
     if (req.method() === 'POST' && (url.pathname === '/api/elevators/qr-labels' || url.pathname.startsWith('/api/findings'))) url.searchParams.set('__body', req.postData() || '{}')
+    if (req.method() === 'PUT' && url.pathname === '/api/company/branding') url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && /^\/api\/work-orders\/\d+\/items$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
+    if (['POST', 'PATCH'].includes(req.method()) && (url.pathname === '/api/work-orders' || url.pathname.startsWith('/api/work-order-recurrences'))) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'POST' && (url.pathname === '/api/elevators/qr-labels' || url.pathname === '/api/records/filter')) url.searchParams.set('__body', req.postData() || '{}')
+    if (['POST', 'PATCH'].includes(req.method()) && url.pathname.startsWith('/api/company-users')) url.searchParams.set('__body', req.postData() || '{}')
+    if (req.method() === 'POST' && url.pathname === '/api/auth/reset-password') url.searchParams.set('__body', req.postData() || '{}')
+    if (url.pathname === '/api/search' && searchDelayMs) await new Promise((r) => setTimeout(r, searchDelayMs))
     const data = resolve(req.method(), url, role)
     if (data && data.__status) return route.fulfill({ status: data.__status, contentType: 'application/json', body: JSON.stringify(data.body) })
     collect(data)

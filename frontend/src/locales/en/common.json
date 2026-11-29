@@ -25,7 +25,9 @@
     "apply": "Apply",
     "delete": "Delete",
     "downloadPdf": "Download PDF",
-    "upload": "Upload"
+    "upload": "Upload",
+    "resetFilters": "Reset filters",
+    "close": "Close"
   },
   "states": {
     "noResults": "No results.",
@@ -37,7 +39,8 @@
     "saving": "Saving...",
     "signing": "Signing...",
     "loadingActivity": "Loading activity...",
-    "applying": "Applying..."
+    "applying": "Applying...",
+    "noResultsFiltered": "Nothing matches the current filters."
   },
   "errorFallback": {
     "somethingWentWrong": "Something went wrong",
@@ -119,7 +122,8 @@
   "table": {
     "columns": "Columns",
     "showing": "Showing {{shown}} of {{total}}",
-    "pageOf": "Page {{page}} of {{pages}}"
+    "pageOf": "Page {{page}} of {{pages}}",
+    "rowsPerPage": "Rows per page"
   },
   "roles": {
     "admin": "Admin",
@@ -216,8 +220,19 @@
       "elevator_not_found": "Elevator not found.",
       "last_admin": "The last admin of the company cannot be erased.",
       "location_not_found": "Location not found.",
+      "share_not_found": "This link is not valid any more. Please ask your elevator maintenance company for a new link.",
+      "share_unavailable": "Share links are not available yet.",
+      "invalid_expiry": "Choose an expiry date in the future (at most 2 years ahead).",
+      "share_error": "Something went wrong, please try again.",
+      "rate_limited": "Too many requests. Please try again in a few minutes.",
       "logo_required": "Select a logo file.",
       "logo_too_large": "The logo is too large (maximum 1 MB).",
+      "invalid_accent_color": "The colour must be a hex value like #1D4ED8.",
+      "schema_missing_branding": "Branding is not available yet.",
+      "push_not_configured": "Push notifications are not set up on this server.",
+      "push_not_available": "Push notifications are not available yet.",
+      "invalid_subscription": "This device could not be registered for push notifications.",
+      "too_many_subscriptions": "Too many devices are registered for push notifications.",
       "missing_company_context": "No company is selected. Refresh the page and try again.",
       "missing_required_fields": "Please fill in all required fields.",
       "multi_company_disabled": "Working with multiple companies is temporarily disabled.",
@@ -238,6 +253,7 @@
       "report_not_found": "Report not found.",
       "report_signed_locked": "The report is signed and can no longer be changed.",
       "request_too_large": "The request is too large.",
+      "rms_deadlines_failed": "RMS deadlines could not be loaded.",
       "rms_not_found": "RMS record not found.",
       "role_limit_reached": "The user limit for the current plan has been reached. Upgrade your subscription.",
       "schema_missing_default_language": "The company language setting is not available yet.",
@@ -262,6 +278,13 @@
       "task_not_found": "Task not found.",
       "terms_required": "Please accept the Terms of Service and the Privacy Policy to continue.",
       "too_many_attempts": "Too many attempts. Please try again later.",
+      "import_file_required": "Choose a file to import.",
+      "import_file_too_large": "The file is too large (maximum 2 MB).",
+      "import_invalid_file": "This file type is not supported. Use an Excel file (.xlsx) or a CSV file (.csv).",
+      "import_file_unreadable": "The file could not be read. Check that it is a valid Excel or CSV file.",
+      "import_file_empty": "The file has no rows to import.",
+      "import_too_many_rows": "The file has too many rows (maximum 500). Split it into several files.",
+      "import_missing_columns": "The file needs a Name column and an Address column in the first row. Download the template to see the format.",
       "upload_failed": "The upload failed. Please try again.",
       "photo_required": "Select a photo to upload.",
       "photo_too_large": "The photo is too large (maximum 10 MB).",
@@ -298,12 +321,32 @@
       "too_many_work_lines": "Too many rows (max 30).",
       "findings_unavailable": "Faults are not available yet on this server.",
       "invalid_finding_transition": "This change is not possible in the fault's current state.",
-      "parts_already_ordered": "Parts were already marked as ordered."
+      "parts_already_ordered": "Parts were already marked as ordered.",
+      "invalid_frequency": "Choose monthly, quarterly, semiannual or yearly.",
+      "invalid_date_range": "The end date must not be before the start date.",
+      "recurrences_unavailable": "Recurring work orders are not available yet.",
+      "recurrences_failed": "Could not save the recurring work order. Please try again.",
+      "recurrence_not_found": "This recurring work order no longer exists.",
+      "finding_location_mismatch": "The fault belongs to a different location.",
+      "date_range_too_long": "The selected period is too long.",
+      "calendar_failed": "Could not load the calendar. Please try again.",
+      "database_error": "Something went wrong on the server. Please try again.",
+      "last_admin_protected": "The last active admin of the company cannot be demoted, disabled or removed.",
+      "user_not_manageable": "This account cannot be managed by a company admin (superadmin or member of another company).",
+      "cannot_change_own_role": "You cannot change your own role.",
+      "user_erased": "This user has been erased and cannot be changed.",
+      "user_no_email": "This user has no e-mail address."
     }
   },
   "languageSwitcher": {
     "label": "Language",
     "english": "English",
     "croatian": "Croatian"
+  },
+  "theme": {
+    "label": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
   }
 }

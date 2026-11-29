@@ -27,10 +27,27 @@
     "title": "Fault reported as fixed",
     "message": "A technician reported the fault on {{elevator}} at {{location}} as fixed in intervention #{{intervention}}. Please check it and mark it as resolved."
   },
+  "rmsDeadline": {
+    "title": "RMS deadline approaching",
+    "message": "Days left this month: {{days}}. Locations still without RMS: {{count}}. Open the RMS overview to see them."
+  },
   "findingReportedFixedNote": {
     "note": "Reported fixed by technician in intervention #{{intervention}}"
   },
   "findingResolvedInIntervention": {
     "note": "Fixed in intervention #{{intervention}}"
+  },
+  "findingReportedFixedNoteRms": {
+    "note": "Reported fixed by technician in RMS visit #{{visit}}"
+  },
+  "findingResolvedInRms": {
+    "note": "Fixed in RMS visit #{{visit}}"
+  },
+  "findingReportedFixedRms": {
+    "message": "A technician reported the fault on {{elevator}} at {{location}} as fixed in RMS visit #{{visit}}. Please check it and mark it as resolved."
+  },
+  "pushTest": {
+    "title": "Push notifications are working",
+    "message": "This is a test notification from Liftelo."
   }
 }

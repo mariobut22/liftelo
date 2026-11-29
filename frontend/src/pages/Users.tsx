@@ -1,72 +1,52 @@
-import { useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Fragment, useState } from 'react'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { ChevronDown, ChevronUp, UsersRound } from 'lucide-react'
 
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
+import EmptyState from '../components/ui/empty-state'
+import { Skeleton } from '../components/ui/skeleton'
 import useAuthStore from '../store/authStore'
-import { anonymizeCompanyUser, getCompanyUsers, inviteCompanyUser, removeCompanyUser } from '../services/api'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../components/ui/dialog'
-import { anonymizedUserNumber, isAnonymizedEmail } from '../lib/anonymized'
-import HorizontalScroll from '../components/layout/HorizontalScroll'
+import { getCompanyMembers, inviteCompanyUser } from '../services/api'
 import useBillingCurrent from '../hooks/queries/useBillingCurrent'
-import { useQueryClient } from '@tanstack/react-query'
-import { roleLabel } from '../lib/statusLabels'
-
-type CompanyUserRow = {
-  id: number
-  email: string
-  role: string
-  is_active: number
-}
+import useMediaQuery from '../hooks/useMediaQuery'
+import { ActivityLine, RoleBadge, StatusBadge } from '../components/users/MemberBits'
+import { memberName } from '../components/users/memberName'
+import MemberMenu from '../components/users/MemberMenu'
+import { MemberMonthStats } from '../components/users/MonthStats'
+import { useMemberActions } from '../components/users/useMemberActions'
+import { formatDateTime } from '../lib/relativeTime'
+import type { CompanyInvitation, CompanyMember } from '../types/company-user'
 
 function Users() {
   const { t } = useTranslation('users')
+  const navigate = useNavigate()
   const isAdmin = useAuthStore((state) => state.isAdmin())
   const activeCompanyId = useAuthStore((state) => state.user?.company_id)
-  const currentUserId = useAuthStore((state) => state.user?.id)
   const queryClient = useQueryClient()
   const billingQuery = useBillingCurrent()
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<'admin' | 'technician' | 'viewer'>('technician')
   const [inviteLoading, setInviteLoading] = useState(false)
-  const [users, setUsers] = useState<CompanyUserRow[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [eraseTarget, setEraseTarget] = useState<CompanyUserRow | null>(null)
-  const [erasing, setErasing] = useState(false)
+  const [expanded, setExpanded] = useState<Set<number>>(new Set())
+  // cards on phones, table from the md breakpoint up (only ONE of them is rendered)
+  const isDesktop = useMediaQuery('(min-width: 768px)')
   const billing = billingQuery.data ?? null
 
-  const roleBadgeClass = (role: CompanyUserRow['role']) => {
-    switch (role) {
-      case 'admin':
-        return 'border border-purple-200 bg-purple-100 text-purple-700'
-      case 'technician':
-        return 'border border-blue-200 bg-blue-100 text-blue-700'
-      case 'viewer':
-      default:
-        return 'border border-zinc-200 bg-zinc-100 text-zinc-600'
-    }
-  }
+  const membersQuery = useQuery({
+    queryKey: ['company-users', activeCompanyId],
+    queryFn: getCompanyMembers,
+    enabled: isAdmin && Boolean(activeCompanyId),
+  })
+  const members = membersQuery.data?.members ?? []
+  const invitations = membersQuery.data?.invitations ?? []
+  const emailConfigured = membersQuery.data?.email_configured ?? false
 
-  useEffect(() => {
-    const fetchUsers = async () => {
-      if (!activeCompanyId) return
-      setLoading(true)
-      setError(null)
-      try {
-        const rows = await getCompanyUsers(activeCompanyId)
-        setUsers(rows)
-      } catch (err) {
-        setError(err instanceof Error ? err.message : t('errors.load'))
-      } finally {
-        setLoading(false)
-      }
-    }
-    void fetchUsers()
-  }, [activeCompanyId, t])
+  const actions = useMemberActions({ emailConfigured })
 
   const roleBlocked =
     (inviteRole === 'admin' && billing?.usage.can_add_admin === false) ||
@@ -74,10 +54,57 @@ function Users() {
   const canInvite = !roleBlocked && inviteEmail.length > 0
   const limitText = (limit: number | null | undefined) => (limit === null || limit === undefined ? '∞' : String(limit))
 
+  const toggle = (id: number) =>
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
 
   if (!isAdmin) {
     return <Navigate to="/dashboard/home" replace />
   }
+
+  const menuHandlers = (member: CompanyMember) => ({
+    member,
+    onOpen: (m: CompanyMember) => navigate(`/dashboard/users/${m.id}`),
+    onEdit: (m: CompanyMember) => actions.open('edit', m),
+    onDisable: (m: CompanyMember) => actions.open('disable', m),
+    onEnable: (m: CompanyMember) => void actions.enable(m),
+    onReset: (m: CompanyMember) => actions.open('reset', m),
+    onSignOut: (m: CompanyMember) => actions.open('signOut', m),
+    onRemove: (m: CompanyMember) => actions.open('remove', m),
+  })
+
+  const statsToggle = (member: CompanyMember) =>
+    member.erased || member.status === 'invited' ? null : (
+      <button
+        type="button"
+        className="inline-flex items-center gap-1 text-xs font-medium text-zinc-600 hover:text-zinc-900"
+        aria-expanded={expanded.has(member.id)}
+        onClick={() => toggle(member.id)}
+        data-testid={`member-stats-toggle-${member.id}`}
+      >
+        {expanded.has(member.id) ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
+        {expanded.has(member.id) ? t('members.stats.hide') : t('members.stats.show')}
+      </button>
+    )
+
+  const identity = (member: CompanyMember) => (
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span className="break-words font-medium text-zinc-900" data-testid={`member-name-${member.id}`}>
+          {memberName(t, member)}
+        </span>
+        {member.is_self ? <Badge variant="outline">{t('members.you')}</Badge> : null}
+        {member.is_last_admin ? <Badge className="border border-amber-200 bg-amber-50 text-amber-700">{t('members.lastAdminBadge')}</Badge> : null}
+      </div>
+      {member.email && member.email !== memberName(t, member) ? <div className="break-all text-xs text-zinc-500">{member.email}</div> : null}
+    </div>
+  )
+
+  const invitationText = (inv: CompanyInvitation) => (inv.expires_at ? t('members.invitedExpires', { date: formatDateTime(inv.expires_at) }) : '')
 
   return (
     <div className="space-y-6">
@@ -86,7 +113,7 @@ function Users() {
         <p className="text-sm text-zinc-500">{t('description')}</p>
       </div>
 
-      <Card className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+      <Card className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-zinc-900">{t('invite.title')}</h2>
           <p className="text-sm text-zinc-500">{t('invite.description')}</p>
@@ -115,9 +142,7 @@ function Users() {
               setInviteEmail('')
               setInviteRole('technician')
               await queryClient.invalidateQueries({ queryKey: ['billing'] })
-
-              const rows = await getCompanyUsers(activeCompanyId)
-              setUsers(rows)
+              await queryClient.invalidateQueries({ queryKey: ['company-users'] })
             } catch (err) {
               toast.error(err instanceof Error ? err.message : t('toast.inviteError'))
             } finally {
@@ -166,135 +191,132 @@ function Users() {
         ) : null}
       </Card>
 
-      <Card className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
+      <Card className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6" data-testid="company-users-card">
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-zinc-900">{t('company.title')}</h2>
           <p className="text-sm text-zinc-500">{t('company.description')}</p>
         </div>
-        {loading ? (
-          <div className="py-12 text-center text-sm text-zinc-500">{t('table.loading')}</div>
-        ) : error ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
-            {error}
+        {membersQuery.isLoading ? (
+          <div className="space-y-3 py-2" aria-busy="true" data-testid="users-skeleton">
+            <span role="status" className="sr-only">
+              {t('table.loading')}
+            </span>
+            {[0, 1, 2, 3].map((row) => (
+              <Skeleton key={row} className="h-11 w-full rounded-lg" />
+            ))}
           </div>
-        ) : users.length === 0 ? (
-          <div className="py-12 text-center text-sm text-zinc-500">{t('table.empty')}</div>
+        ) : membersQuery.isError ? (
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
+            {membersQuery.error instanceof Error ? membersQuery.error.message : t('errors.load')}
+          </div>
+        ) : members.length === 0 && invitations.length === 0 ? (
+          <EmptyState compact icon={UsersRound} title={t('table.empty')} description={t('table.emptyHint')} />
         ) : (
-          <HorizontalScroll>
-            <table className="min-w-full text-left text-sm">
-              <thead className="text-xs uppercase text-zinc-500">
-                <tr>
-                  <th className="py-3 pr-4">{t('table.email')}</th>
-                  <th className="py-3 pr-4">{t('table.role')}</th>
-                  <th className="py-3 pr-4">{t('table.status')}</th>
-                  <th className="py-3 text-right">{t('table.action')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {users.map((user) => {
-                  const isSelf = user.id === currentUserId
-                  const canRemove = isAdmin && !isSelf
-                  const erased = isAnonymizedEmail(user.email)
-                  return (
-                    <tr key={user.id}>
+          <>
+            {/* mobile: cards */}
+            {!isDesktop ? (
+            <ul className="space-y-3" data-testid="members-cards">
+              {members.map((member) => (
+                <li key={member.id} className="rounded-xl border border-zinc-200 p-3" data-testid={`member-card-${member.id}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    {identity(member)}
+                    {member.erased ? <span className="text-xs text-zinc-400">{t('table.erased')}</span> : <MemberMenu {...menuHandlers(member)} />}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <RoleBadge role={member.role} />
+                    <StatusBadge status={member.status} />
+                  </div>
+                  <div className="mt-2">
+                    <ActivityLine member={member} />
+                  </div>
+                  <div className="mt-2">{statsToggle(member)}</div>
+                  {expanded.has(member.id) ? (
+                    <div className="mt-2">
+                      <MemberMonthStats memberId={member.id} />
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+              {invitations.map((inv) => (
+                <li key={`inv-${inv.invitation_id}`} className="rounded-xl border border-dashed border-zinc-300 p-3" data-testid={`invitation-card-${inv.invitation_id}`}>
+                  <div className="break-all font-medium text-zinc-900">{inv.email}</div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <RoleBadge role={inv.role} />
+                    <StatusBadge status="invited" />
+                  </div>
+                  <div className="mt-1 text-xs text-zinc-500">{invitationText(inv)}</div>
+                </li>
+              ))}
+            </ul>
+            ) : (
+            <div data-testid="members-table">
+              <table className="min-w-full text-left text-sm">
+                <thead className="text-xs uppercase text-zinc-500">
+                  <tr>
+                    <th className="py-3 pr-4">{t('members.columns.user')}</th>
+                    <th className="py-3 pr-4">{t('members.columns.role')}</th>
+                    <th className="py-3 pr-4">{t('members.columns.status')}</th>
+                    <th className="py-3 pr-4">{t('members.columns.activity')}</th>
+                    <th className="py-3 text-right">{t('members.columns.actions')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-100">
+                  {members.map((member) => (
+                    <Fragment key={member.id}>
+                      <tr data-testid={`member-row-${member.id}`}>
+                        <td className="max-w-[18rem] py-3 pr-4 align-top">
+                          {identity(member)}
+                          <div className="mt-1">{statsToggle(member)}</div>
+                        </td>
+                        <td className="py-3 pr-4 align-top">
+                          <RoleBadge role={member.role} />
+                        </td>
+                        <td className="py-3 pr-4 align-top">
+                          <StatusBadge status={member.status} />
+                        </td>
+                        <td className="py-3 pr-4 align-top">
+                          <ActivityLine member={member} />
+                        </td>
+                        <td className="py-3 text-right align-top">
+                          {member.erased ? <span className="text-xs text-zinc-400">{t('table.erased')}</span> : <MemberMenu {...menuHandlers(member)} />}
+                        </td>
+                      </tr>
+                      {expanded.has(member.id) ? (
+                        <tr>
+                          <td colSpan={5} className="pb-4 pr-4">
+                            <div className="max-w-md">
+                              <MemberMonthStats memberId={member.id} />
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  ))}
+                  {invitations.map((inv) => (
+                    <tr key={`inv-${inv.invitation_id}`} data-testid={`invitation-row-${inv.invitation_id}`}>
                       <td className="py-3 pr-4 font-medium text-zinc-900">
-                        {erased ? t('table.formerUser', { id: anonymizedUserNumber(user.email) }) : user.email}
+                        <span className="break-all">{inv.email}</span>
+                        <div className="text-xs font-normal text-zinc-500">{invitationText(inv)}</div>
                       </td>
                       <td className="py-3 pr-4">
-                        <Badge className={roleBadgeClass(user.role)}>{roleLabel(t, user.role)}</Badge>
+                        <RoleBadge role={inv.role} />
                       </td>
                       <td className="py-3 pr-4">
-                        <Badge
-                          className={
-                            user.is_active
-                              ? 'border border-emerald-200 bg-emerald-100 text-emerald-700'
-                              : 'border border-amber-200 bg-amber-100 text-amber-700'
-                          }
-                        >
-                          {user.is_active ? t('table.statusValues.active') : t('table.statusValues.inactive')}
-                        </Badge>
+                        <StatusBadge status="invited" />
                       </td>
-                      <td className="py-3 text-right">
-                        {erased ? (
-                          <span className="text-xs text-zinc-400">{t('table.erased')}</span>
-                        ) : (
-                          <div className="flex justify-end gap-2">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={!canRemove}
-                          onClick={async () => {
-                            if (!activeCompanyId) return
-                            if (!canRemove) return
-                            const confirmed = window.confirm(t('table.confirmRemove'))
-                            if (!confirmed) return
-                            try {
-                              await removeCompanyUser(activeCompanyId, user.id)
-                              setUsers((prev) => prev.filter((row) => row.id !== user.id))
-                              toast.success(t('toast.removeSuccess'))
-                              await queryClient.invalidateQueries({ queryKey: ['billing'] })
-                            } catch (err) {
-                              toast.error(err instanceof Error ? err.message : t('toast.removeError'))
-                            }
-                          }}
-                        >
-                          {t('table.remove')}
-                        </Button>
-                        <Button variant="outline" size="sm" disabled={!canRemove} onClick={() => setEraseTarget(user)}>
-                          {t('table.erase')}
-                        </Button>
-                          </div>
-                        )}
-                      </td>
+                      <td className="py-3 pr-4" />
+                      <td className="py-3" />
                     </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </HorizontalScroll>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            )}
+          </>
         )}
       </Card>
 
-      <Dialog open={Boolean(eraseTarget)} onOpenChange={(next) => (!next && !erasing ? setEraseTarget(null) : undefined)}>
-        <DialogContent className="max-w-md p-6">
-          <DialogTitle className="text-lg font-semibold text-zinc-900">{t('erase.title')}</DialogTitle>
-          <DialogDescription className="mt-2 text-sm text-zinc-600">
-            {t('erase.description', { email: eraseTarget?.email ?? '' })}
-          </DialogDescription>
-          <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-zinc-600">
-            <li>{t('erase.effectAccount')}</li>
-            <li>{t('erase.effectRecords')}</li>
-            <li>{t('erase.effectIrreversible')}</li>
-          </ul>
-          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <Button variant="outline" disabled={erasing} onClick={() => setEraseTarget(null)}>
-              {t('erase.cancel')}
-            </Button>
-            <Button
-              className="bg-rose-600 text-white hover:bg-rose-700"
-              disabled={erasing}
-              onClick={async () => {
-                if (!eraseTarget) return
-                setErasing(true)
-                try {
-                  await anonymizeCompanyUser(eraseTarget.id)
-                  const erasedId = eraseTarget.id
-                  setUsers((prev) => prev.map((row) => (row.id === erasedId ? { ...row, email: `removed-user-${erasedId}@anonymized.invalid`, is_active: 0 } : row)))
-                  toast.success(t('erase.success'))
-                  setEraseTarget(null)
-                  await queryClient.invalidateQueries({ queryKey: ['billing'] })
-                } catch (err) {
-                  toast.error(err instanceof Error ? err.message : t('erase.error'))
-                } finally {
-                  setErasing(false)
-                }
-              }}
-            >
-              {t('erase.confirm')}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {actions.dialogs}
     </div>
   )
 }

@@ -23,7 +23,10 @@ import Stats from '../pages/Stats'
 import Vehicles from '../pages/Vehicles'
 import WorkOrders from '../pages/WorkOrders'
 import WorkOrderDetailPage from '../pages/WorkOrderDetail'
+import RecurringWorkOrders from '../pages/RecurringWorkOrders'
+import Calendar from '../pages/Calendar'
 import SetPassword from '../pages/SetPassword'
+import ResetPassword from '../pages/ResetPassword'
 import UserActivityPage from '../pages/UserActivity'
 import Sessions from '../pages/Sessions'
 import Settings from '../pages/Settings'
@@ -36,6 +39,8 @@ import QrLabels from '../pages/QrLabels'
 import QrLanding from '../pages/QrLanding'
 import Outbox from '../pages/Outbox'
 import Findings from '../pages/Findings'
+import ImportLocations from '../pages/ImportLocations'
+import PublicShare from '../pages/PublicShare'
 
 function App() {
   const { t } = useTranslation('common')
@@ -62,6 +67,9 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/activate" element={<SetPassword />} />
         <Route path="/accept-invite" element={<AcceptInvite />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        {/* PUBLIC read-only building-manager page (secret link, no login): outside ProtectedRoute */}
+        <Route path="/s/:token" element={<PublicShare />} />
         <Route
           path="/onboarding"
           element={
@@ -110,6 +118,7 @@ function App() {
           <Route path="locations" element={<Locations />} />
           <Route path="locations/:id" element={<LocationDetailPage />} />
           <Route path="qr-labels" element={<QrLabels />} />
+          <Route path="import" element={<ImportLocations />} />
           <Route path="rms" element={<Rms />} />
           <Route path="rms-overview" element={<RmsOverview />} />
           <Route path="rms/:id" element={<RmsDetailPage />} />
@@ -119,7 +128,9 @@ function App() {
           <Route path="projects" element={<Projects />} />
           <Route path="projects/:id" element={<ProjectDetailPage />} />
           <Route path="work-orders" element={<WorkOrders />} />
+          <Route path="work-orders/recurring" element={<RecurringWorkOrders />} />
           <Route path="work-orders/:id" element={<WorkOrderDetailPage />} />
+          <Route path="calendar" element={<Calendar />} />
           <Route path="vehicles" element={<Vehicles />} />
           <Route path="stats" element={<Stats />} />
           <Route path="users" element={<Users />} />

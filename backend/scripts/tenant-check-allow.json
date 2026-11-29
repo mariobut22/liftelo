@@ -1,7 +1,8 @@
 {
   "_comment": "Allowlist for backend/scripts/tenant-check.js. Every entry needs a reason. 'match' is a case-insensitive substring of the whitespace-normalised SQL (empty = every flagged statement in that file). Keep entries as narrow as possible; remove entries when the code they cover is removed (the checker reports stale entries).",
   "entries": [
-    { "file": "index.js", "match": "SELECT is_active FROM users WHERE id = ?", "reason": "Session user's own row (id from the session), used to block disabled accounts; users is a global identity table." },
+    { "file": "utils/userSessions.js", "match": "FROM users WHERE id = ?", "reason": "Session user's own row (id from the authenticated session): is_active + session_epoch for the auth middleware; users is a global identity table." },
+    { "file": "utils/userSessions.js", "match": "UPDATE users SET session_epoch", "reason": "Target user id: callers verified the target as a manageable member of req.companyId (routes/company-users.js, utils/passwordReset.js token owner, routes/users.js isManageableMember)." },
     { "file": "index.js", "match": "UPDATE users SET last_active_company_id", "reason": "Session user's own row after /api/switch-company verified a user_companies membership for that company." },
     { "file": "index.js", "match": "FROM users WHERE LOWER(email)", "reason": "Invite flow: look up an existing global account by e-mail after the caller was verified as admin of the company; membership is stored in user_companies with company_id." },
     { "file": "index.js", "match": "FROM invitations WHERE token", "reason": "Invitation accept: the 256-bit random token identifies the invitation; the company comes from the invitation row itself." },
@@ -12,7 +13,10 @@
     { "file": "routes/auth.js", "match": "UPDATE invitations SET status = ? WHERE id = ?", "reason": "Invitation id comes from a pending invitation selected for the authenticated user's verified e-mail (OAuth / provisioning)." },
     { "file": "routes/auth.js", "match": "UPDATE users SET password = ?, invite_token = NULL", "reason": "Set-password by secret invite token, row id comes from the token lookup above." },
     { "file": "routes/auth.js", "match": "SELECT id FROM users WHERE email = ?", "reason": "Forgot-password: global account lookup by e-mail; a reset mail goes only to that address." },
-    { "file": "routes/auth.js", "match": "UPDATE users SET password_hash = ? WHERE id = ?", "reason": "Reset-password by secret one-time token (password_resets row), id comes from that row." },
+    { "file": "utils/passwordReset.js", "match": "UPDATE users SET password_hash = ? WHERE id = ?", "reason": "Reset-password by secret one-time token (password_resets row claimed atomically in the same transaction), id comes from that row." },
+    { "file": "utils/userSessions.js", "match": "UPDATE users SET last_seen_at", "reason": "Session user's own row (id from the authenticated session), throttled; users is a global identity table." },
+    { "file": "routes/company-users.js", "match": "SELECT username, full_name, email FROM users WHERE id = ?", "reason": "Target was loaded as a member of req.companyId (loadMember) in the same handler; only used to match the intervention technician names, which are queried with company_id." },
+    { "file": "routes/company-users.js", "match": "UPDATE users SET", "reason": "withTarget() locked the row as a member of req.companyId (user_companies join, FOR UPDATE) and requireManageable() ran (not superadmin, no other company) before every account write." },
 
     { "file": "utils/legal.js", "match": "FROM legal_acceptances WHERE user_id = ?", "reason": "The session user's own acceptance rows (user id from the session); acceptance is per account, not per company (company_id is only the context at the time of acceptance)." },
     { "file": "utils/userPrivacy.js", "match": "FROM users WHERE id = ? LIMIT 1", "reason": "Personal data export: the session user's own row (id from the session)." },

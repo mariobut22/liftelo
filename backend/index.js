@@ -87,13 +87,21 @@ app.use((req, _res, next) => {
   next()
 })
 
+// Login lasts SESSION_MAX_AGE_DAYS (default 90) of inactivity: persistent cookie that is refreshed on every
+// response (rolling), so an actively used account stays logged in and a closed/killed browser keeps the login.
+const SESSION_MAX_AGE_DAYS = Math.min(Math.max(Number(process.env.SESSION_MAX_AGE_DAYS) || 90, 1), 365)
+const SESSION_MAX_AGE_MS = SESSION_MAX_AGE_DAYS * 24 * 60 * 60 * 1000
+
 // ✅ MySQL session store konfiguracija
 const sessionStore = new MySQLStore({
   host: process.env.DB_HOST || 'localhost',
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'liftelo',
-  port: process.env.DB_PORT || 3306
+  port: process.env.DB_PORT || 3306,
+  // keep rows as long as the cookie lives (default would be 24 h) and purge expired ones
+  expiration: SESSION_MAX_AGE_MS,
+  clearExpired: true
 });
 
 console.log('[SESSION INIT CHECK]', {
@@ -103,10 +111,13 @@ console.log('[SESSION INIT CHECK]', {
 app.use(session({
   name: 'liftelo.sid',
   secret: sessionSecret,
+  store: sessionStore, // MySQL-backed: logins survive backend restarts/deploys (was in-memory before)
   resave: false,
   saveUninitialized: false,
+  rolling: true,
   proxy: true,
   cookie: {
+    maxAge: SESSION_MAX_AGE_MS,
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
@@ -167,7 +178,7 @@ const clearAttempts = (ip) => {
   loginAttempts.delete(ip);
 };
 
-// ✅ Block disabled users on next authenticated request
+// ✅ Block disabled users on next authenticated request; end sessions revoked by an admin / password reset (session_epoch)
 app.use(async (req, res, next) => {
   const userId = req.session?.user_id;
   if (!userId) {
@@ -175,10 +186,20 @@ app.use(async (req, res, next) => {
   }
 
   try {
-    const [[row]] = await db.query('SELECT is_active FROM users WHERE id = ? LIMIT 1', [userId]);
+    const row = await loadAuthState(userId);
     if (row && row.is_active === 0) {
       return req.session.destroy(() => res.status(401).json({ error: 'Account disabled', code: 'account_disabled' }));
     }
+    if (row) {
+      if (req.session.session_epoch === undefined) {
+        // session created by a path that does not stamp it (e.g. invitation accept): adopt the current epoch
+        req.session.session_epoch = row.session_epoch;
+      } else if (Number(req.session.session_epoch) !== row.session_epoch) {
+        return req.session.destroy(() => res.status(401).json({ error: 'Session expired', code: 'session_expired' }));
+      }
+    }
+    // "Last seen" for the admin user list: throttled to one write per user per minute (see utils/userSessions.js)
+    touchLastSeen(userId);
     return next();
   } catch (err) {
     console.error('Greška pri provjeri deaktivacije korisnika:', err);
@@ -356,6 +377,7 @@ const workOrdersRouter = require('./routes/work-orders');
 const exportRouter = require('./routes/export');
 const vehiclesRouter = require('./routes/vehicles');
 const rmsOverviewRouter = require('./routes/rms-overview');
+const searchRouter = require('./routes/search');
 const projectsRouter = require('./routes/projects');
 const authRouter = require('./routes/auth');
 const settingsRouter = require('./routes/settings');
@@ -367,6 +389,7 @@ const billingWebhookRouter = require('./routes/billing-webhook');
 const { ensureCompanySubscription, checkRoleCapacity, roleLimitErrorBody, getAccessState } = require('./utils/subscriptions');
 const { isMultiCompanyEnabled } = require('./utils/features');
 const { getPrimaryMembership } = require('./utils/membership');
+const { touchLastSeen, loadAuthState } = require('./utils/userSessions');
 const { startEmailWorker } = require('./utils/email-worker');
 
 const isSafeMethod = (method) => ['GET', 'HEAD', 'OPTIONS'].includes(method);
@@ -483,8 +506,13 @@ app.get('/api/companies/:companyId/users', requireCompanyContext, async (req, re
   }
 });
 
+app.use('/api/company-users', requireCompanyContext, requireSubscriptionAccess, require('./routes/company-users'));
 app.use('/api/users', requireCompanyContext, requireSubscriptionAccess, usersRouter);
+// Public read-only page of one location behind a secret link: NO session, NO company context (derived from the link row).
+app.use('/api/public/share', require('./routes/public-share'));
+app.use('/api/locations/:id/share-link', requireCompanyContext, requireSubscriptionAccess, require('./routes/share-links'));
 app.use('/api/locations', requireCompanyContext, requireSubscriptionAccess, locationsRouter);
+app.use('/api/import', requireCompanyContext, requireSubscriptionAccess, require('./routes/import'));
 app.use('/api/rms', requireCompanyContext, requireSubscriptionAccess, rmsRouter);
 app.use('/api/rms-visits', requireCompanyContext, requireSubscriptionAccess, rmsVisitsRouter);
 app.use('/api/interventions', requireCompanyContext, requireSubscriptionAccess, interventionsRouter);
@@ -500,9 +528,12 @@ app.use('/api/company', requireCompanyContext, requireSubscriptionAccess, compan
 app.use('/api/signup', signupRouter);
 app.use('/api/legal', require('./routes/legal'));
 app.use('/api/work-orders', requireCompanyContext, requireSubscriptionAccess, workOrdersRouter);
+app.use('/api/work-order-recurrences', requireCompanyContext, requireSubscriptionAccess, require('./routes/work-order-recurrences'));
+app.use('/api/calendar', requireCompanyContext, requireSubscriptionAccess, require('./routes/calendar'));
 app.use('/api/export', requireCompanyContext, requireSubscriptionAccess, exportRouter);
 app.use('/api/vehicles', requireCompanyContext, requireSubscriptionAccess, vehiclesRouter);
 app.use('/api/rms-overview', requireCompanyContext, requireSubscriptionAccess, rmsOverviewRouter);
+app.use('/api/search', requireCompanyContext, requireSubscriptionAccess, searchRouter);
 app.use('/api/projects', requireCompanyContext, requireSubscriptionAccess, projectsRouter);
 app.use('/api/auth', authRouter);
 app.use('/api/reports', requireCompanyContext, requireSubscriptionAccess, reportsRouter);
@@ -866,6 +897,8 @@ app.post('/api/admin/cleanup-expired-invites', async (req, res) => {
 
 app.use('/api/settings', requireCompanyContext, requireSubscriptionAccess, settingsRouter);
 app.use('/api/notifications', notificationsRouter);
+// Web Push subscriptions of the session user (disabled unless the VAPID_* env variables are set)
+app.use('/api/push', requireCompanyContext, require('./routes/push'));
 
 // ✅ Ruta za login
 app.use('/login', loginRouter);

@@ -27,10 +27,27 @@
     "title": "Kvar prijavljen kao popravljen",
     "message": "Serviser je prijavio da je kvar na {{elevator}} ({{location}}) popravljen u intervenciji #{{intervention}}. Provjerite i označite kao riješeno."
   },
+  "rmsDeadline": {
+    "title": "Približava se rok za RMS",
+    "message": "Dana do kraja mjeseca: {{days}}. Lokacija još bez RMS-a: {{count}}. Otvorite RMS pregled za popis."
+  },
   "findingReportedFixedNote": {
     "note": "Serviser prijavio kao popravljeno u intervenciji #{{intervention}}"
   },
   "findingResolvedInIntervention": {
     "note": "Popravljeno u intervenciji #{{intervention}}"
+  },
+  "findingReportedFixedNoteRms": {
+    "note": "Serviser prijavio kao popravljeno u RMS posjetu #{{visit}}"
+  },
+  "findingResolvedInRms": {
+    "note": "Popravljeno u RMS posjetu #{{visit}}"
+  },
+  "findingReportedFixedRms": {
+    "message": "Serviser je prijavio da je kvar na {{elevator}} ({{location}}) popravljen u RMS posjetu #{{visit}}. Provjerite i označite kao riješeno."
+  },
+  "pushTest": {
+    "title": "Push obavijesti rade",
+    "message": "Ovo je probna obavijest iz aplikacije Liftelo."
   }
 }

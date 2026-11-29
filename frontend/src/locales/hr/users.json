@@ -33,7 +33,8 @@
     "confirmRemove": "Ukloniti ovog korisnika iz tvrtke?",
     "erase": "Izbriši osobne podatke",
     "erased": "Izbrisano",
-    "formerUser": "Bivši korisnik #{{id}}"
+    "formerUser": "Bivši korisnik #{{id}}",
+    "emptyHint": "Pozovite kolege putem obrasca iznad."
   },
   "toast": {
     "inviteSuccess": "Pozivnica je poslana.",
@@ -78,7 +79,7 @@
       "description": "Unesite novu lozinku za korisnika.",
       "placeholder": "Nova lozinka",
       "save": "Spremi",
-      "errorTooShort": "Lozinka mora imati najmanje 6 znakova.",
+      "errorTooShort": "Lozinka mora imati najmanje 8 znakova.",
       "success": "Lozinka je uspješno ažurirana.",
       "error": "Resetiranje lozinke nije uspjelo."
     }
@@ -168,5 +169,125 @@
     "confirm": "Izbriši osobne podatke",
     "success": "Osobni podaci su izbrisani.",
     "error": "Brisanje osobnih podataka nije uspjelo."
+  },
+  "members": {
+    "status": {
+      "active": "Aktivan",
+      "disabled": "Onemogućen",
+      "invited": "Pozvan"
+    },
+    "columns": {
+      "user": "Korisnik",
+      "role": "Uloga",
+      "status": "Status",
+      "activity": "Aktivnost",
+      "actions": "Radnje"
+    },
+    "you": "Vi",
+    "erasedUser": "Bivši korisnik #{{id}}",
+    "noName": "Bez imena",
+    "online": "Online",
+    "lastSeen": "Zadnji put viđen {{when}}",
+    "neverSeen": "Još nije viđen",
+    "lastLogin": "Zadnja prijava: {{when}}",
+    "neverLoggedIn": "Još se nije prijavio",
+    "justNow": "upravo sada",
+    "invitedExpires": "Pozivnica vrijedi do {{date}}",
+    "lastAdminBadge": "Zadnji admin",
+    "menu": {
+      "label": "Radnje za {{name}}",
+      "open": "Otvori",
+      "edit": "Uredi",
+      "disable": "Onemogući",
+      "enable": "Omogući",
+      "resetPassword": "Resetiraj lozinku",
+      "signOut": "Odjavi sa svih uređaja",
+      "remove": "Ukloni"
+    },
+    "stats": {
+      "show": "Mjesečna statistika",
+      "hide": "Sakrij statistiku",
+      "title": "Ovaj mjesec",
+      "rms": "RMS",
+      "interventions": "Intervencije",
+      "workOrders": "Završeni radni nalozi",
+      "loading": "Učitavanje...",
+      "error": "Statistika se nije mogla učitati."
+    },
+    "edit": {
+      "title": "Uredi korisnika",
+      "description": "Promijenite ime ili ulogu korisnika {{name}}.",
+      "nameLabel": "Ime",
+      "roleLabel": "Uloga",
+      "ownRoleHint": "Ne možete promijeniti vlastitu ulogu.",
+      "lastAdminHint": "Ovo je zadnji aktivni administrator pa se uloga ne može promijeniti.",
+      "save": "Spremi",
+      "saving": "Spremanje...",
+      "cancel": "Odustani",
+      "success": "Korisnik je ažuriran.",
+      "nothingChanged": "Nema promjena."
+    },
+    "disable": {
+      "title": "Onemogućiti korisnika?",
+      "description": "{{name}} će biti odjavljen sa svih uređaja i neće se moći prijaviti dok ponovno ne omogućite račun. Svi zapisi ostaju.",
+      "confirm": "Onemogući",
+      "success": "Korisnik je onemogućen."
+    },
+    "enable": {
+      "success": "Korisnik je omogućen."
+    },
+    "signOut": {
+      "title": "Odjaviti sa svih uređaja?",
+      "description": "{{name}} će biti odjavljen posvuda i morat će se ponovno prijaviti. Račun ostaje aktivan.",
+      "confirm": "Odjavi",
+      "success": "Korisnik je odjavljen sa svih uređaja."
+    },
+    "remove": {
+      "title": "Ukloniti korisnika?",
+      "description": "{{name}} gubi pristup vašoj tvrtki i odjavljuje se sa svih uređaja.",
+      "effectHistory": "Posjeti, intervencije i radni nalozi ostaju u povijesti; ništa se ne briše.",
+      "effectSeat": "Mjesto se oslobađa. Osobu je kasnije moguće ponovno pozvati.",
+      "anonymizeLabel": "Izbriši i osobne podatke (GDPR)",
+      "anonymizeHint": "Ime, e-mail i prijava se brišu i na zapisima se zamjenjuju s \"Bivši korisnik\". Ovo se ne može poništiti.",
+      "confirm": "Ukloni",
+      "confirmErase": "Ukloni i izbriši podatke",
+      "cancel": "Odustani",
+      "success": "Korisnik je uklonjen.",
+      "successErased": "Korisnik je uklonjen i osobni podaci su izbrisani."
+    },
+    "reset": {
+      "title": "Resetiraj lozinku",
+      "description": "Izradite jednokratnu poveznicu kojom {{name}} postavlja novu lozinku. Sve njegove sesije završavaju kad je iskoristi.",
+      "emailOn": "Poveznica će biti poslana e-mailom na {{email}}.",
+      "emailOff": "Slanje e-maila nije podešeno, pa ćete dobiti poveznicu koju sami kopirate i šaljete osobi (npr. u poruci).",
+      "send": "Izradi poveznicu za reset",
+      "sending": "Izrada...",
+      "sent": "Poveznica za reset poslana je na {{email}}.",
+      "sentHint": "Poveznica vrijedi jednom i istječe za {{minutes}} min.",
+      "linkTitle": "Jednokratna poveznica za reset",
+      "linkHint": "Kopirajte je sada i pošaljite osobi. Vrijedi jednom i istječe za {{minutes}} min. Ne prikazuje se ponovno.",
+      "linkLabel": "Poveznica za reset",
+      "copy": "Kopiraj poveznicu",
+      "copied": "Poveznica je kopirana.",
+      "copyFailed": "Kopiranje nije uspjelo. Označite poveznicu i kopirajte je ručno.",
+      "close": "Zatvori",
+      "cancel": "Odustani"
+    },
+    "list": {
+      "empty": "Još nema korisnika.",
+      "invitedSection": "Pozivnice na čekanju"
+    },
+    "detail": {
+      "statusLabel": "Status",
+      "lastSeenLabel": "Zadnji put viđen",
+      "lastLoginLabel": "Zadnja prijava",
+      "memberSince": "Član od",
+      "actionsTitle": "Upravljanje korisnikom",
+      "statsTitle": "Ovaj mjesec",
+      "locationUnknown": "Lokacija #{{id}}",
+      "manualPasswordTitle": "Ručno postavi lozinku",
+      "manualPasswordDescription": "Radije koristite poveznicu za reset iznad. Ovo odmah postavlja novu lozinku i odjavljuje korisnika posvuda.",
+      "latestItem": "#{{id}} · {{location}} · {{date}}"
+    }
   }
 }

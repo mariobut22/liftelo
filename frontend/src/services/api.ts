@@ -9,6 +9,13 @@ import type { RmsVisit, RmsVisitDetail } from '../types/rms'
 import type { Intervention, InterventionDetail, InterventionPhoto } from '../types/intervention'
 import type { StatsResponse } from '../types/stats'
 import type { User } from '../types/user'
+import type {
+  CompanyMemberDetail,
+  CompanyMembersResponse,
+  CompanyMonthStats,
+  CompanyUserRole,
+  ResetLinkResult,
+} from '../types/company-user'
 import type { RmsOverviewRow } from '../types/rms-overview'
 import type { Project } from '../types/project'
 import type { Company } from '../types/company'
@@ -592,6 +599,26 @@ export function createProjectTaskComment(taskId: number, text: string) {
   })
 }
 
+/** RMS deadline state of the company for the current month (all roles; derived on the server, utils/rmsDeadlines.js). */
+export type RmsDeadlineLocation = { id: number; name: string }
+export type RmsDeadlines = {
+  year: number
+  month: number
+  days_in_month: number
+  days_left: number
+  urgency: 'done' | 'normal' | 'warning' | 'critical'
+  expected: number
+  done: number
+  missing_count: number
+  overdue_count: number
+  missing_locations: RmsDeadlineLocation[]
+  overdue_locations: (RmsDeadlineLocation & { year: number; month: number })[]
+}
+
+export function getRmsDeadlines() {
+  return apiFetch<RmsDeadlines>('/api/rms/deadlines')
+}
+
 export type RmsOverviewVisit = {
   id: number
   visit_date: string
@@ -706,6 +733,20 @@ export function getVehicles(): Promise<Vehicle[]> {
   return apiFetch<Vehicle[]>('/api/vehicles')
 }
 
+export type GlobalSearchResult = {
+  query: string
+  locations: Array<{ id: number; name: string; address: string }>
+  elevators: Array<{ id: number; label: string; serial_number: string | null; location_id: number; location_name: string }>
+  vehicles: Array<{ id: number; name: string }>
+  rms: Array<{ id: number; date: string | null; location_id: number; location_name: string }>
+  interventions: Array<{ id: number; date: string | null; location_id: number; location_name: string }>
+  work_orders: Array<{ id: number; status: string; due_date: string | null; location_id: number; location_name: string }>
+}
+
+export function searchGlobal(query: string, signal?: AbortSignal): Promise<GlobalSearchResult> {
+  return apiFetch<GlobalSearchResult>(`/api/search?q=${encodeURIComponent(query)}`, { signal })
+}
+
 export function getLocationElevators(locationId: number) {
   return apiFetch<Array<{ id: number; label: string; serial_number?: string | null; control_group_type?: string | null; cabin_door_type?: string | null; lock_type?: string | null; machine_room_key?: string | null; comment?: string | null }>>(`/api/locations/${locationId}/elevators`)
 }
@@ -779,7 +820,7 @@ export function getElevatorByQr(token: string) {
 }
 
 /** Admin only. Creates missing tokens lazily and returns label data for a location, one elevator or all elevators. */
-export function createQrLabels(scope: { location_id?: number; elevator_id?: number }) {
+export function createQrLabels(scope: { location_id?: number; location_ids?: number[]; elevator_id?: number }) {
   return apiFetch<QrLabelData[]>('/api/elevators/qr-labels', {
     method: 'POST',
     body: JSON.stringify(scope),
@@ -836,6 +877,59 @@ export function updateInterventionStatus(id: number, status: string) {
   return apiFetch(`/api/interventions/${id}/status`, {
     method: 'PUT',
     body: JSON.stringify({ status }),
+  })
+}
+
+// ---- Company user management (admin only; backend routes/company-users.js) ----
+export function getCompanyMembers() {
+  return apiFetch<CompanyMembersResponse>('/api/company-users')
+}
+
+export function getCompanyMember(id: number) {
+  return apiFetch<CompanyMemberDetail>(`/api/company-users/${id}`)
+}
+
+export function getCompanyMemberMonthStats(id: number) {
+  return apiFetch<CompanyMonthStats>(`/api/company-users/${id}/month-stats`)
+}
+
+export function updateCompanyMember(id: number, payload: { role?: CompanyUserRole; full_name?: string }) {
+  return apiFetch<{ success: boolean; changed: string[] }>(`/api/company-users/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function disableCompanyMember(id: number) {
+  return apiFetch<{ success: boolean }>(`/api/company-users/${id}/disable`, { method: 'POST' })
+}
+
+export function enableCompanyMember(id: number) {
+  return apiFetch<{ success: boolean }>(`/api/company-users/${id}/enable`, { method: 'POST' })
+}
+
+export function signOutCompanyMember(id: number) {
+  return apiFetch<{ success: boolean }>(`/api/company-users/${id}/sign-out`, { method: 'POST' })
+}
+
+/** Remove from the company (access + sessions end, history stays); `anonymize` also erases personal data (irreversible). */
+export function removeCompanyMember(id: number, anonymize: boolean) {
+  return apiFetch<{ success: boolean; anonymized: boolean }>(`/api/company-users/${id}/remove`, {
+    method: 'POST',
+    body: JSON.stringify({ anonymize }),
+  })
+}
+
+/** Creates a single-use reset link; e-mailed when SMTP is configured, otherwise returned (`reset_url`) for the admin to share. */
+export function createMemberResetLink(id: number) {
+  return apiFetch<ResetLinkResult>(`/api/company-users/${id}/reset-link`, { method: 'POST' })
+}
+
+/** Public: completes a reset started by an admin (or forgot-password). */
+export function resetPasswordWithToken(payload: { token: string; new_password: string }) {
+  return apiFetch<{ success: boolean }>('/api/auth/reset-password', {
+    method: 'POST',
+    body: JSON.stringify(payload),
   })
 }
 
@@ -1084,6 +1178,8 @@ export interface CreateRmsPayload {
   }>
   /** Defects found on elevators whose item has a repair status (see lib/findings.ts) */
   findings?: FindingRequestEntry[]
+  /** Already open faults reported as fixed in this visit (the server decides resolve vs. comment by role) */
+  finding_updates?: Array<{ finding_id: number; action: 'fixed' }>
 }
 
 export interface CreateWorkOrderItem {
@@ -1100,6 +1196,8 @@ export interface CreateWorkOrderPayload {
   elevator_ids?: number[]
   assigned_user_ids?: number[]
   work_lines?: WorkLinePayload[]
+  /** Link the new work order to a fault (finding) of the same location */
+  finding_id?: number
 }
 
 export interface CreateVehiclePayload {
@@ -1147,6 +1245,34 @@ export function createRms(payload: CreateRmsPayload) {
   })
 }
 
+/** "Prefill from last RMS": comments per elevator + general note of the most recent visits of the location (never signatures/photos/dates/findings). */
+export interface RmsPrefill {
+  found: boolean
+  visit_id?: number
+  visit_date?: string
+  notes_general?: string
+  items?: Array<{ elevator_label: string; comment: string; visit_id: number }>
+}
+
+export function getRmsPrefill(locationId: number) {
+  return apiFetch<RmsPrefill>(`/api/rms-visits/prefill/location/${locationId}`, { signal: onlineRequestSignal() })
+}
+
+/** "Prefill from last intervention of this elevator": description, that elevator's comment and the work / material lines. */
+export interface InterventionPrefill {
+  found: boolean
+  intervention_id?: number
+  notes?: string
+  items?: Array<{ elevator_label: string; comment: string }>
+  work_lines?: WorkLine[]
+}
+
+export function getInterventionPrefill(locationId: number, elevatorLabel?: string) {
+  const params = new URLSearchParams({ location_id: String(locationId) })
+  if (elevatorLabel) params.set('elevator_label', elevatorLabel)
+  return apiFetch<InterventionPrefill>(`/api/interventions/prefill/elevator?${params.toString()}`, { signal: onlineRequestSignal() })
+}
+
 // ---- Findings (faults per elevator) ----
 export interface Finding {
   id: number
@@ -1185,6 +1311,8 @@ export interface FindingEvent {
 export interface FindingDetail extends Finding {
   created_by_name: string | null
   events: FindingEvent[]
+  /** Work orders created from this fault (live status) */
+  work_orders?: { id: number; status: string; due_date: string | null }[]
 }
 
 export interface FindingsSummary {
@@ -1344,6 +1472,18 @@ export function uploadCompanyLogo(file: File) {
   })
 }
 
+export function removeCompanyLogo() {
+  return apiFetch<{ path: null }>('/api/company/logo', { method: 'DELETE' })
+}
+
+/** Accent colour of generated PDFs ("#RRGGBB"); null = default look. */
+export function updateCompanyBranding(accentColor: string | null) {
+  return apiFetch<{ brand_accent_color: string | null }>('/api/company/branding', {
+    method: 'PUT',
+    body: JSON.stringify({ accent_color: accentColor }),
+  })
+}
+
 export function buildInterventionFormData(payload: CreateInterventionPayload): FormData {
   const formData = new FormData()
   formData.append('technician', payload.technician)
@@ -1452,4 +1592,137 @@ const api = {
   },
 }
 
+// ---- Share link of a location (read-only "building manager" page) ----
+export type ShareLinkStatus = {
+  enabled: boolean
+  link: { id: number; created_at: string; expires_at: string | null; expired: boolean } | null
+}
+export type ShareLinkCreated = { id: number; token: string; path: string; expires_at: string | null }
+
+export function getShareLinkStatus(locationId: number) {
+  return apiFetch<ShareLinkStatus>(`/api/locations/${locationId}/share-link`)
+}
+
+/** Admin only. Creates a NEW link (any older one stops working). The token is returned this one time only. */
+export function createShareLink(locationId: number, expiresAt: string | null) {
+  return apiFetch<ShareLinkCreated>(`/api/locations/${locationId}/share-link`, {
+    method: 'POST',
+    body: JSON.stringify({ expires_at: expiresAt || null }),
+  })
+}
+
+export function revokeShareLink(locationId: number) {
+  return apiFetch<{ revoked: number }>(`/api/locations/${locationId}/share-link`, { method: 'DELETE' })
+}
+
+export type PublicShareStatusCode = 'ok' | 'repair_in_service' | 'repair_out_of_service' | 'other'
+export type PublicShare = {
+  generated_at: string
+  location: { name: string; address: string | null }
+  company: { name: string | null }
+  elevators: Array<{ label: string; last_rms_date: string | null; next_rms_month: string | null; open_faults: number }>
+  rms_visits: Array<{
+    date: string
+    technician: string | null
+    elevator_count: number
+    outcome: PublicShareStatusCode | null
+    items: Array<{ elevator: string; status: PublicShareStatusCode }>
+  }>
+  interventions: Array<{ date: string; technician: string | null; outcome: PublicShareStatusCode | null; elevators: string[] }>
+  open_faults: Array<{ elevator: string; severity: 'out_of_service' | 'in_service' | 'recommendation'; date: string }>
+  pdf_available: boolean
+}
+
+/** PUBLIC (no login): deliberately NOT apiFetch, so a visitor is never redirected to the login page or shown billing popups. */
+export async function getPublicShare(token: string): Promise<PublicShare> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/public/share/${encodeURIComponent(token)}`, {
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+    })
+  } catch {
+    throw new ApiError(i18n.t('common:apiErrors.network'), 0, 'network')
+  }
+  if (!response.ok) {
+    const code = response.status === 404 ? 'share_not_found' : response.status === 429 ? 'rate_limited' : undefined
+    throw new ApiError(i18n.t(code ? `common:apiErrors.codes.${code}` : 'common:apiErrors.generic'), response.status, code)
+  }
+  return (await response.json()) as PublicShare
+}
+
 export default api
+
+// ---- Recurring work orders (admin) and calendar ----
+export type RecurrenceFrequency = 'monthly' | 'quarterly' | 'semiannual' | 'yearly'
+
+export interface WorkOrderRecurrence {
+  id: number
+  location_id: number
+  location_name: string | null
+  elevator_id: number | null
+  elevator_label: string | null
+  description: string
+  general_comment: string | null
+  frequency: RecurrenceFrequency
+  start_date: string
+  end_date: string | null
+  assigned_user_id: number | null
+  assigned_user_name: string | null
+  is_active: boolean
+  generated_count: number
+  last_work_order_id: number | null
+  next_due_date: string | null
+}
+
+export interface CreateRecurrencePayload {
+  location_id: number
+  elevator_id?: number | null
+  description: string
+  general_comment?: string
+  frequency: RecurrenceFrequency
+  start_date: string
+  end_date?: string | null
+  assigned_user_id?: number | null
+}
+
+export const getWorkOrderRecurrences = () => apiFetch<{ items: WorkOrderRecurrence[] }>('/api/work-order-recurrences')
+export const createWorkOrderRecurrence = (payload: CreateRecurrencePayload) =>
+  apiFetch<{ id: number }>('/api/work-order-recurrences', { method: 'POST', body: JSON.stringify(payload) })
+export const setWorkOrderRecurrenceActive = (id: number, isActive: boolean) =>
+  apiFetch<{ id: number; is_active: boolean }>(`/api/work-order-recurrences/${id}`, { method: 'PATCH', body: JSON.stringify({ is_active: isActive }) })
+export const deleteWorkOrderRecurrence = (id: number) =>
+  apiFetch<{ deleted: boolean }>(`/api/work-order-recurrences/${id}`, { method: 'DELETE' })
+
+export interface CalendarWorkOrder {
+  id: number
+  status: string
+  date: string
+  title: string | null
+  location_name: string | null
+  assignees: string | null
+}
+export interface CalendarRmsDeadline {
+  date: string
+  month: string
+  expected: number
+  done: number
+  missing: number
+  missing_locations: { id: number; name: string }[]
+}
+export interface CalendarRecurrence {
+  recurrence_id: number
+  date: string
+  title: string
+  location_name: string | null
+  frequency: RecurrenceFrequency
+}
+export interface CalendarData {
+  from: string
+  to: string
+  role: string | null
+  work_orders: CalendarWorkOrder[]
+  rms_deadlines: CalendarRmsDeadline[]
+  recurrences: CalendarRecurrence[]
+}
+export const getCalendar = (from: string, to: string) => apiFetch<CalendarData>(`/api/calendar?from=${from}&to=${to}`)

@@ -25,7 +25,9 @@
     "apply": "Primijeni",
     "delete": "Obriši",
     "downloadPdf": "Preuzmi PDF",
-    "upload": "Učitaj"
+    "upload": "Učitaj",
+    "resetFilters": "Poništi filtre",
+    "close": "Zatvori"
   },
   "states": {
     "noResults": "Nema rezultata.",
@@ -37,7 +39,8 @@
     "saving": "Spremanje...",
     "signing": "Potpisivanje...",
     "loadingActivity": "Učitavanje aktivnosti...",
-    "applying": "Primjena..."
+    "applying": "Primjena...",
+    "noResultsFiltered": "Ništa ne odgovara trenutnim filterima."
   },
   "errorFallback": {
     "somethingWentWrong": "Nešto je pošlo po krivu",
@@ -119,7 +122,8 @@
   "table": {
     "columns": "Stupci",
     "showing": "Prikazano {{shown}} od {{total}}",
-    "pageOf": "Stranica {{page}} od {{pages}}"
+    "pageOf": "Stranica {{page}} od {{pages}}",
+    "rowsPerPage": "Redaka po stranici"
   },
   "roles": {
     "admin": "Administrator",
@@ -216,8 +220,19 @@
       "elevator_not_found": "Dizalo nije pronađeno.",
       "last_admin": "Zadnjeg administratora tvrtke nije moguće izbrisati.",
       "location_not_found": "Lokacija nije pronađena.",
+      "share_not_found": "Ova poveznica više nije valjana. Zatražite novu poveznicu od tvrtke koja održava dizala.",
+      "share_unavailable": "Poveznice za dijeljenje još nisu dostupne.",
+      "invalid_expiry": "Odaberite datum isteka u budućnosti (najviše 2 godine unaprijed).",
+      "share_error": "Došlo je do pogreške, pokušajte ponovno.",
+      "rate_limited": "Previše zahtjeva. Pokušajte ponovno za nekoliko minuta.",
       "logo_required": "Odaberite datoteku s logotipom.",
       "logo_too_large": "Logotip je prevelik (najviše 1 MB).",
+      "invalid_accent_color": "Boja mora biti hex vrijednost poput #1D4ED8.",
+      "schema_missing_branding": "Brendiranje još nije dostupno.",
+      "push_not_configured": "Push obavijesti nisu postavljene na ovom poslužitelju.",
+      "push_not_available": "Push obavijesti još nisu dostupne.",
+      "invalid_subscription": "Ovaj uređaj nije moguće registrirati za push obavijesti.",
+      "too_many_subscriptions": "Registrirano je previše uređaja za push obavijesti.",
       "missing_company_context": "Nije odabrana tvrtka. Osvježite stranicu i pokušajte ponovno.",
       "missing_required_fields": "Ispunite sva obavezna polja.",
       "multi_company_disabled": "Rad s više tvrtki trenutno je isključen.",
@@ -238,6 +253,7 @@
       "report_not_found": "Izvještaj nije pronađen.",
       "report_signed_locked": "Izvještaj je potpisan i više se ne može mijenjati.",
       "request_too_large": "Zahtjev je prevelik.",
+      "rms_deadlines_failed": "Rokove za RMS nije moguće učitati.",
       "rms_not_found": "RMS zapis nije pronađen.",
       "role_limit_reached": "Dosegnut je limit korisnika za trenutni paket. Nadogradite pretplatu.",
       "schema_missing_default_language": "Postavka jezika tvrtke još nije dostupna.",
@@ -262,6 +278,13 @@
       "task_not_found": "Zadatak nije pronađen.",
       "terms_required": "Za nastavak prihvatite Uvjete korištenja i Politiku privatnosti.",
       "too_many_attempts": "Previše pokušaja. Pokušajte ponovno kasnije.",
+      "import_file_required": "Odaberite datoteku za uvoz.",
+      "import_file_too_large": "Datoteka je prevelika (najviše 2 MB).",
+      "import_invalid_file": "Ova vrsta datoteke nije podržana. Upotrijebite Excel (.xlsx) ili CSV (.csv) datoteku.",
+      "import_file_unreadable": "Datoteku nije moguće pročitati. Provjerite je li ispravna Excel ili CSV datoteka.",
+      "import_file_empty": "Datoteka nema redaka za uvoz.",
+      "import_too_many_rows": "Datoteka ima previše redaka (najviše 500). Podijelite je na više datoteka.",
+      "import_missing_columns": "Datoteka u prvom retku treba stupac Naziv i stupac Adresa. Preuzmite predložak da vidite format.",
       "upload_failed": "Prijenos nije uspio. Pokušajte ponovno.",
       "photo_required": "Odaberite fotografiju za slanje.",
       "photo_too_large": "Fotografija je prevelika (najviše 10 MB).",
@@ -298,12 +321,32 @@
       "too_many_work_lines": "Previše redaka (najviše 30).",
       "findings_unavailable": "Kvarovi još nisu dostupni na ovom poslužitelju.",
       "invalid_finding_transition": "Ova promjena nije moguća u trenutnom stanju kvara.",
-      "parts_already_ordered": "Dijelovi su već označeni kao naručeni."
+      "parts_already_ordered": "Dijelovi su već označeni kao naručeni.",
+      "invalid_frequency": "Odaberite mjesečno, tromjesečno, polugodišnje ili godišnje.",
+      "invalid_date_range": "Datum završetka ne smije biti prije datuma početka.",
+      "recurrences_unavailable": "Ponavljajući radni nalozi još nisu dostupni.",
+      "recurrences_failed": "Ponavljajući radni nalog nije spremljen. Pokušajte ponovno.",
+      "recurrence_not_found": "Ovaj ponavljajući radni nalog više ne postoji.",
+      "finding_location_mismatch": "Kvar pripada drugoj lokaciji.",
+      "date_range_too_long": "Odabrano razdoblje je predugo.",
+      "calendar_failed": "Kalendar se nije mogao učitati. Pokušajte ponovno.",
+      "database_error": "Došlo je do pogreške na poslužitelju. Pokušajte ponovno.",
+      "last_admin_protected": "Posljednjeg aktivnog administratora tvrtke nije moguće degradirati, onemogućiti niti ukloniti.",
+      "user_not_manageable": "Ovim računom ne može upravljati administrator tvrtke (superadmin ili član druge tvrtke).",
+      "cannot_change_own_role": "Ne možete promijeniti vlastitu ulogu.",
+      "user_erased": "Ovaj korisnik je izbrisan i ne može se mijenjati.",
+      "user_no_email": "Ovaj korisnik nema e-mail adresu."
     }
   },
   "languageSwitcher": {
     "label": "Jezik",
     "english": "Engleski",
     "croatian": "Hrvatski"
+  },
+  "theme": {
+    "label": "Izgled",
+    "system": "Sustav",
+    "light": "Svijetlo",
+    "dark": "Tamno"
   }
 }

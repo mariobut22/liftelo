@@ -1,11 +1,15 @@
 {
   "commandPalette": {
-    "searchProjectsWorkOrdersLocations": "Pretraži projekte, naloge, lokacije...",
-    "commandPalette": "Brza pretraga",
-    "quicklySearchAcrossApplication": "Brzo pretraživanje kroz aplikaciju.",
-    "project": "Projekt {{name}}",
-    "workOrder": "Radni nalog #{{number}}",
-    "location": "{{name}}"
+    "title": "Pretraga",
+    "open": "Pretraga",
+    "description": "Pretraži lokacije, dizala, vozila, RMS posjete, intervencije i radne naloge.",
+    "placeholder": "Pretraži lokacije, dizala, radne naloge...",
+    "hint": "Upiši najmanje {{n}} znaka za pretragu.",
+    "noResults": "Nema rezultata za \"{{query}}\".",
+    "error": "Pretraga nije uspjela. Provjeri vezu i pokušaj ponovno.",
+    "rmsVisit": "RMS posjet #{{id}}",
+    "intervention": "Intervencija #{{id}}",
+    "workOrder": "Radni nalog #{{id}}"
   },
   "accessDialog": {
     "serviceCurrentlyDisabled": "Usluga je trenutno onemogućena",
@@ -41,7 +45,10 @@
     "createIntervention": "Kreiraj intervenciju",
     "createWorkOrder": "Kreiraj radni nalog",
     "newVehicle": "Novo vozilo",
-    "scanQr": "Skeniraj QR kod"
+    "scanQr": "Skeniraj QR kod",
+    "mainNavigation": "Glavna navigacija",
+    "accountMenu": "Izbornik računa",
+    "quickCreate": "Kreiraj novo"
   },
   "header": {
     "dashboard": "Nadzorna ploča"
@@ -62,7 +69,8 @@
     "profile": "Profil",
     "stats": "Statistika",
     "superadminDashboard": "Nadzorna ploča",
-    "companies": "Tvrtke"
+    "companies": "Tvrtke",
+    "calendar": "Kalendar"
   },
   "breadcrumb": {
     "superadmin": "Superadmin",
@@ -72,5 +80,11 @@
     "trialEndsInDays_one": "Probno razdoblje istječe za {{count}} dan.",
     "trialEndsInDays_other": "Probno razdoblje istječe za {{count}} dana.",
     "trialEndsInDays_few": "Probno razdoblje istječe za {{count}} dana."
+  },
+  "groups": {
+    "work": "Rad",
+    "reports": "Izvještaji",
+    "other": "Ostalo",
+    "administration": "Administracija"
   }
 }
