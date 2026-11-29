@@ -3,6 +3,13 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-11-29 – Javni sajt: stvarna jednostranična stranica (grana `website-redesign`, NIJE objavljeno)
+- **Tko:** web-designer
+- **Novo (`website/`):** `index.html` + `site.css` + `site.js` (HR zadano, EN prekidač, pamti se u localStorage, `?lang=en`, `<html lang>`/title/meta/og se mijenjaju), sekcije: hero, problem, kako radi (3 koraka), 12 mogućnosti, galerija ekrana (mobitel + računalo u CSS okvirima), planovi 79/179/399 € (iz `pricing.md`), sigurnost i podaci, 6 pitanja, završni CTA, footer. `img/*.webp` (snimke prave aplikacije, HR i EN, demo podaci) + `og.jpg`. `sitemap.xml` s hreflang, JSON-LD SoftwareApplication (bez cijena/ocjena). Bez kolačića, analitike i vanjskih zahtjeva. CTA = `mailto:` na konstantu `CONTACT_EMAIL` u `site.js` (placeholder `info@liftelo.app`, Mario potvrđuje). Neprovjerene tvrdnje izostavljene (kalendar, ponavljajući nalozi, uvoz iz Excela, javni link za upravitelje, tamni način, hosting/EU/certifikati).
+- **Alati (`website/tools/`):** `screenshots.cjs` (pravi frontend + `mobile-check/mock.cjs`, odgovori preoblikovani u izmišljene podatke i prevedeni), `optimize-images.py`, `og-image.cjs`, `site-shots.cjs`. Upute: `website/README.md`; pregled: `website/PREVIEW.md`.
+- **Objava:** push u `develop` s promjenom u `website/**` objavljuje živi sajt, zato je rad samo na grani `website-redesign`; Mario pregleda pa odobri spajanje u `develop`. Workflowi nisu mijenjani.
+- **Provjera:** lokalni server, Chromium 390 i 1440 px, HR i EN, bez horizontalnog skrola, bez konzolnih grešaka i vanjskih zahtjeva, početno ~100 KB. Lighthouse nije pokrenut; pravi iPhone nije testiran.
+
 ## 2026-11-18 – production-migrate: izbor SQL datoteke (backfill godišnjeg RMS pregleda)
 - **Tko:** project lead
 - **Promjena:** `.github/workflows/production-migrate.yml` dobiva ulaz `sql` (izbor, bez slobodnog teksta): `backfill_rms_overview` (zadano, `backend/migrations/20261119_backfill_rms_overview.sql`, samo dodaje mjesece bez reda) ili `release_2026_11` (veliki paket iz izdanja 2026-11-11, već primijenjen na produkciji). Isti backup prije primjene, ista potvrda `MIGRIRAJ PRODUKCIJU` za produkciju. Poruka na kraju ne tvrdi broj koraka za jednu datoteku. Na `main` dolazi spajanjem `develop` → `main`.

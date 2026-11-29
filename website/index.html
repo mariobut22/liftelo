@@ -1,80 +1,238 @@
 <!doctype html>
-<html lang="hr" data-lang="hr">
+<html lang="hr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liftelo – Stiže uskoro</title>
-<meta name="description" content="Liftelo: aplikacija za održavanje dizala. Servisi, intervencije, radni nalozi i PDF izvještaji na jednom mjestu. Stiže uskoro.">
+<title>Liftelo – aplikacija za održavanje dizala</title>
+<meta name="description" content="Liftelo je aplikacija za firme koje održavaju dizala: RMS servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom na jednom mjestu – s mobitela, bez papira.">
 <link rel="canonical" href="https://liftelo.app/">
+<link rel="alternate" hreflang="hr" href="https://liftelo.app/">
+<link rel="alternate" hreflang="en" href="https://liftelo.app/?lang=en">
+<link rel="alternate" hreflang="x-default" href="https://liftelo.app/">
 <meta name="theme-color" content="#ffffff">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/inter-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="/fonts/inter-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-600.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/inter-700.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Liftelo">
 <meta property="og:url" content="https://liftelo.app/">
-<meta property="og:title" content="Liftelo – Stiže uskoro">
-<meta property="og:description" content="Aplikacija za održavanje dizala: servisi, intervencije, radni nalozi i PDF izvještaji na jednom mjestu.">
+<meta property="og:title" content="Liftelo – aplikacija za održavanje dizala">
+<meta property="og:description" content="RMS servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom na jednom mjestu – s mobitela, bez papira.">
+<meta property="og:image" content="https://liftelo.app/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Liftelo – aplikacija za održavanje dizala">
 <meta property="og:locale" content="hr_HR">
 <meta property="og:locale:alternate" content="en_US">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Liftelo – Stiže uskoro">
-<meta name="twitter:description" content="Aplikacija za održavanje dizala: servisi, intervencije, radni nalozi i PDF izvještaji na jednom mjestu.">
-<style>
-@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/inter-400.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/inter-600.woff2) format("woff2")}
-@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/inter-700.woff2) format("woff2")}
-*,*::before,*::after{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:#fff;color:#0f172a;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;line-height:1.5}
-header{display:flex;justify-content:space-between;align-items:center;padding:1.25rem 1.5rem}
-.brand{display:flex;align-items:center;gap:.6rem;font-weight:700;font-size:1.25rem;letter-spacing:-.01em}
-.brand svg{width:34px;height:34px;display:block}
-.lang{display:none;gap:.25rem}
-.js .lang{display:flex}
-.lang button{font:inherit;font-size:.875rem;font-weight:600;min-width:44px;min-height:44px;padding:0 .75rem;border:1px solid transparent;border-radius:8px;background:none;color:#52525b;cursor:pointer}
-.lang button[aria-pressed=true]{color:#0f172a;border-color:#d4d4d8}
-.lang button:hover{background:#f4f4f5}
-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:2rem 1.5rem 4rem}
-h1{margin:0 0 1rem;font-size:clamp(2.5rem,9vw,4.5rem);line-height:1.05;letter-spacing:-.03em}
-p.sub{margin:0 auto 2.5rem;max-width:34rem;font-size:clamp(1.0625rem,2.6vw,1.25rem);color:#52525b}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.75rem 1.5rem;border-radius:10px;background:#18181b;color:#fff;font-weight:600;text-decoration:none}
-.btn:hover{background:#27272a}
-a:focus-visible,button:focus-visible{outline:3px solid #0f172a;outline-offset:3px}
-.btn:focus-visible{outline-color:#71717a}
-footer{padding:1.5rem;text-align:center;font-size:.875rem;color:#52525b}
-html[data-lang=en] [data-l=hr],html[data-lang=hr] [data-l=en]{display:none}
-@media (prefers-reduced-motion:no-preference){.btn,.lang button{transition:background-color .15s}}
-</style>
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Liftelo – aplikacija za održavanje dizala">
+<meta name="twitter:description" content="RMS servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom na jednom mjestu.">
+<meta name="twitter:image" content="https://liftelo.app/img/og.jpg">
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Liftelo","url":"https://liftelo.app/","applicationCategory":"BusinessApplication","operatingSystem":"Web (PWA)","inLanguage":["hr","en"],"description":"Aplikacija za firme koje održavaju dizala: RMS servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom."}
+</script>
 </head>
 <body>
+<!-- Symbols for feature icons (stroke icons, 24x24) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l10 18H2L12 3zM12 10v5M12 18h.01" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-offline" viewBox="0 0 24 24"><path d="M2 8.8a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 20h.01M3 3l18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="i-sign" viewBox="0 0 24 24"><path d="M3 17c3-6 5-9 6-9s0 6 2 6 2-4 4-4 1 5 3 5M3 21h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-photo" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h2l2-2h6l2 2h2a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-brand" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h5v7h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+<symbol id="i-users" viewBox="0 0 24 24"><path d="M16 20v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 20v-1a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8M6 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM18 19.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-globe" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs>
+</svg>
+
+<a class="skip" href="#main" data-en="Skip to content">Preskoči na sadržaj</a>
+
 <header>
-<div class="brand">
+<div class="wrap top">
+<a class="brand" href="#top" aria-label="Liftelo">
 <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false" fill="#18181b"><path d="M14 6h15v38h21v14H14z"/><rect x="36" y="10" width="16" height="20" rx="2.5"/></svg>
 <span>Liftelo</span>
-</div>
+</a>
+<nav class="nav" aria-label="Glavna navigacija" data-en-aria="Main navigation">
+<a href="#how" data-en="How it works">Kako radi</a>
+<a href="#features" data-en="Features">Mogućnosti</a>
+<a href="#screens" data-en="Screens">Ekrani</a>
+<a href="#pricing" data-en="Plans">Planovi</a>
+<a href="#faq" data-en="FAQ">Česta pitanja</a>
+</nav>
+<div class="tools">
 <div class="lang" role="group" aria-label="Jezik / Language">
 <button type="button" data-set="hr" lang="hr" aria-pressed="true">HR</button>
 <button type="button" data-set="en" lang="en" aria-pressed="false">EN</button>
 </div>
+<a class="btn sm" data-cta href="#contact" data-en="Request early access">Zatražite rani pristup</a>
+</div>
+</div>
 </header>
-<main>
-<h1><span data-l="hr">Stiže uskoro</span><span data-l="en" lang="en">Coming soon</span></h1>
-<p class="sub"><span data-l="hr">Aplikacija za održavanje dizala: servisi, intervencije, radni nalozi i PDF izvještaji na jednom mjestu.</span><span data-l="en" lang="en">An app for elevator maintenance: services, interventions, work orders and PDF reports in one place.</span></p>
-<a class="btn" href="https://app.liftelo.app"><span data-l="hr">Već koristite Liftelo? Prijava</span><span data-l="en" lang="en">Already using Liftelo? Log in</span></a>
+
+<main id="main">
+<div id="top" class="wrap hero">
+<div>
+<h1 data-en="Elevator maintenance, without the paperwork.">Servis dizala bez papira.</h1>
+<p class="sub" data-en="Liftelo is an app for companies that maintain elevators: service visits, interventions, work orders and PDF reports in one place, from your phone.">Liftelo je aplikacija za firme koje održavaju dizala: servisi, intervencije, radni nalozi i PDF izvještaji na jednom mjestu, s mobitela.</p>
+<a class="btn" data-cta href="#contact" data-en="Request early access">Zatražite rani pristup</a>
+<p class="note" data-en="Public sign-up is not open yet. Write to us and we will get back to you.">Javna prijava još nije otvorena. Javite nam se i odgovorit ćemo Vam.</p>
+</div>
+<div class="stage">
+<div class="phone"><img data-shot="phone-home" src="img/hr-phone-home.webp" width="585" height="1266" fetchpriority="high" decoding="async" alt="Početni ekran aplikacije Liftelo na mobitelu: skeniranje QR koda, otvoreni kvarovi i stavke koje traže radnju." data-en-alt="Liftelo home screen on a phone: QR scan, open faults and items that need action."></div>
+</div>
+</div>
+
+<section class="alt" id="problem" aria-labelledby="h-problem">
+<div class="wrap">
+<h2 id="h-problem" data-en="Sound familiar?">Poznato Vam je?</h2>
+<p class="lead" data-en="Maintenance is simple work made hard by scattered information." >Održavanje dizala je jednostavan posao koji otežava raspršena evidencija.</p>
+<div class="grid g3">
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><h3 data-en="Paper work orders">Papirnati radni nalozi</h3><p data-en="Orders are printed, handed out, written on and filed. Someone has to retype them later." >Nalozi se ispisuju, dijele, popunjavaju rukom i arhiviraju. Netko ih poslije mora prepisivati.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-clock"/></svg><h3 data-en="Unclear deadlines">Nejasni rokovi</h3><p data-en="Which building is due this month, which visit is late and who is going? The answer sits in someone's head or a spreadsheet." >Koja je zgrada na redu ovaj mjesec, koji je servis zakasnio i tko ide? Odgovor je u nečijoj glavi ili tablici.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><h3 data-en="Lost reports and faults">Izgubljeni izvještaji i kvarovi</h3><p data-en="A signed paper gets lost, a reported fault is forgotten, and nobody knows the real state of the elevator." >Potpisani papir nestane, prijavljeni kvar se zaboravi i nitko ne zna pravo stanje dizala.</p></div>
+</div>
+</div>
+</section>
+
+<section id="how" aria-labelledby="h-how">
+<div class="wrap">
+<h2 id="h-how" data-en="How it works">Kako radi</h2>
+<p class="lead" data-en="Three steps from the first building to a signed report." >Tri koraka od prve zgrade do potpisanog izvještaja.</p>
+<div class="grid g3">
+<div class="card"><span class="num">1</span><h3 data-en="Set up buildings and elevators">Unesite zgrade i dizala</h3><p data-en="Add locations and elevators once. Print a QR sticker for every elevator and put it on the machine room door or the cabin." >Jednom dodajte lokacije i dizala. Ispišite QR naljepnicu za svako dizalo i zalijepite je na dizalo ili vrata strojarnice.</p></div>
+<div class="card"><span class="num">2</span><h3 data-en="Technicians scan and fill in on the phone">Serviseri skeniraju i unose na mobitelu</h3><p data-en="The technician scans the sticker and fills in the RMS visit or intervention, with photos. It also works without signal and sends when you are back online." >Serviser skenira naljepnicu i ispuni RMS ili intervenciju, uz fotografije. Unos radi i bez signala, a šalje se čim ste opet online.</p></div>
+<div class="card"><span class="num">3</span><h3 data-en="PDF report with signature, everything tracked">PDF izvještaj s potpisom, sve praćeno</h3><p data-en="Technician and client sign on the screen and the PDF is ready. Deadlines and open faults are tracked for you." >Serviser i klijent potpišu na ekranu i PDF je gotov. Rokove i otvorene kvarove prati aplikacija.</p></div>
+</div>
+</div>
+</section>
+
+<section class="alt" id="features" aria-labelledby="h-features">
+<div class="wrap">
+<h2 id="h-features" data-en="What Liftelo does">Što Liftelo radi</h2>
+<p class="lead" data-en="Only what maintenance companies need every day." >Samo ono što firmama za održavanje treba svaki dan.</p>
+<div class="grid g4">
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg><h3 data-en="RMS visits and interventions">RMS servisi i intervencije</h3><p data-en="Record the state of every elevator per visit. History is never overwritten." >Zabilježite stanje svakog dizala po posjeti. Povijest se ne prepisuje.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-list"/></svg><h3 data-en="Work orders">Radni nalozi</h3><p data-en="Assign to technicians, set a due date, tick off tasks, attach files, export a PDF." >Dodijelite serviserima, odredite rok, kvačite zadatke, priložite datoteke i izvezite PDF.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-warn"/></svg><h3 data-en="Fault tracking">Praćenje kvarova</h3><p data-en="Every fault is tied to an elevator and followed until repaired, including parts to order." >Svaki kvar vezan je za dizalo i prati se do popravka, uključujući dijelove za naručiti.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-qr"/></svg><h3 data-en="QR codes and scanner">QR kodovi i skener</h3><p data-en="One printable sticker per elevator and a scanner in the app that opens the right elevator." >Jedna naljepnica za ispis po dizalu i skener u aplikaciji koji otvara pravo dizalo.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-offline"/></svg><h3 data-en="Works without signal, installable">Radi bez signala, može se instalirati</h3><p data-en="Entries are saved on the phone and sent when you are online. Install it on the home screen like an app (PWA)." >Unosi se spremaju na mobitel i šalju kad ste online. Instalirajte je na početni zaslon kao aplikaciju (PWA).</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-sign"/></svg><h3 data-en="Digital signatures and verification">Digitalni potpisi i provjera</h3><p data-en="Technician and client sign on the screen. The signed report is locked and an integrity hash lets you check that it was not changed." >Serviser i klijent potpisuju na ekranu. Potpisani izvještaj se zaključava, a kontrolni hash omogućuje provjeru da nije mijenjan.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-photo"/></svg><h3 data-en="Photos">Fotografije</h3><p data-en="Attach photos to interventions straight from the phone camera." >Priložite fotografije intervencijama izravno s kamere mobitela.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-brand"/></svg><h3 data-en="Your logo on PDFs">Vaš logotip na PDF-ovima</h3><p data-en="Upload the company logo once and it appears on reports." >Učitajte logotip tvrtke jednom i pojavljuje se na izvještajima.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-grid"/></svg><h3 data-en="Annual RMS overview">Godišnji RMS pregled</h3><p data-en="See at a glance which buildings were serviced in which month, what is missing and what is invoiced. Export to Excel." >Na jednom mjestu vidite koja je zgrada servisirana kojeg mjeseca, što fali i što je fakturirano. Izvoz u Excel.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-users" /></svg><h3 data-en="Roles: Admin, Technician, Viewer">Uloge: administrator, serviser, pregledavatelj</h3><p data-en="Everyone sees and does only what their role allows. Viewers are read-only." >Svatko vidi i radi samo ono što mu uloga dopušta. Pregledavatelj može samo gledati.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-truck"/></svg><h3 data-en="Vehicles and projects">Vozila i projekti</h3><p data-en="Keep track of company vehicles (with registration expiry) and larger projects with tasks." >Evidencija službenih vozila (s istekom registracije) i većih projekata sa zadacima.</p></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg><h3 data-en="Croatian and English">Hrvatski i engleski</h3><p data-en="The app and the PDF reports are available in both languages." >Aplikacija i PDF izvještaji dostupni su na oba jezika.</p></div>
+</div>
+</div>
+</section>
+
+<section id="screens" aria-labelledby="h-screens">
+<div class="wrap">
+<h2 id="h-screens" data-en="See the app">Pogledajte aplikaciju</h2>
+<p class="lead" data-en="Real screens from the app. Swipe or use the arrows." >Stvarni ekrani aplikacije. Povucite ili koristite strelice.</p>
+
+<div class="railwrap">
+<div class="railhead"><h3 data-en="On the phone">Na mobitelu</h3>
+<div class="arrows"><button type="button" data-rail="ph" data-dir="-1" aria-label="Prethodno" data-en-aria="Previous">&#8592;</button><button type="button" data-rail="ph" data-dir="1" aria-label="Sljedeće" data-en-aria="Next">&#8594;</button></div></div>
+<div class="rail ph" id="rail-ph" tabindex="0" role="region" aria-label="Ekrani na mobitelu" data-en-aria="Phone screens">
+<figure><div class="phone"><img data-shot="phone-qr" src="img/hr-phone-qr.webp" loading="lazy" decoding="async" width="585" height="1266" alt="Rezultat skeniranja QR naljepnice: dizalo, otvoreni kvarovi i gumbi Novi RMS i Nova intervencija." data-en-alt="QR scan result: the elevator, open faults and the New RMS and New intervention buttons."></div><figcaption data-en="Scan the sticker, start the RMS">Skeniranje naljepnice, početak RMS-a</figcaption></figure>
+<figure><div class="phone"><img data-shot="phone-location" src="img/hr-phone-location.webp" loading="lazy" decoding="async" width="585" height="1266" alt="Profil lokacije s trenutnim statusom, osnovnim informacijama i popisom dizala." data-en-alt="Location profile with current status, basic information and the list of elevators."></div><figcaption data-en="Location profile">Profil lokacije</figcaption></figure>
+<figure><div class="phone"><img data-shot="phone-faults" src="img/hr-phone-faults.webp" loading="lazy" decoding="async" width="585" height="1266" alt="Popis otvorenih kvarova s ozbiljnošću, dizalom, lokacijom i potrebnim dijelom." data-en-alt="List of open faults with severity, elevator, location and the part needed."></div><figcaption data-en="Fault tracking">Praćenje kvarova</figcaption></figure>
+<figure><div class="phone"><img data-shot="phone-report" src="img/hr-phone-report.webp" loading="lazy" decoding="async" width="585" height="1266" alt="Intervencija s potpisima: potpisao serviser, potpisao klijent, broj dokumenta i kontrolni hash." data-en-alt="Intervention with signatures: signed by the technician and the client, document number and integrity hash."></div><figcaption data-en="Signed report with integrity hash">Potpisani izvještaj s kontrolnim hashom</figcaption></figure>
+</div>
+</div>
+
+<div class="railwrap">
+<div class="railhead"><h3 data-en="On the computer">Na računalu</h3>
+<div class="arrows"><button type="button" data-rail="dk" data-dir="-1" aria-label="Prethodno" data-en-aria="Previous">&#8592;</button><button type="button" data-rail="dk" data-dir="1" aria-label="Sljedeće" data-en-aria="Next">&#8594;</button></div></div>
+<div class="rail dk" id="rail-dk" tabindex="0" role="region" aria-label="Ekrani na računalu" data-en-aria="Desktop screens">
+<figure><div class="browser"><div class="bar"><i></i><i></i><i></i><span>app.liftelo.app</span></div><img data-shot="desk-home" src="img/hr-desk-home.webp" loading="lazy" decoding="async" width="1600" height="1000" alt="Nadzorna ploča: skeniranje QR koda, sažetak otvorenih kvarova i stavke koje traže radnju." data-en-alt="Dashboard: QR scan, open faults summary and items that need action."></div><figcaption data-en="Dashboard">Nadzorna ploča</figcaption></figure>
+<figure><div class="browser"><div class="bar"><i></i><i></i><i></i><span>app.liftelo.app</span></div><img data-shot="desk-locations" src="img/hr-desk-locations.webp" loading="lazy" decoding="async" width="1600" height="1000" alt="Popis lokacija sa statusom dizala, brojem kvarova i datumom zadnjeg unosa." data-en-alt="List of locations with elevator status, fault counts and the date of the last entry."></div><figcaption data-en="Locations and their status">Lokacije i njihov status</figcaption></figure>
+<figure><div class="browser"><div class="bar"><i></i><i></i><i></i><span>app.liftelo.app</span></div><img data-shot="desk-overview" src="img/hr-desk-overview.webp" loading="lazy" decoding="async" width="1600" height="1000" alt="Godišnji RMS pregled: tablica lokacija po mjesecima s datumima servisa i oznakom fakturiranja." data-en-alt="Annual RMS overview: a table of locations by month with service dates and an invoiced mark."></div><figcaption data-en="Annual RMS overview">Godišnji RMS pregled</figcaption></figure>
+<figure><div class="browser"><div class="bar"><i></i><i></i><i></i><span>app.liftelo.app</span></div><img data-shot="desk-settings" src="img/hr-desk-settings.webp" loading="lazy" decoding="async" width="1600" height="1000" alt="Postavke tvrtke s podacima o tvrtki i učitanim logotipom koji se koristi na PDF-ovima." data-en-alt="Company settings with company details and the uploaded logo used on PDFs."></div><figcaption data-en="Company settings and logo">Postavke tvrtke i logotip</figcaption></figure>
+</div>
+</div>
+<p class="demo" data-en="Screens show demo data. Names, companies and addresses are fictional.">Ekrani prikazuju primjer podataka. Imena, tvrtke i adrese su izmišljene.</p>
+</div>
+</section>
+
+<section class="alt" id="pricing" aria-labelledby="h-pricing">
+<div class="wrap">
+<h2 id="h-pricing" data-en="Plans">Planovi</h2>
+<p class="lead" data-en="Pick the plan by the number of administrators and technicians. Everything else is unlimited in every plan." >Plan birate prema broju administratora i servisera. Sve ostalo je neograničeno u svakom planu.</p>
+<div class="grid g3 plans">
+<div class="card plan"><h3>Starter</h3><p class="price">79 € <small data-en="/ month">/ mjesec</small></p>
+<ul><li data-en="1 administrator">1 administrator</li><li data-en="2 technicians">2 servisera</li><li data-en="14-day trial">Probno razdoblje 14 dana</li></ul></div>
+<div class="card plan feat"><h3>Pro</h3><p class="price">179 € <small data-en="/ month">/ mjesec</small></p>
+<ul><li data-en="2 administrators">2 administratora</li><li data-en="5 technicians">5 servisera</li><li data-en="14-day trial">Probno razdoblje 14 dana</li></ul></div>
+<div class="card plan"><h3>Corporate</h3><p class="price">399 € <small data-en="/ month">/ mjesec</small></p>
+<ul><li data-en="Unlimited administrators">Neograničeno administratora</li><li data-en="Unlimited technicians">Neograničeno servisera</li><li data-en="14-day trial">Probno razdoblje 14 dana</li></ul></div>
+</div>
+<!-- TODO (Mario): decide and state whether prices are with or without VAT; docs/business/pricing.md does not say. -->
+<p class="allplans" data-html data-en="<strong>In every plan, unlimited:</strong> locations, elevators, RMS visits, interventions, work orders, projects, vehicles and PDF reports. Viewers (read-only) do not count towards the limit and are unlimited. Billing is monthly."><strong>U svakom planu neograničeno:</strong> lokacije, dizala, RMS servisi, intervencije, radni nalozi, projekti, vozila i PDF izvještaji. Pregledavatelji (samo čitanje) ne ulaze u limit i neograničeni su. Naplata je mjesečna.</p>
+<p class="note" data-en="Public sign-up is not open yet. Request early access and we will contact you.">Javna prijava još nije otvorena. Zatražite rani pristup i javit ćemo Vam se.</p>
+</div>
+</section>
+
+<section id="security" aria-labelledby="h-security">
+<div class="wrap">
+<h2 id="h-security" data-en="Security and your data">Sigurnost i Vaši podaci</h2>
+<p class="lead" data-en="What we can honestly say about how the data is handled." >Ono što s pouzdanjem možemo reći o tome kako se postupa s podacima.</p>
+<div class="sec">
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><div><h3 data-en="Each company's data is separate">Podaci svake tvrtke su odvojeni</h3><p data-en="Every query in the app is limited to your company. Other companies cannot see your buildings, reports or files." >Svaki upit u aplikaciji ograničen je na Vašu tvrtku. Druge tvrtke ne vide Vaše zgrade, izvještaje ni datoteke.</p></div></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><div><h3 data-en="Private files and roles">Privatne datoteke i uloge</h3><p data-en="Photos and documents are available only to signed-in members of the owning company, and roles limit what each person can change." >Fotografije i dokumenti dostupni su samo prijavljenim članovima tvrtke vlasnika, a uloge ograničavaju što tko smije mijenjati.</p></div></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-sign"/></svg><div><h3 data-en="History is not rewritten">Povijest se ne prepisuje</h3><p data-en="Service and intervention records are only added, never overwritten, and signed reports are locked. Important actions are written to an activity log." >Zapisi servisa i intervencija se samo dodaju, nikad prepisuju, a potpisani izvještaji su zaključani. Važne radnje bilježe se u zapisnik.</p></div></div>
+<div class="card"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><div><h3 data-en="Your data stays yours">Vaši podaci ostaju Vaši</h3><p data-en="A company administrator can export all company data (JSON and CSV with files) and anonymise a former employee." >Administrator tvrtke može izvesti sve podatke tvrtke (JSON i CSV s datotekama) i anonimizirati bivšeg zaposlenika.</p></div></div>
+</div>
+<p class="note" style="max-width:44rem" data-en="This website does not use cookies, analytics or third-party trackers. Legal documents (terms, privacy, data processing) are being prepared and will be published before public sign-up opens.">Ova stranica ne koristi kolačiće, analitiku ni tuđe alate za praćenje. Pravni dokumenti (uvjeti, privatnost, obrada podataka) su u pripremi i bit će objavljeni prije otvaranja javne prijave.</p>
+</div>
+</section>
+
+<section class="alt" id="faq" aria-labelledby="h-faq">
+<div class="wrap">
+<h2 id="h-faq" data-en="Frequently asked questions">Česta pitanja</h2>
+<div style="max-width:48rem;margin-top:2rem">
+<details><summary data-en="Can I use Liftelo today?">Mogu li već sada koristiti Liftelo?</summary><p data-en="Public sign-up is not open yet. Request early access and we will get back to you when we open it for your company.">Javna prijava još nije otvorena. Zatražite rani pristup i javit ćemo Vam se kad ga otvorimo za Vašu tvrtku.</p></details>
+<details><summary data-en="Does it work without internet?">Radi li bez interneta?</summary><p data-en="Entering an RMS visit or an intervention works without signal. The entry is saved on the phone and sent when you are back online, but the app has to be open for it to send. Scanning a QR sticker needs a connection.">Unos RMS-a ili intervencije radi bez signala. Unos se sprema na mobitel i šalje kad ste opet online, ali aplikacija mora biti otvorena da bi se poslao. Skeniranje QR naljepnice traži vezu.</p></details>
+<details><summary data-en="Do I need to install anything?">Treba li nešto instalirati?</summary><p data-en="No. Liftelo runs in the browser, and you can add it to the phone's home screen so it opens like an app. There is no app store version.">Ne. Liftelo radi u pregledniku, a možete ga dodati na početni zaslon mobitela da se otvara kao aplikacija. Nema verzije za trgovine aplikacija.</p></details>
+<details><summary data-en="Can I import my existing data from Excel?">Mogu li uvesti postojeće podatke iz Excela?</summary><p data-en="Not at the moment. Locations and elevators are entered in the app. The annual RMS overview can be exported to Excel.">Trenutno ne. Lokacije i dizala unose se u aplikaciji. Godišnji RMS pregled može se izvesti u Excel.</p></details>
+<details><summary data-en="What happens after the trial if I do not pay?">Što se događa nakon probnog razdoblja ako ne platim?</summary><p data-en="The app becomes view-only: administrators cannot enter data and technicians cannot create RMS visits or interventions. Your data stays available to view and export.">Aplikacija postaje samo za pregled: administratori ne mogu unositi, a serviseri ne mogu kreirati RMS-ove ni intervencije. Podaci ostaju dostupni za pregled i izvoz.</p></details>
+<details><summary data-en="Who can see what?">Tko što vidi?</summary><p data-en="Administrators manage everything, technicians enter visits and interventions, and viewers can only look. Viewers do not count towards the plan limit and are unlimited.">Administratori upravljaju svime, serviseri unose posjete i intervencije, a pregledavatelj može samo gledati. Pregledavatelji se ne broje u limit plana i neograničeni su.</p></details>
+</div>
+</div>
+</section>
+
+<section class="final" id="contact" aria-labelledby="h-final">
+<div class="wrap">
+<h2 id="h-final" data-en="Less paper, more order.">Manje papira, više reda.</h2>
+<p class="sub" data-en="Request early access and tell us a little about your company. We will reply by e-mail." >Zatražite rani pristup i recite nam nekoliko riječi o Vašoj firmi. Odgovorit ćemo e-poštom.</p>
+<a class="btn" data-cta href="#contact" data-en="Request early access">Zatražite rani pristup</a>
+<p class="note" style="margin-left:auto;margin-right:auto"><span data-en="Or write to">Ili pišite na</span> <a data-mail href="#contact">&nbsp;</a></p>
+</div>
+</section>
 </main>
-<footer>&copy; 2026 Liftelo</footer>
-<script>
-(function(){
-var d=document.documentElement,b=document.querySelectorAll('[data-set]');
-function set(l){d.setAttribute('data-lang',l);d.lang=l;
-document.title=l==='en'?'Liftelo – Coming soon':'Liftelo – Stiže uskoro';
-for(var i=0;i<b.length;i++)b[i].setAttribute('aria-pressed',b[i].getAttribute('data-set')===l);}
-d.className+=' js';
-for(var i=0;i<b.length;i++)b[i].addEventListener('click',function(){set(this.getAttribute('data-set'))});
-if((navigator.language||'').toLowerCase().indexOf('en')===0)set('en');
-})();
-</script>
+
+<footer>
+<div class="wrap row">
+<span>&copy; 2026 Liftelo</span>
+<!-- TODO (Mario/legal): add links here once the pages exist (privacy, terms, data processing, imprint). Drafts: docs/legal-drafts/site/. Links without a target are intentionally omitted. -->
+<a href="https://app.liftelo.app" data-en="Already using Liftelo? Log in">Već koristite Liftelo? Prijava</a>
+</div>
+</footer>
+
+<script src="site.js"></script>
 </body>
 </html>
