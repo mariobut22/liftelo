@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-01 – Web: nove cijene 149 / 299 / 649 € bez PDV-a
+- **Tko:** Claude · `website/index.html` (grana `website-redesign`, nije objavljeno): cjenik prikazuje 149/299/649 € mjesečno bez PDV-a (odluka 2026-12-01, `docs/business/pricing.md`).
+
 ## 2026-11-29 – Javni sajt: stvarna jednostranična stranica (grana `website-redesign`, NIJE objavljeno)
 - **Tko:** web-designer
 - **Novo (`website/`):** `index.html` + `site.css` + `site.js` (HR zadano, EN prekidač, pamti se u localStorage, `?lang=en`, `<html lang>`/title/meta/og se mijenjaju), sekcije: hero, problem, kako radi (3 koraka), 12 mogućnosti, galerija ekrana (mobitel + računalo u CSS okvirima), planovi 79/179/399 € (iz `pricing.md`), sigurnost i podaci, 6 pitanja, završni CTA, footer. `img/*.webp` (snimke prave aplikacije, HR i EN, demo podaci) + `og.jpg`. `sitemap.xml` s hreflang, JSON-LD SoftwareApplication (bez cijena/ocjena). Bez kolačića, analitike i vanjskih zahtjeva. CTA = `mailto:` na konstantu `CONTACT_EMAIL` u `site.js` (placeholder `info@liftelo.app`, Mario potvrđuje). Svaka tvrdnja provjerena prema `docs/infrastructure.md` i changelogu s `develop` (kalendar, ponavljajući nalozi, uvoz iz Excela/CSV-a, pregled za upravitelja (`/s/<token>`), tamni način, profil lokacije s karticama, pretraga, brendiranje PDF-a, upravljanje korisnicima, rokovi za RMS). NE tvrdi se: Web Push (treba serverske ključeve), hosting regija/EU/GDPR usklađenost/certifikati. Grana je spojena s `origin/develop` (merge). Snimke ekrana (HR+EN, 9 mobitel + 7 računalo + hero) generirane iz ažurnog frontenda; ~710 KB po jeziku, lazy.
