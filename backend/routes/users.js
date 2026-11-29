@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require('../db');
 const bcrypt = require('bcrypt');
 const { logAudit } = require('../utils/auditLog');
+const { requireVerifiedEmail } = require('../utils/emailVerification');
 const puppeteer = require('puppeteer');
 const ejs = require('ejs');
 const path = require('path');
@@ -436,7 +437,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Dodaj korisnika
-router.post('/', async (req, res) => {
+router.post('/', requireVerifiedEmail, async (req, res) => {
   const userId = req.session?.user_id;
   const { username, full_name, role } = req.body;
   try {

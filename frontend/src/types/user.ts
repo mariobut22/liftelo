@@ -12,4 +12,6 @@ export interface User {
   disabled_at?: string | null
   created_at?: string | null
   last_login?: string | null
+  /** true only while REQUIRE_EMAIL_VERIFICATION is on and the address is not confirmed yet (GET /api/login/check) */
+  email_unverified?: boolean
 }

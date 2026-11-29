@@ -18,6 +18,7 @@ import { getLocale } from '../i18n'
 import TodayCard from '../components/home/TodayCard'
 import AwaitingClientCard from '../components/signature/AwaitingClientCard'
 import GetStartedCard from '../components/import/GetStartedCard'
+import SignupWelcomeCard from '../components/onboarding/SignupWelcomeCard'
 
 const MAX_ITEMS = 5
 
@@ -304,6 +305,7 @@ function Home() {
         </div>
       </div>
 
+      <SignupWelcomeCard />
       <GetStartedCard />
 
       {error ? (

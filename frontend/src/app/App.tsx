@@ -27,6 +27,7 @@ import RecurringWorkOrders from '../pages/RecurringWorkOrders'
 import Calendar from '../pages/Calendar'
 import SetPassword from '../pages/SetPassword'
 import ResetPassword from '../pages/ResetPassword'
+import VerifyEmail from '../pages/VerifyEmail'
 import UserActivityPage from '../pages/UserActivity'
 import Sessions from '../pages/Sessions'
 import Settings from '../pages/Settings'
@@ -68,6 +69,7 @@ function App() {
         <Route path="/activate" element={<SetPassword />} />
         <Route path="/accept-invite" element={<AcceptInvite />} />
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
         {/* PUBLIC read-only building-manager page (secret link, no login): outside ProtectedRoute */}
         <Route path="/s/:token" element={<PublicShare />} />
         <Route

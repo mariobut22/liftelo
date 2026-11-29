@@ -169,5 +169,21 @@
     "availableAgain_other": "Ponovno dostupno za {{count}} minuta.",
     "inProgress": "Izvoz je već u tijeku.",
     "checkFailed": "Nije moguće provjeriti stanje izvoza."
+  },
+  "billing": {
+    "trialDaysLeft_one": "Još {{count}} dan besplatnog probnog razdoblja",
+    "trialDaysLeft_few": "Još {{count}} dana besplatnog probnog razdoblja",
+    "trialDaysLeft_other": "Još {{count}} dana besplatnog probnog razdoblja",
+    "trialEnded": "Besplatno probno razdoblje je završilo",
+    "yourPlan": "Vaš paket",
+    "subscribe": "Pretplati se",
+    "chargeAtTrialEnd": "Kartica se sprema sada. Prva naplata je {{date}}, kad završi besplatno probno razdoblje.",
+    "chargeNow": "Naplata odmah nakon pretplate.",
+    "changeInPortal": "Već imate pretplatu. Paket ili karticu mijenjate pod Upravljanje naplatom.",
+    "lockedTitle": "Vaš račun je samo za čitanje",
+    "lockedTrialBody": "Besplatno probno razdoblje je završilo. Podatke i dalje možete pregledavati i izvesti, ali ne možete ništa dodavati ni mijenjati dok se ne pretplatite.",
+    "lockedInactiveBody": "Pretplata nije aktivna. Podatke i dalje možete pregledavati i izvesti, ali ne možete ništa dodavati ni mijenjati dok se ponovno ne aktivira.",
+    "exportData": "Izvezi moje podatke",
+    "exportHint": "Podaci su vaši: cijeli izvoz možete preuzeti kao ZIP u svakom trenutku."
   }
 }

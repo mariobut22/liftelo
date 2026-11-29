@@ -933,6 +933,19 @@ export function resetPasswordWithToken(payload: { token: string; new_password: s
   })
 }
 
+/** Public: confirms the e-mail address with the single-use link token (REQUIRE_EMAIL_VERIFICATION). */
+export function verifyEmailToken(token: string) {
+  return apiFetch<{ success: boolean }>('/api/email-verification/verify', {
+    method: 'POST',
+    body: JSON.stringify({ token }),
+  })
+}
+
+/** Signed-in: sends a fresh verification link (rate limited server side, 429 too_many_attempts). */
+export function resendVerificationEmail() {
+  return apiFetch<{ success: boolean; already_verified: boolean }>('/api/email-verification/resend', { method: 'POST' })
+}
+
 export function getUsers(companyId?: number | null) {
   if (!companyId) {
     return Promise.resolve([] as User[])

@@ -165,5 +165,20 @@
     "availableAgain_other": "Available again in {{count}} minutes.",
     "inProgress": "An export is already running.",
     "checkFailed": "Could not check the export status."
+  },
+  "billing": {
+    "trialDaysLeft_one": "{{count}} day left in your free trial",
+    "trialDaysLeft_other": "{{count}} days left in your free trial",
+    "trialEnded": "Free trial ended",
+    "yourPlan": "Your plan",
+    "subscribe": "Subscribe",
+    "chargeAtTrialEnd": "Your card is saved now. The first payment is on {{date}}, when your free trial ends.",
+    "chargeNow": "Billed as soon as you subscribe.",
+    "changeInPortal": "You already have a subscription. Change the plan or card under Manage billing.",
+    "lockedTitle": "Your account is read-only",
+    "lockedTrialBody": "Your free trial has ended. You can still view and export all your data, but you cannot add or change anything until you subscribe.",
+    "lockedInactiveBody": "Your subscription is not active. You can still view and export all your data, but you cannot add or change anything until it is active again.",
+    "exportData": "Export my data",
+    "exportHint": "Your data stays yours: download everything as a ZIP at any time."
   }
 }

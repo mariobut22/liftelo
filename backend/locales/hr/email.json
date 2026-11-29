@@ -9,6 +9,12 @@
     "message": "Kliknite gumb za reset lozinke.",
     "cta": "Reset lozinke"
   },
+  "verifyEmail": {
+    "subject": "Potvrdite svoju Liftelo e-mail adresu",
+    "message": "Dobrodošli u Liftelo. Potvrdite e-mail adresu kako biste mogli pozivati kolege i plaćati paket. Poveznica vrijedi 24 sata.",
+    "cta": "Potvrdi e-mail adresu",
+    "ignore": "Ako niste otvorili Liftelo račun, zanemarite ovu poruku."
+  },
   "notification": {
     "cta": "Otvori",
     "subject": "Liftelo obavijest"

@@ -22,6 +22,7 @@
     "totalUsers": "Total users",
     "totalRms": "Total RMS",
     "totalInterventions": "Total interventions",
+    "signups": "Self-service signups: {{days7}} in the last 7 days, {{days30}} in the last 30 days ({{blocked7}} blocked attempts in 7 days)",
     "companies": "Companies",
     "created": "Created",
     "locations": "Locations",

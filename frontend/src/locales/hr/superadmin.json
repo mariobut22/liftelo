@@ -22,6 +22,7 @@
     "totalUsers": "Ukupno korisnika",
     "totalRms": "Ukupno RMS-a",
     "totalInterventions": "Ukupno intervencija",
+    "signups": "Samostalne registracije: {{days7}} u zadnjih 7 dana, {{days30}} u zadnjih 30 dana ({{blocked7}} blokiranih pokušaja u 7 dana)",
     "companies": "Tvrtke",
     "created": "Kreirano",
     "locations": "Lokacije",

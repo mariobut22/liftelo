@@ -9,6 +9,12 @@
     "message": "Click the button to reset your password.",
     "cta": "Reset password"
   },
+  "verifyEmail": {
+    "subject": "Confirm your Liftelo e-mail address",
+    "message": "Welcome to Liftelo. Confirm your e-mail address to unlock inviting colleagues and paying for a plan. The link is valid for 24 hours.",
+    "cta": "Confirm e-mail address",
+    "ignore": "If you did not create a Liftelo account, you can ignore this message."
+  },
   "notification": {
     "cta": "Open",
     "subject": "Liftelo notification"

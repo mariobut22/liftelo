@@ -18,7 +18,8 @@
     "trialPeriodHasEnded": "Probno razdoblje je isteklo",
     "subscriptionNotActive": "Pretplata nije aktivna",
     "canOnlyViewApplicationEnter": "Aplikaciju možete samo pregledavati. Za unos novih podataka (lokacije, nalozi, vozila, korisnici...) odaberite ili obnovite paket.",
-    "choosePlan": "Odaberite paket"
+    "choosePlan": "Odaberite paket",
+    "exportData": "Izvezi moje podatke"
   },
   "notificationDropdown": {
     "notifications": "Obavijesti",
@@ -86,5 +87,12 @@
     "reports": "Izvještaji",
     "other": "Ostalo",
     "administration": "Administracija"
+  },
+  "emailBanner": {
+    "text": "Potvrdite svoju e-mail adresu da biste mogli pozivati kolege i plaćati paket. Poslali smo vam poveznicu.",
+    "resend": "Ponovno pošalji e-mail",
+    "sending": "Šaljem...",
+    "sent": "E-mail je poslan. Provjerite pristiglu poštu (i spam).",
+    "sentShort": "Poslano"
   }
 }
