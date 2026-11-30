@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-01 – Web: limiti dizala u cjeniku (50 / 200 / neograničeno)
+- **Tko:** Claude · `website/index.html` (grana `website-redesign`, nije objavljeno): svaki plan navodi broj dizala (Starter do 50, Pro do 200, Corporate neograničeno); "neograničeno" više ne navodi dizala. Odluka Marija 2026-12-01; primjena u aplikaciji ide zasebno (limit dizala u develop).
+
 ## 2026-12-01 – Web: nove cijene 149 / 299 / 649 € bez PDV-a
 - **Tko:** Claude · `website/index.html` (grana `website-redesign`, nije objavljeno): cjenik prikazuje 149/299/649 € mjesečno bez PDV-a (odluka 2026-12-01, `docs/business/pricing.md`).
 
