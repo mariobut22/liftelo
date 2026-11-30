@@ -339,7 +339,8 @@
       "cannot_change_own_role": "You cannot change your own role.",
       "user_erased": "This user has been erased and cannot be changed.",
       "user_no_email": "This user has no e-mail address.",
-      "elevator_limit_reached": "The elevator limit of your plan has been reached. Upgrade your plan to add more elevators."
+      "elevator_limit_reached": "The elevator limit of your plan has been reached. Upgrade your plan to add more elevators.",
+      "elevator_limit_exceeded": "This elevator does not fit into your plan limit."
     },
     "elevatorLimitReached": "Elevator limit reached ({{used}}/{{limit}}). Upgrade your plan to add more elevators."
   },

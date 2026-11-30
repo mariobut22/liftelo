@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-02 – Prijevod koda `elevator_limit_exceeded` (provjera grešaka)
+- **Tko:** Claude · dodan prijevod en/hr u `common.json` `apiErrors.codes` (kod iz pregleda uvoza već je imao prijevod u `import.json`); `backend/scripts/i18n-check.js` opet 0 neprevedenih kodova.
+
 ## 2026-12-01 – Limit dizala po planu (Starter 50 / Pro 200 / Corporate neograničeno)
 - **Tko:** coder · **Mario:** odluka 2026-12-01 (vrijednosna metrika = dizala). Cijene i limiti korisnika nepromijenjeni; lokacije, RMS, intervencije ostaju neograničeni.
 - **Migracija (ručno, nakon deploya; re-runnable):** `backend/migrations/20261202_plan_elevator_limit.sql` – `subscription_plans.elevator_limit` (50/200/NULL), `company_subscriptions.elevator_limit_override` (NULL = limit plana). Pokrenuti NAKON `20261201_update_plan_prices_149_299_649.sql`. Bez migracije sve radi kao prije (limit = neograničeno).

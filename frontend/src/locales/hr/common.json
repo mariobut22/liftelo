@@ -339,7 +339,8 @@
       "cannot_change_own_role": "Ne možete promijeniti vlastitu ulogu.",
       "user_erased": "Ovaj korisnik je izbrisan i ne može se mijenjati.",
       "user_no_email": "Ovaj korisnik nema e-mail adresu.",
-      "elevator_limit_reached": "Dosegnut je limit dizala za Vaš paket. Nadogradite paket za dodavanje novih dizala."
+      "elevator_limit_reached": "Dosegnut je limit dizala za Vaš paket. Nadogradite paket za dodavanje novih dizala.",
+      "elevator_limit_exceeded": "Ovo dizalo ne stane u limit Vašeg paketa."
     },
     "elevatorLimitReached": "Dosegnut je limit dizala ({{used}}/{{limit}}). Nadogradite paket za dodavanje novih dizala."
   },
