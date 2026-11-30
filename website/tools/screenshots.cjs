@@ -31,23 +31,23 @@ const COMMON = [
   ['Zgrada 5 - Ulica Ivana Mažuranića', 'Škola Sunce'],
   ['Zgrada 6 - Ulica Ivana Mažuranića', 'Zgrada Lipa'],
   ['Zgrada 7 - Ulica Ivana Mažuranića', 'Ured Maestral'],
-  ['Rijeka Dizalo servis d.o.o.', 'Demo Lift d.o.o.'],
+  ['Rijeka Dizalo servis d.o.o.', 'Demo Lift'],
   ['Technique d.o.o.', 'Demo Servis d.o.o.'],
-  ['mario.verylongemailaddress@example-company.com', 'petra.novak@demo-lift.example'],
-  ['marijana.kovacevic', 'petra.novak'],
-  ['Marijana Kovačević', 'Petra Novak'],
-  ['Marijana', 'Petra'],
-  ['Ivan Horvat', 'Luka Perić'],
-  ['Marko Perić', 'Marko Babić'],
-  ['Marko Marić', 'Tomislav Kovač'],
-  ['Ana Anić', 'Ana Jurić'],
+  ['mario.verylongemailaddress@example-company.com', 'admin@demo-lift.example'],
+  ['marijana.kovacevic', 'admin'],
+  ['Marijana Kovačević', 'Administrator'],
+  ['Marijana', 'Admin'],
+  ['Ivan Horvat', 'Serviser 1'],
+  ['Marko Perić', 'Serviser 2'],
+  ['Marko Marić', 'Serviser 3'],
+  ['Ana Anić', 'Predstavnik klijenta'],
   ['Ulica kralja Zvonimira 12, 51000 Rijeka', 'Vukovarska 12, 10000 Zagreb'],
   ['+385 91 234 5678', '+385 91 555 0101'],
   ['Upravitelj d.o.o.', 'Upravitelj Zagreb d.o.o.'],
   ['"Napomena"', '"Ključ strojarnice kod portira."'],
   ['Ulica 1, Rijeka', 'Vukovarska 12, 10000 Zagreb'],
   ['12345678901', '00000000000'],
-  ['"Ivan"', '"Petra Novak"'],
+  ['"Ivan"', '"Kontakt osoba"'],
   ['"+385"', '"+385 1 555 0100"'],
   ['ivan.horvat.s.jako.dugim.emailom@primjer-tvrtke.hr', 'luka.peric@demo-lift.example'],
   ['admin2@primjer-tvrtke.hr', 'iva.maric@demo-lift.example'],
@@ -61,6 +61,11 @@ const COMMON = [
   ['Potrebna zamjena kontaktora i provjera vrata kabine - dug opis koji se mora prelomiti u više redova na malom ekranu.', 'Potrebna zamjena kontaktora i provjera vrata kabine.'],
 ]
 const EN = [
+  ['Serviser 1', 'Technician 1'],
+  ['Serviser 2', 'Technician 2'],
+  ['Serviser 3', 'Technician 3'],
+  ['Predstavnik klijenta', 'Client representative'],
+  ['"Kontakt osoba"', '"Contact person"'],
   ['Ključ strojarnice kod portira.', "Machine room key at the porter's desk."],
   ['Vrata kabine se ne zatvaraju do kraja, dizalo je zaustavljeno na 3. katu.', 'Car door does not close fully; the elevator is stopped at the 3rd floor.'],
   ['komplet kotačića vrata', 'door roller set'],
@@ -92,14 +97,14 @@ const STATUS_BAD = 'Potreban popravak - Dizalo nije u funkciji'
 const daysAgo = (n) => new Date(Date.now() - n * 864e5).toISOString()
 const demoLocations = () => {
   const base = [
-    ['Zgrada Vukovarska 12', 'Vukovarska 12, 10000 Zagreb', ['Lift A', 'Lift B'], [STATUS_OK, STATUS_BAD], 'Ivana Babić', 'Upravitelj Zagreb d.o.o.'],
-    ['Poslovni centar Delta', 'Savska cesta 88, 10000 Zagreb', ['Lift A', 'Lift B', 'Teretno'], [STATUS_OK, STATUS_WARN, STATUS_OK], 'Davor Kovač', 'Delta upravljanje d.o.o.'],
-    ['Stambena zgrada Park', 'Ulica Park 5, 21000 Split', ['Lift A', 'Lift B'], [STATUS_WARN, STATUS_OK], 'Maja Šimić', 'Park upravitelj d.o.o.'],
-    ['Hotel Primjer', 'Obala 3, 51000 Rijeka', ['Lift A', 'Lift B'], [STATUS_OK, STATUS_OK], 'Nikola Radić', 'Hotel Primjer d.o.o.'],
-    ['Škola Sunce', 'Školska 7, 31000 Osijek', ['Lift A'], [STATUS_OK], 'Ana Matić', 'Grad (odjel za školstvo)'],
-    ['Zgrada Lipa', 'Lipa 21, 10000 Zagreb', ['Lift A', 'Lift B'], [STATUS_OK, STATUS_OK], 'Tomislav Vuković', 'Lipa upravitelj d.o.o.'],
-    ['Ured Maestral', 'Riva 10, 23000 Zadar', ['Lift A', 'Lift B'], [STATUS_WARN, STATUS_OK], 'Katarina Pavić', 'Maestral d.o.o.'],
-    ['Zgrada Borik', 'Borik 4, 52100 Pula', ['Lift A'], [STATUS_OK], 'Josip Knežević', 'Borik upravitelj d.o.o.'],
+    ['Zgrada Vukovarska 12', 'Vukovarska 12, 10000 Zagreb', ['Lift A', 'Lift B'], [STATUS_OK, STATUS_BAD], 'Kontakt osoba', 'Upravitelj Zagreb d.o.o.'],
+    ['Poslovni centar Delta', 'Savska cesta 88, 10000 Zagreb', ['Lift A', 'Lift B', 'Teretno'], [STATUS_OK, STATUS_WARN, STATUS_OK], 'Kontakt osoba', 'Delta upravljanje d.o.o.'],
+    ['Stambena zgrada Park', 'Ulica Park 5, 21000 Split', ['Lift A', 'Lift B'], [STATUS_WARN, STATUS_OK], 'Kontakt osoba', 'Park upravitelj d.o.o.'],
+    ['Hotel Primjer', 'Obala 3, 51000 Rijeka', ['Lift A', 'Lift B'], [STATUS_OK, STATUS_OK], 'Kontakt osoba', 'Hotel Primjer d.o.o.'],
+    ['Škola Sunce', 'Školska 7, 31000 Osijek', ['Lift A'], [STATUS_OK], 'Kontakt osoba', 'Grad (odjel za školstvo)'],
+    ['Zgrada Lipa', 'Lipa 21, 10000 Zagreb', ['Lift A', 'Lift B'], [STATUS_OK, STATUS_OK], 'Kontakt osoba', 'Lipa upravitelj d.o.o.'],
+    ['Ured Maestral', 'Riva 10, 23000 Zadar', ['Lift A', 'Lift B'], [STATUS_WARN, STATUS_OK], 'Kontakt osoba', 'Maestral d.o.o.'],
+    ['Zgrada Borik', 'Borik 4, 52100 Pula', ['Lift A'], [STATUS_OK], 'Kontakt osoba', 'Borik upravitelj d.o.o.'],
   ]
   return base.map(([name, address, els, sts, contact, upr], i) => ({
     id: i + 1, name, address, rms_frequency: 1, contact_person: contact, contact_phone: `+385 91 555 01${String(i + 1).padStart(2, '0')}`,
@@ -132,7 +137,7 @@ function buildOverview(locs) {
 function transform(p, data, lang, method) {
   const locs = demoLocations()
   if (p === '/home/summary') {
-    data.user = { id: 1, name: 'Petra' }
+    data.user = { id: 1, name: '' }
     data.rms_summary = { expected: 8, done: 5, late: 1, missing: 2 }
     data.rms_missing_locations = [locs[3], locs[5]].map((l) => ({ id: l.id, name: l.name }))
     data.alerts = { count: 2 }
@@ -163,7 +168,7 @@ function transform(p, data, lang, method) {
   if (p === '/rms-overview' && method === 'GET' && Array.isArray(data)) return buildOverview(locs).rows
   if (p === '/rms-overview/kpi') { const o = buildOverview(locs); data.total_rms = o.inv + o.not; data.invoiced = o.inv; data.not_invoiced = o.not }
   if (p === '/company-users' && data.members) data.members = data.members.filter((m) => m.id !== 5 && m.id !== 4)
-  if (p === '/company') { data.logo_path = '/uploads/logos/1-logo.svg'; data.name = 'Demo Lift d.o.o.' }
+  if (p === '/company') { data.logo_path = '/uploads/logos/1-logo.svg'; data.name = 'Demo Lift' }
   if (/^\/billing\/current$/.test(p) && data.subscription?.plan) { data.subscription.plan.price_cents = 17900; data.subscription.plan.name = 'Pro'; data.subscription.plan.trial_days = 14 }
   if (p === '/billing/plans' && Array.isArray(data)) data.forEach((pl) => { pl.price_cents = ({ starter: 7900, pro: 17900, corporate: 39900 })[pl.code] ?? pl.price_cents; pl.trial_days = 14 })
   if (p === '/interventions' || /^\/interventions\/\d+$/.test(p)) {
@@ -187,25 +192,12 @@ const qrToken = (elId) => `Qk7Zp2mX9aLw4RtYb${String(elId).padStart(3, '0')}0Zee
 
 const shots = [
   // phone
-  { name: 'phone-home', vp: PHONE, path: '/dashboard/home' },
+  { name: 'phone-home', vp: PHONE, path: '/dashboard/home', greeting: true },
   { name: 'phone-qr', vp: PHONE, path: `/q/${qrToken(12)}` },
-  { name: 'phone-rms-new', vp: PHONE, path: `/q/${qrToken(12)}`, click: 'rms' },
   { name: 'phone-location', vp: PHONE, path: '/dashboard/locations/1' },
-  { name: 'phone-faults', vp: PHONE, path: '/dashboard/findings' },
-  { name: 'phone-calendar', vp: PHONE, path: '/dashboard/calendar', scroll: 330 },
   { name: 'phone-report', vp: PHONE, path: '/dashboard/interventions/2' },
-  { name: 'phone-import', vp: PHONE, path: '/dashboard/import', importFile: true },
-  { name: 'phone-share', vp: PHONE, path: `/s/${mock.SHARE_TOKEN}`, anon: true },
-  { name: 'phone-users', vp: PHONE, path: '/dashboard/users', scroll: 560 },
-  { name: 'phone-dark', vp: PHONE, path: '/dashboard/home', dark: true },
   // desktop
-  { name: 'desk-home', vp: DESK, path: '/dashboard/home' },
-  { name: 'desk-locations', vp: DESK, path: '/dashboard/locations', hideMap: true },
-  { name: 'desk-calendar', vp: DESK, path: '/dashboard/calendar' },
-  { name: 'desk-overview', vp: DESK, path: '/dashboard/rms-overview' },
-  { name: 'desk-users', vp: DESK, path: '/dashboard/users' },
-  { name: 'desk-settings', vp: DESK, path: '/dashboard/settings', branding: true },
-  { name: 'desk-report', vp: DESK, path: '/dashboard/interventions/2' },
+  { name: 'desk-home', vp: DESK, path: '/dashboard/home', greeting: true },
 ]
 const only = process.env.ONLY ? process.env.ONLY.split(',') : null
 const langs = process.env.LANGS ? process.env.LANGS.split(',') : ['hr', 'en']
@@ -267,6 +259,7 @@ const langs = process.env.LANGS ? process.env.LANGS.split(',') : ['hr', 'en']
         await btn.click().catch(() => console.log('no rms button', s.name))
         await page.waitForTimeout(900)
       }
+      if (s.greeting) await page.evaluate((l) => { const h = document.querySelector('h1'); if (h) h.textContent = l === 'hr' ? 'Dobro jutro' : 'Good morning' }, lang)
       if (s.hideMap) await page.evaluate(() => { const l = document.querySelector('[data-testid=map-legend]'); if (l && l.parentElement) l.parentElement.style.display = 'none' })
       await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); window.getSelection()?.removeAllRanges() })
       if (s.scroll) { await page.evaluate((y) => { window.scrollTo(0, y); document.querySelectorAll('main').forEach((m) => { m.scrollTop = y }) }, s.scroll); await page.waitForTimeout(400) }

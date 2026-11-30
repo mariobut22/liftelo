@@ -1,21 +1,43 @@
-/* Liftelo public site: language switch, CTA mailto, gallery arrows. No cookies, no network calls, no tracking. */
+/* Liftelo public site: language switch, ONE controlled CTA, scroll polish. No cookies, no network calls, no tracking. */
 (function () {
   'use strict';
 
-  // >>> CONTACT EMAIL used by every "Request early access" button (placeholder, Mario must confirm). <<<
+  /* ==========================================================================================================
+   * CTA CONTROL BLOCK  -  every "primary CTA" button on the page (header, hero, plans, final band) reads this.
+   *
+   *   Today:           mode = 'early_access'  ->  "Request early access" = mailto: CONTACT_EMAIL
+   *   When sign-up opens, change ONE line:   var CTA_MODE = 'signup';   ->  "Start 14 days free" -> /register
+   *
+   * CONTACT_EMAIL is a placeholder (info@liftelo.app): Mario must confirm it.
+   * ========================================================================================================== */
   var CONTACT_EMAIL = 'info@liftelo.app';
+  var CTA_MODE = 'early_access'; // <-- flip to 'signup' when public sign-up is open
+  var CTA = {
+    early_access: {
+      label: { hr: 'Zatražite rani pristup', en: 'Request early access' },
+      href: function (l) {
+        var s = l === 'en' ? 'Early access to Liftelo' : 'Rani pristup Liftelu';
+        var b = l === 'en' ? 'Hello,\n\nwe would like early access to Liftelo.\n\nCompany:\nNumber of technicians:\n' : 'Dobar dan,\n\nzanima nas rani pristup Liftelu.\n\nTvrtka:\nBroj servisera:\n';
+        return 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent(s) + '&body=' + encodeURIComponent(b);
+      }
+    },
+    signup: {
+      label: { hr: 'Započnite 14 dana besplatno', en: 'Start 14 days free' },
+      href: function () { return 'https://app.liftelo.app/register'; }
+    }
+  };
+  /* ========================================================================================================== */
 
   var STORE_KEY = 'liftelo_site_lang'; // remembers the chosen language in this browser only (localStorage, no cookie)
   var d = document, root = d.documentElement;
   var META = {
-    hr: { title: 'Liftelo – aplikacija za održavanje dizala', desc: 'Liftelo je aplikacija za firme koje održavaju dizala: RMS servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom na jednom mjestu – s mobitela, bez papira.', ogd: 'RMS servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom na jednom mjestu – s mobitela, bez papira.', locale: 'hr_HR', alt: 'en_US', subject: 'Rani pristup Liftelu', body: 'Dobar dan,\n\nzanima nas rani pristup Liftelu.\n\nTvrtka:\nBroj servisera:\n' },
-    en: { title: 'Liftelo – elevator maintenance app', desc: 'Liftelo is an app for companies that maintain elevators: RMS service visits, interventions, work orders, faults and signed PDF reports in one place, from your phone, without paper.', ogd: 'RMS service visits, interventions, work orders, faults and signed PDF reports in one place, from your phone, without paper.', locale: 'en_US', alt: 'hr_HR', subject: 'Early access to Liftelo', body: 'Hello,\n\nwe would like early access to Liftelo.\n\nCompany:\nNumber of technicians:\n' }
+    hr: { title: 'Liftelo – aplikacija za održavanje dizala', desc: 'Liftelo je aplikacija za firme koje održavaju dizala: RMS servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom na jednom mjestu – s mobitela, bez papira.', ogd: 'RMS servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom na jednom mjestu – s mobitela, bez papira.', locale: 'hr_HR', alt: 'en_US' },
+    en: { title: 'Liftelo – elevator maintenance app', desc: 'Liftelo is an app for companies that maintain elevators: RMS service visits, interventions, work orders, faults and signed PDF reports in one place, from your phone, without paper.', ogd: 'RMS service visits, interventions, work orders, faults and signed PDF reports in one place, from your phone, without paper.', locale: 'en_US', alt: 'hr_HR' }
   };
 
   function setMeta(sel, attr, val) { var el = d.querySelector(sel); if (el) el.setAttribute(attr, val); }
   function each(list, fn) { for (var i = 0; i < list.length; i++) fn(list[i]); }
 
-  // remember the original (Croatian) text once, so we can switch back
   each(d.querySelectorAll('[data-en]'), function (el) {
     el.setAttribute('data-hr', el.hasAttribute('data-html') ? el.innerHTML : el.textContent);
   });
@@ -47,9 +69,14 @@
     setMeta('meta[property="og:locale:alternate"]', 'content', m.alt);
     setMeta('meta[property="og:image:alt"]', 'content', m.title);
     // canonical stays https://liftelo.app/ (one page, two languages); hreflang alternates are static in the HTML
-    var mail = 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent(m.subject) + '&body=' + encodeURIComponent(m.body);
-    each(d.querySelectorAll('a[data-cta]'), function (a) { a.setAttribute('href', mail); });
-    each(d.querySelectorAll('a[data-mail]'), function (a) { a.setAttribute('href', mail); a.textContent = CONTACT_EMAIL; });
+    var c = CTA[CTA_MODE];
+    each(d.querySelectorAll('a[data-cta]'), function (a) {
+      a.setAttribute('href', c.href(l));
+      var lab = a.querySelector('[data-cta-label]');
+      if (lab) lab.textContent = c.label[l];
+    });
+    each(d.querySelectorAll('a[data-mail]'), function (a) { a.setAttribute('href', CTA.early_access.href(l)); a.textContent = CONTACT_EMAIL; });
+    each(d.querySelectorAll('[data-early]'), function (el) { el.hidden = CTA_MODE !== 'early_access'; });
     if (save) { try { localStorage.setItem(STORE_KEY, l); } catch (e) { /* storage blocked: fine */ } }
   }
 
@@ -65,14 +92,19 @@
   });
   setLang(initialLang(), false);
 
-  // gallery arrows
-  each(d.querySelectorAll('[data-rail]'), function (b) {
-    b.addEventListener('click', function () {
-      var rail = d.getElementById('rail-' + b.getAttribute('data-rail'));
-      var fig = rail.querySelector('figure');
-      var step = (fig ? fig.getBoundingClientRect().width : 300) + 20;
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      rail.scrollBy({ left: step * Number(b.getAttribute('data-dir')), behavior: reduce ? 'auto' : 'smooth' });
-    });
-  });
+  // header border once scrolled
+  var hdr = d.getElementById('hdr');
+  function onScroll() { hdr.classList.toggle('scrolled', window.scrollY > 8); }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // gentle reveal on scroll (skipped for reduced motion; content stays visible without JS)
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!reduce && 'IntersectionObserver' in window) {
+    root.classList.add('js');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+    each(d.querySelectorAll('.rv'), function (el) { io.observe(el); });
+  }
 })();
