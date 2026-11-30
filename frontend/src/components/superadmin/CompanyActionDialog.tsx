@@ -160,13 +160,13 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
   const showOtherCompaniesWarning = member && member.other_companies > 0 && (action.kind === 'userDisable' || action.kind === 'userEnable')
 
   return (
-    <DialogContent className="max-w-lg">
+    <DialogContent className="max-w-lg overflow-y-auto">
       <div className="space-y-2 border-b border-zinc-200 px-6 py-4">
         <DialogTitle>{t(`companyDetail.actions.${action.kind}.title`, params)}</DialogTitle>
         <DialogDescription>{t(`companyDetail.actions.${action.kind}.description`, params)}</DialogDescription>
       </div>
-      <form className="flex min-h-0 flex-1 flex-col" onSubmit={handleSubmit}>
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
+      <form onSubmit={handleSubmit}>
+        <div className="space-y-4 px-6 py-4">
           {dangerous ? (
             <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{t('companyDetail.dangerNotice')}</p>
           ) : null}
@@ -301,7 +301,7 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
               placeholder={t('companyDetail.fields.reasonPlaceholder')}
               className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400"
             />
-            <p className="text-xs text-zinc-500">{t('companyDetail.fields.reasonHint')}</p>
+            <p className={`text-xs ${reasonValid ? 'text-zinc-500' : 'text-amber-700'}`}>{t('companyDetail.fields.reasonHint', { count: reason.trim().length })}</p>
           </div>
           <div className="space-y-1.5">
             <label htmlFor="sa-password" className={LABEL_CLASS}>{t('companyDetail.fields.password')}</label>
@@ -320,11 +320,11 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
         {!canSubmit && !submitting ? (
           <p className="border-t border-zinc-200 px-6 pt-3 text-xs text-amber-700">{t('companyDetail.fields.fillRequired')}</p>
         ) : null}
-        <div className="flex flex-col-reverse gap-2 border-t border-zinc-200 px-6 py-4 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" onClick={onClose}>
+        <div className="flex flex-row-reverse gap-2 border-t border-zinc-200 px-6 py-4">
+          <Button type="button" variant="outline" className="flex-1 sm:flex-none" onClick={onClose}>
             {t('common:actions.cancel')}
           </Button>
-          <Button type="submit" variant={dangerous ? 'destructive' : 'default'} disabled={!canSubmit}>
+          <Button type="submit" className="flex-1 sm:flex-none" variant={dangerous ? 'destructive' : 'default'} disabled={!canSubmit}>
             {submitting ? t('companyDetail.working') : t(`companyDetail.actions.${action.kind}.confirm`)}
           </Button>
         </div>
