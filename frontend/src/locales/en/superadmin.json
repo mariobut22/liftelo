@@ -85,7 +85,11 @@
     "clearFilters": "Clear filters",
     "retry": "Retry",
     "companyDetails": "Company details",
-    "openCompany": "Open {{name}}"
+    "openCompany": "Open {{name}}",
+    "kpiTrials": "On trial",
+    "kpiActive": "Active subscriptions",
+    "noCompaniesHint": "Create the first company to get started.",
+    "clearSearch": "Clear search"
   },
   "companyDetail": {
     "back": "Companies",
@@ -311,7 +315,9 @@
       "hint": "Nothing is deleted automatically. Deletion is a manual step (backend/scripts/purge-company.js, dry-run first). The customer can still export their data meanwhile.",
       "request": "Request closure",
       "cancel": "Cancel closure"
-    }
+    },
+    "copyId": "Copy company ID",
+    "copyEmail": "Copy email"
   },
   "monitoring": {
     "tabsLabel": "Superadmin sections",

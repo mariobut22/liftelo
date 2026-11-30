@@ -2,11 +2,15 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, ClipboardCheck, ClipboardList, History, MapPin, MoveVertical, ServerOff, UserX, Users, Wrench, type LucideIcon } from 'lucide-react'
 
 import { ApiError, getSuperadminCompany } from '../services/api'
 import type { SuperadminAuditRow, SuperadminCompanyDetail, SuperadminMember } from '../types/superadmin'
 import { Button } from '../components/ui/button'
+import { Card } from '../components/ui/card'
+import EmptyState from '../components/ui/empty-state'
+import { CardSkeleton, KpiSkeleton } from '../components/ui/skeletons'
+import { CopyButton, InitialsAvatar } from '../components/superadmin/SuperadminBits'
 import CompanyActionDialog, { type CompanyAction } from '../components/superadmin/CompanyActionDialog'
 import { PlanBadge, StatusCell } from '../components/superadmin/CompanyCells'
 import { useOverviewStatusLabel } from '../hooks/useOverviewStatusLabel'
@@ -22,9 +26,9 @@ const LIMIT_STYLE: Record<LimitState, string> = {
 
 function Section({ title, children, aside }: { title: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
-    <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+    <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-medium text-gray-700">{title}</h2>
+        <h2 className="text-lg font-semibold text-zinc-900">{title}</h2>
         {aside}
       </div>
       {children}
@@ -114,19 +118,19 @@ function MemberActions({ member, onAction }: { member: SuperadminMember; onActio
   const disabled = !member.is_active || member.disabled_at !== null
   return (
     <div className="flex flex-wrap gap-2">
-      <Button size="sm" variant="outline" onClick={() => onAction({ kind: 'userRole', member })}>
+      <Button size="sm" variant="outline" className="max-sm:h-11" onClick={() => onAction({ kind: 'userRole', member })}>
         {t('companyDetail.members.changeRole')}
       </Button>
       {disabled ? (
-        <Button size="sm" variant="outline" onClick={() => onAction({ kind: 'userEnable', member })}>
+        <Button size="sm" variant="outline" className="max-sm:h-11" onClick={() => onAction({ kind: 'userEnable', member })}>
           {t('companyDetail.members.enable')}
         </Button>
       ) : (
-        <Button size="sm" variant="outline" onClick={() => onAction({ kind: 'userDisable', member })}>
+        <Button size="sm" variant="outline" className="max-sm:h-11" onClick={() => onAction({ kind: 'userDisable', member })}>
           {t('companyDetail.members.disable')}
         </Button>
       )}
-      <Button size="sm" variant="outline" className="text-red-600" onClick={() => onAction({ kind: 'userRemove', member })}>
+      <Button size="sm" variant="outline" className="text-red-600 max-sm:h-11" onClick={() => onAction({ kind: 'userRemove', member })}>
         {t('companyDetail.members.remove')}
       </Button>
     </div>
@@ -137,7 +141,7 @@ function MemberStatus({ member }: { member: SuperadminMember }) {
   const { t } = useTranslation('superadmin')
   const disabled = !member.is_active || member.disabled_at !== null
   return (
-    <span className={cn('inline-flex rounded-full px-2 py-0.5 text-xs font-medium', disabled ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700')}>
+    <span className={cn('inline-flex rounded-full border px-2 py-0.5 text-xs font-medium', disabled ? 'border-red-200 bg-red-100 text-red-700' : 'border-emerald-200 bg-emerald-100 text-emerald-700')}>
       {disabled ? t('companyDetail.members.disabled') : t('companyDetail.members.activeStatus')}
     </span>
   )
@@ -165,7 +169,7 @@ function SuperadminCompanyPage() {
   }
 
   const backLink = (
-    <Link to="/superadmin" className="inline-flex items-center gap-1.5 text-sm text-zinc-600 hover:text-zinc-900">
+    <Link to="/superadmin" className="inline-flex min-h-11 items-center gap-1.5 rounded-lg pr-3 text-sm font-medium text-zinc-600 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400">
       <ArrowLeft className="h-4 w-4" aria-hidden />
       {t('companyDetail.back')}
     </Link>
@@ -173,10 +177,15 @@ function SuperadminCompanyPage() {
 
   if (query.isLoading) {
     return (
-      <div className="min-h-full w-full max-w-full overflow-x-clip bg-gray-50">
+      <div className="min-h-full w-full max-w-full overflow-x-clip bg-zinc-50">
         <div className="mx-auto w-full min-w-0 max-w-7xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
           {backLink}
-          <p className="py-10 text-center text-sm text-gray-500">{t('companyDetail.loading')}</p>
+          <div className="space-y-4 sm:space-y-6" aria-busy="true" data-testid="company-skeleton">
+            <span role="status" className="sr-only">{t('companyDetail.loading')}</span>
+            <CardSkeleton rows={1} />
+            <KpiSkeleton />
+            <CardSkeleton rows={3} />
+          </div>
         </div>
       </div>
     )
@@ -185,17 +194,20 @@ function SuperadminCompanyPage() {
   if (query.isError || !company) {
     const notFound = query.error instanceof ApiError && query.error.status === 404
     return (
-      <div className="min-h-full w-full max-w-full overflow-x-clip bg-gray-50">
+      <div className="min-h-full w-full max-w-full overflow-x-clip bg-zinc-50">
         <div className="mx-auto w-full min-w-0 max-w-7xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
           {backLink}
-          <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <p className="text-sm text-rose-600">{notFound ? t('companyDetail.notFound') : t('companyDetail.loadError')}</p>
-            {!notFound ? (
-              <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-                {t('superadminDashboard.retry')}
-              </Button>
-            ) : null}
-          </div>
+          <EmptyState
+            icon={ServerOff}
+            title={notFound ? t('companyDetail.notFound') : t('companyDetail.loadError')}
+            action={
+              !notFound ? (
+                <Button variant="outline" onClick={() => void query.refetch()}>
+                  {t('superadminDashboard.retry')}
+                </Button>
+              ) : undefined
+            }
+          />
         </div>
       </div>
     )
@@ -217,32 +229,38 @@ function SuperadminCompanyPage() {
       : []),
   ] as const
 
-  const counts: Array<[string, number]> = [
-    [t('superadminDashboard.users'), company.total_users],
-    [t('superadminDashboard.locations'), company.total_locations],
-    [t('companyDetail.counts.elevators'), company.total_elevators],
-    ['RMS', company.total_rms],
-    [t('common:labels.interventions'), company.total_interventions],
-    [t('companyDetail.counts.workOrders'), company.total_work_orders],
+  const counts: Array<[string, number, LucideIcon]> = [
+    [t('superadminDashboard.users'), company.total_users, Users],
+    [t('superadminDashboard.locations'), company.total_locations, MapPin],
+    [t('companyDetail.counts.elevators'), company.total_elevators, MoveVertical],
+    ['RMS', company.total_rms, ClipboardList],
+    [t('common:labels.interventions'), company.total_interventions, Wrench],
+    [t('companyDetail.counts.workOrders'), company.total_work_orders, ClipboardCheck],
   ]
 
   const planActionsDisabled = stripeManaged
   const stripeHint = stripeManaged ? t('companyDetail.stripeManagedShort') : undefined
 
   return (
-    <div className="min-h-full w-full max-w-full overflow-x-clip bg-gray-50">
+    <div className="min-h-full w-full max-w-full overflow-x-clip bg-zinc-50">
       <div className="mx-auto w-full min-w-0 max-w-7xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6">
         {backLink}
 
-        <header className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
+        <header className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0 space-y-2">
-              <h1 className="break-words text-2xl font-semibold tracking-tight text-zinc-900">{company.name}</h1>
-              <PlanBadge company={company} />
-              <p className="text-xs text-zinc-500">
-                {t('companyDetail.createdOn', { date: formatDate(company.created_at) })}
-                {' · '}#{company.id}
-              </p>
+            <div className="flex min-w-0 items-start gap-3">
+              <InitialsAvatar name={company.name} className="h-12 w-12 text-sm" />
+              <div className="min-w-0 space-y-2">
+                <h1 className="break-words text-2xl font-semibold tracking-tight text-zinc-900 sm:text-3xl">{company.name}</h1>
+                <PlanBadge company={company} />
+                <p className="flex items-center gap-1 text-xs text-zinc-500">
+                  <span>
+                    {t('companyDetail.createdOn', { date: formatDate(company.created_at) })}
+                    {' · '}#{company.id}
+                  </span>
+                  <CopyButton value={String(company.id)} label={t('companyDetail.copyId')} className="sm:h-8 sm:w-8" />
+                </p>
+              </div>
             </div>
             <StatusCell company={company} now={now} />
           </div>
@@ -265,7 +283,7 @@ function SuperadminCompanyPage() {
                   : t('companyDetail.closure.purgeAfter', { date: formatDateTime(company.closure.purge_after) })}
               </p>
               <p className="mt-1 text-xs text-red-700">{t('companyDetail.closure.hint')}</p>
-              <Button size="sm" variant="outline" className="mt-3 bg-white" onClick={() => setAction({ kind: 'cancelClosure' })}>
+              <Button size="sm" variant="outline" className="mt-3 bg-white max-sm:h-11" onClick={() => setAction({ kind: 'cancelClosure' })}>
                 {t('companyDetail.closure.cancel')}
               </Button>
             </div>
@@ -273,11 +291,14 @@ function SuperadminCompanyPage() {
         </header>
 
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
-          {counts.map(([label, value]) => (
-            <div key={label} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm sm:p-4">
-              <dt className="text-xs text-gray-500">{label}</dt>
+          {counts.map(([label, value, Icon]) => (
+            <Card key={label} className="rounded-2xl border border-zinc-200 p-3 shadow-sm sm:p-4">
+              <div className="flex items-start justify-between gap-2">
+                <dt className="min-w-0 text-xs text-zinc-500">{label}</dt>
+                <Icon className="h-4 w-4 shrink-0 text-zinc-400" aria-hidden="true" />
+              </div>
               <dd className="mt-1 text-xl font-semibold tabular-nums text-zinc-900">{formatNumber(value)}</dd>
-            </div>
+            </Card>
           ))}
         </dl>
 
@@ -300,34 +321,34 @@ function SuperadminCompanyPage() {
               <p className="text-sm text-zinc-500">{t('companyDetail.subscription.none')}</p>
             )}
             {sub ? (
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-gray-100 pt-4">
-                <Button size="sm" variant="outline" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'plan' })}>
+              <div className="mt-4 flex flex-wrap gap-2 border-t border-zinc-100 pt-4">
+                <Button size="sm" variant="outline" className="max-sm:h-11" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'plan' })}>
                   {t('companyDetail.subscription.changePlan')}
                 </Button>
                 {status === 'trial' ? (
-                  <Button size="sm" variant="outline" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'trial' })}>
+                  <Button size="sm" variant="outline" className="max-sm:h-11" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'trial' })}>
                     {t('companyDetail.subscription.extendTrial')}
                   </Button>
                 ) : null}
-                <Button size="sm" variant="outline" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'grant' })}>
+                <Button size="sm" variant="outline" className="max-sm:h-11" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'grant' })}>
                   {t('companyDetail.subscription.grantFree')}
                 </Button>
                 {suspended ? (
-                  <Button size="sm" variant="outline" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'unsuspend' })}>
+                  <Button size="sm" variant="outline" className="max-sm:h-11" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'unsuspend' })}>
                     {t('companyDetail.subscription.unsuspend')}
                   </Button>
                 ) : (
-                  <Button size="sm" variant="outline" className="text-red-600" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'suspend' })}>
+                  <Button size="sm" variant="outline" className="text-red-600 max-sm:h-11" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'suspend' })}>
                     {t('companyDetail.subscription.suspend')}
                   </Button>
                 )}
                 {status !== 'canceled' ? (
-                  <Button size="sm" variant="outline" className="text-red-600" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'cancel' })}>
+                  <Button size="sm" variant="outline" className="text-red-600 max-sm:h-11" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'cancel' })}>
                     {t('companyDetail.subscription.cancel')}
                   </Button>
                 ) : null}
                 {!company.closure ? (
-                  <Button size="sm" variant="outline" className="text-red-600" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'requestClosure' })}>
+                  <Button size="sm" variant="outline" className="text-red-600 max-sm:h-11" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'requestClosure' })}>
                     {t('companyDetail.closure.request')}
                   </Button>
                 ) : null}
@@ -339,7 +360,7 @@ function SuperadminCompanyPage() {
             title={t('companyDetail.limits.title')}
             aside={
               sub ? (
-                <Button size="sm" variant="outline" onClick={() => setAction({ kind: 'limits' })}>
+                <Button size="sm" variant="outline" className="max-sm:h-11" onClick={() => setAction({ kind: 'limits' })}>
                   {t('companyDetail.limits.edit')}
                 </Button>
               ) : null
@@ -349,7 +370,7 @@ function SuperadminCompanyPage() {
               {limitRows.map((row) => {
                 const state = limitState(row.used, row.limit)
                 return (
-                  <div key={row.key} className="rounded-lg border border-gray-200 p-3">
+                  <div key={row.key} className="rounded-xl border border-zinc-200 p-3">
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="text-sm font-medium text-zinc-900">{row.label}</span>
                       <span className={cn('text-sm tabular-nums', LIMIT_STYLE[state])}>
@@ -366,7 +387,7 @@ function SuperadminCompanyPage() {
                   </div>
                 )
               })}
-              <div className="flex items-baseline justify-between gap-2 rounded-lg border border-gray-200 p-3">
+              <div className="flex items-baseline justify-between gap-2 rounded-xl border border-zinc-200 p-3">
                 <span className="text-sm font-medium text-zinc-900">{t('superadminDashboard.viewers')}</span>
                 <span className="text-sm tabular-nums text-zinc-900">
                   {company.usage.viewers} · {t('superadminDashboard.unlimited')}
@@ -378,16 +399,22 @@ function SuperadminCompanyPage() {
 
         <Section title={t('companyDetail.members.title', { total: company.members.length })}>
           {company.members.length === 0 ? (
-            <p className="text-sm text-zinc-500">{t('companyDetail.members.none')}</p>
+            <EmptyState compact icon={UserX} title={t('companyDetail.members.none')} />
           ) : (
             <>
               <ul className="space-y-3 md:hidden">
                 {company.members.map((member) => (
-                  <li key={member.id} className="rounded-lg border border-gray-200 p-3">
-                    <div className="break-words text-sm font-medium text-zinc-900">{member.full_name || member.email}</div>
-                    {member.full_name ? <div className="break-all text-xs text-zinc-500">{member.email}</div> : null}
+                  <li key={member.id} className="rounded-xl border border-zinc-200 p-3">
+                    <div className="flex items-start gap-3">
+                      <InitialsAvatar name={member.full_name || member.email} />
+                      <div className="min-w-0 flex-1">
+                        <div className="break-words text-sm font-medium text-zinc-900">{member.full_name || member.email}</div>
+                        {member.full_name ? <div className="break-all text-xs text-zinc-500">{member.email}</div> : null}
+                      </div>
+                      {member.email ? <CopyButton value={member.email} label={t('companyDetail.copyEmail')} /> : null}
+                    </div>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                      <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-medium text-zinc-700">{t(`common:roles.${member.is_superadmin ? 'superadmin' : member.role}`)}</span>
+                      <span className="rounded-full bg-zinc-100 px-2 py-0.5 font-medium text-zinc-700">{t(`common:roles.${member.is_superadmin ? 'superadmin' : member.role}`)}</span>
                       <MemberStatus member={member} />
                       <span className="text-zinc-500">
                         {t('companyDetail.members.lastLogin')}: {member.last_login_at ? formatDateTime(member.last_login_at) : t('companyDetail.members.never')}
@@ -396,29 +423,35 @@ function SuperadminCompanyPage() {
                     {member.other_companies > 0 ? (
                       <div className="mt-1 text-xs text-amber-700">{t('companyDetail.members.otherCompanies', { count: member.other_companies })}</div>
                     ) : null}
-                    <div className="mt-3 border-t border-gray-100 pt-3">
+                    <div className="mt-3 border-t border-zinc-100 pt-3">
                       <MemberActions member={member} onAction={setAction} />
                     </div>
                   </li>
                 ))}
               </ul>
               <div className="hidden overflow-x-auto md:block">
-                <table className="min-w-full divide-y divide-gray-200 text-sm">
-                  <thead className="bg-gray-50">
+                <table className="min-w-full divide-y divide-zinc-200 text-sm">
+                  <thead className="bg-zinc-50">
                     <tr>
-                      <th className="px-4 py-2 text-left font-medium text-gray-500">{t('companyDetail.members.user')}</th>
-                      <th className="px-4 py-2 text-left font-medium text-gray-500">{t('companyDetail.members.role')}</th>
-                      <th className="px-4 py-2 text-left font-medium text-gray-500">{t('superadminDashboard.statusColumn')}</th>
-                      <th className="px-4 py-2 text-left font-medium text-gray-500">{t('companyDetail.members.lastLogin')}</th>
-                      <th className="px-4 py-2 text-left font-medium text-gray-500">{t('companyDetail.members.actions')}</th>
+                      <th className="px-4 py-2 text-left font-medium text-zinc-500">{t('companyDetail.members.user')}</th>
+                      <th className="px-4 py-2 text-left font-medium text-zinc-500">{t('companyDetail.members.role')}</th>
+                      <th className="px-4 py-2 text-left font-medium text-zinc-500">{t('superadminDashboard.statusColumn')}</th>
+                      <th className="px-4 py-2 text-left font-medium text-zinc-500">{t('companyDetail.members.lastLogin')}</th>
+                      <th className="px-4 py-2 text-left font-medium text-zinc-500">{t('companyDetail.members.actions')}</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-100">
+                  <tbody className="divide-y divide-zinc-100">
                     {company.members.map((member) => (
                       <tr key={member.id} className="align-top">
                         <td className="px-4 py-3">
-                          <div className="font-medium text-zinc-900">{member.full_name || member.email}</div>
-                          {member.full_name ? <div className="text-xs text-zinc-500">{member.email}</div> : null}
+                          <div className="flex items-start gap-3">
+                            <InitialsAvatar name={member.full_name || member.email} />
+                            <div className="min-w-0 flex-1">
+                              <div className="font-medium text-zinc-900">{member.full_name || member.email}</div>
+                              {member.full_name ? <div className="break-all text-xs text-zinc-500">{member.email}</div> : null}
+                            </div>
+                            {member.email ? <CopyButton value={member.email} label={t('companyDetail.copyEmail')} /> : null}
+                          </div>
                           {member.other_companies > 0 ? (
                             <div className="text-xs text-amber-700">{t('companyDetail.members.otherCompanies', { count: member.other_companies })}</div>
                           ) : null}
@@ -440,7 +473,7 @@ function SuperadminCompanyPage() {
           )}
 
           {company.invitations.length > 0 ? (
-            <div className="mt-6 border-t border-gray-100 pt-4">
+            <div className="mt-6 border-t border-zinc-100 pt-4">
               <h3 className="mb-2 text-sm font-medium text-zinc-700">{t('companyDetail.invitations.title', { total: company.invitations.length })}</h3>
               <ul className="space-y-1.5">
                 {company.invitations.map((invite) => (
@@ -458,7 +491,7 @@ function SuperadminCompanyPage() {
 
         <Section title={t('companyDetail.audit.title')}>
           {company.audit.length === 0 ? (
-            <p className="text-sm text-zinc-500">{t('companyDetail.audit.none')}</p>
+            <EmptyState compact icon={History} title={t('companyDetail.audit.none')} />
           ) : (
             <ul className="space-y-4">
               {company.audit.map((row) => (

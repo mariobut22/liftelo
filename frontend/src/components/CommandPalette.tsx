@@ -204,7 +204,7 @@ function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="top-4 max-h-[85dvh] translate-y-0 p-0 sm:top-[12%]" data-testid="global-search">
+      <DialogContent hideClose className="top-4 max-h-[85dvh] translate-y-0 p-0 sm:top-[12%]" data-testid="global-search">
         <DialogTitle className="sr-only">{t('nav:commandPalette.title')}</DialogTitle>
         <DialogDescription className="sr-only">{t('nav:commandPalette.description')}</DialogDescription>
         <div className="flex min-h-0 flex-1 flex-col">

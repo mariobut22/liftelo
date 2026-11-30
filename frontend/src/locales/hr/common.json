@@ -27,7 +27,9 @@
     "downloadPdf": "Preuzmi PDF",
     "upload": "Učitaj",
     "resetFilters": "Poništi filtre",
-    "close": "Zatvori"
+    "close": "Zatvori",
+    "copied": "Kopirano",
+    "copyFailed": "Kopiranje nije uspjelo"
   },
   "states": {
     "noResults": "Nema rezultata.",

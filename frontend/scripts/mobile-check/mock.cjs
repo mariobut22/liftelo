@@ -94,6 +94,7 @@ const superadminCompanies = [
   saCompany(6, 'Mirni Lift obrt', { sub: { status: 'active', plan_code: 'corporate', price_cents: 39900, has_stripe: true, current_period_end: new Date(Date.now() + 25 * 864e5).toISOString() }, limits: { admin: null, technician: null, admin_override: true }, usage: { admins: 4, technicians: 9 }, users: 13, last: 21 }),
   saCompany(7, 'Nova tvrtka bez aktivnosti', { sub: { status: 'canceled', plan_code: 'starter', current_period_end: d(10) }, access: { locked: true, reason: 'subscription_inactive' }, age: 40, last: null, users: 1, loc: 0, rms: 0, int: 0 }),
   saCompany(8, 'Bez pretplate d.o.o.', { sub: null, age: 3, last: null, users: 1, loc: 0, rms: 0, int: 0 }),
+  saCompany(9, 'Suspendirana servis d.o.o.', { sub: { status: 'suspended', plan_code: 'starter', current_period_end: d(2) }, access: { locked: true, reason: 'subscription_inactive' }, age: 80, last: 30 }),
 ]
 
 // QR labels: stable fake tokens (24 url-safe chars, same shape as the backend's); regenerating an elevator swaps its token

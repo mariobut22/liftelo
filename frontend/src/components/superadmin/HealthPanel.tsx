@@ -30,7 +30,7 @@ function HealthContent({ data, onRefresh, refreshing }: { data: SuperadminHealth
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-gray-500">{t('monitoring.health.checkedAt', { time: formatDateTime(data.generated_at) })}</p>
+        <p className="text-xs text-zinc-500">{t('monitoring.health.checkedAt', { time: formatDateTime(data.generated_at) })}</p>
         <Button variant="outline" size="sm" onClick={onRefresh} disabled={refreshing}>
           {t('monitoring.refresh')}
         </Button>
@@ -68,7 +68,7 @@ function HealthContent({ data, onRefresh, refreshing }: { data: SuperadminHealth
 
       <PanelCard title={t('monitoring.health.outboxTitle')}>
         {!outbox.available ? (
-          <p className="text-sm text-gray-500">{t('monitoring.health.unavailable')}</p>
+          <p className="text-sm text-zinc-500">{t('monitoring.health.unavailable')}</p>
         ) : (
           <>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -80,23 +80,23 @@ function HealthContent({ data, onRefresh, refreshing }: { data: SuperadminHealth
                   ['sending', outbox.sending],
                 ] as const
               ).map(([key, value]) => (
-                <div key={key} className="rounded-lg border border-gray-100 p-3">
+                <div key={key} className="rounded-lg border border-zinc-100 p-3">
                   <dd className="text-xl font-semibold tabular-nums text-zinc-900">{formatNumber(value)}</dd>
-                  <dt className="text-xs text-gray-500">{t(`monitoring.health.outbox.${key}`)}</dt>
+                  <dt className="text-xs text-zinc-500">{t(`monitoring.health.outbox.${key}`)}</dt>
                 </div>
               ))}
             </dl>
             {outbox.oldest_pending_at ? (
               <p className="mt-2 text-xs text-amber-700">{t('monitoring.health.oldestPending', { time: formatDateTime(outbox.oldest_pending_at) })}</p>
             ) : null}
-            <h3 className="mt-4 text-sm font-medium text-gray-700">{t('monitoring.health.lastFailedEmails')}</h3>
+            <h3 className="mt-4 text-sm font-medium text-zinc-700">{t('monitoring.health.lastFailedEmails')}</h3>
             {outbox.last_failed.length === 0 ? (
-              <p className="mt-1 text-sm text-gray-500">{t('monitoring.health.noFailures')}</p>
+              <p className="mt-1 text-sm text-zinc-500">{t('monitoring.health.noFailures')}</p>
             ) : (
-              <ul className="mt-2 divide-y divide-gray-100">
+              <ul className="mt-2 divide-y divide-zinc-100">
                 {outbox.last_failed.map((row) => (
                   <li key={row.id} className="py-2 text-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-gray-500">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-zinc-500">
                       <span>
                         {row.type ?? '—'} · {t('monitoring.health.attempts', { count: row.attempts })}
                       </span>
@@ -113,10 +113,10 @@ function HealthContent({ data, onRefresh, refreshing }: { data: SuperadminHealth
 
       <PanelCard title={t('monitoring.health.billingTitle')}>
         {!billing.available ? (
-          <p className="text-sm text-gray-500">{t('monitoring.health.unavailable')}</p>
+          <p className="text-sm text-zinc-500">{t('monitoring.health.unavailable')}</p>
         ) : (
           <>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-zinc-600">
               {t('monitoring.health.lastWebhook')}: <span className="font-medium text-zinc-900">{billing.last_event_at ? formatDateTime(billing.last_event_at) : t('monitoring.health.never')}</span>
             </p>
             <dl className="mt-3 grid grid-cols-3 gap-3">
@@ -127,20 +127,20 @@ function HealthContent({ data, onRefresh, refreshing }: { data: SuperadminHealth
                   ['failed', billing.last_7_days.failed],
                 ] as const
               ).map(([key, value]) => (
-                <div key={key} className="rounded-lg border border-gray-100 p-3">
+                <div key={key} className="rounded-lg border border-zinc-100 p-3">
                   <dd className="text-xl font-semibold tabular-nums text-zinc-900">{formatNumber(value)}</dd>
-                  <dt className="text-xs text-gray-500">{t(`monitoring.health.webhook.${key}`)}</dt>
+                  <dt className="text-xs text-zinc-500">{t(`monitoring.health.webhook.${key}`)}</dt>
                 </div>
               ))}
             </dl>
-            <h3 className="mt-4 text-sm font-medium text-gray-700">{t('monitoring.health.lastFailedEvents')}</h3>
+            <h3 className="mt-4 text-sm font-medium text-zinc-700">{t('monitoring.health.lastFailedEvents')}</h3>
             {billing.last_failed.length === 0 ? (
-              <p className="mt-1 text-sm text-gray-500">{t('monitoring.health.noFailures')}</p>
+              <p className="mt-1 text-sm text-zinc-500">{t('monitoring.health.noFailures')}</p>
             ) : (
-              <ul className="mt-2 divide-y divide-gray-100">
+              <ul className="mt-2 divide-y divide-zinc-100">
                 {billing.last_failed.map((row) => (
                   <li key={row.id} className="py-2 text-sm">
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-gray-500">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 text-xs text-zinc-500">
                       <span className="break-all">
                         {row.provider} · {row.event_type ?? '—'}
                       </span>
@@ -168,7 +168,7 @@ function HealthContent({ data, onRefresh, refreshing }: { data: SuperadminHealth
             ] as const
           ).map(([key, value]) => (
             <div key={key}>
-              <dt className="text-xs text-gray-500">{t(`monitoring.health.app.${key}`)}</dt>
+              <dt className="text-xs text-zinc-500">{t(`monitoring.health.app.${key}`)}</dt>
               <dd className="break-all font-medium text-zinc-900">{value}</dd>
             </div>
           ))}

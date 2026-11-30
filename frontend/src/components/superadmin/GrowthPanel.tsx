@@ -21,7 +21,7 @@ function GrowthContent({ data }: { data: SuperadminGrowth }) {
 
   return (
     <div className="space-y-4 sm:space-y-6">
-      <p className="text-xs text-gray-500">{t('monitoring.growth.range', { range })}</p>
+      <p className="text-xs text-zinc-500">{t('monitoring.growth.range', { range })}</p>
       <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
         <Stat label={t('monitoring.growth.newCompaniesTotal')} value={formatNumber(data.totals.new_companies)} />
         <Stat label={t('monitoring.growth.newUsersTotal')} value={formatNumber(data.totals.new_users)} />
@@ -35,10 +35,10 @@ function GrowthContent({ data }: { data: SuperadminGrowth }) {
             barClass={chart.barClass}
             ariaLabel={`${t(`monitoring.growth.${chart.key}`)}: ${chart.values.join(', ')}`}
           />
-          {chart.key === 'activeCompanies' ? <p className="mt-3 text-xs text-gray-400">{t('monitoring.growth.activeNote')}</p> : null}
+          {chart.key === 'activeCompanies' ? <p className="mt-3 text-xs text-zinc-400">{t('monitoring.growth.activeNote')}</p> : null}
         </PanelCard>
       ))}
-      <p className="text-xs text-gray-400">{t('monitoring.growth.weekNote')}</p>
+      <p className="text-xs text-zinc-400">{t('monitoring.growth.weekNote')}</p>
     </div>
   )
 }

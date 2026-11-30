@@ -87,7 +87,11 @@
     "clearFilters": "Očisti filtre",
     "retry": "Pokušaj ponovno",
     "companyDetails": "Detalji tvrtke",
-    "openCompany": "Otvori {{name}}"
+    "openCompany": "Otvori {{name}}",
+    "kpiTrials": "U probnom roku",
+    "kpiActive": "Aktivne pretplate",
+    "noCompaniesHint": "Kreirajte prvu tvrtku za početak.",
+    "clearSearch": "Očisti pretragu"
   },
   "companyDetail": {
     "back": "Tvrtke",
@@ -316,7 +320,9 @@
       "hint": "Ništa se ne briše automatski. Brisanje je ručni korak (backend/scripts/purge-company.js, prvo dry-run). Kupac u međuvremenu i dalje može izvesti svoje podatke.",
       "request": "Zatraži zatvaranje",
       "cancel": "Poništi zatvaranje"
-    }
+    },
+    "copyId": "Kopiraj ID tvrtke",
+    "copyEmail": "Kopiraj e-mail"
   },
   "monitoring": {
     "tabsLabel": "Odjeljci superadmina",

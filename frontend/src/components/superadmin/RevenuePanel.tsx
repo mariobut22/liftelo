@@ -38,15 +38,15 @@ function RevenueContent({ data }: { data: SuperadminRevenue }) {
       </div>
 
       <PanelCard title={t('monitoring.revenue.howCounted')}>
-        <p className="text-sm text-gray-600">{t('monitoring.revenue.mrrBasis')}</p>
+        <p className="text-sm text-zinc-600">{t('monitoring.revenue.mrrBasis')}</p>
       </PanelCard>
 
       <PanelCard title={t('monitoring.revenue.lifecycleTitle')}>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {lifecycle.map((item) => (
-            <div key={item.key} className="rounded-lg border border-gray-100 p-3">
+            <div key={item.key} className="rounded-lg border border-zinc-100 p-3">
               <dd className="text-xl font-semibold tabular-nums text-zinc-900">{formatNumber(item.value)}</dd>
-              <dt className="text-xs text-gray-500">{t(`monitoring.revenue.lifecycle.${item.key}`)}</dt>
+              <dt className="text-xs text-zinc-500">{t(`monitoring.revenue.lifecycle.${item.key}`)}</dt>
             </div>
           ))}
         </dl>
@@ -54,17 +54,17 @@ function RevenueContent({ data }: { data: SuperadminRevenue }) {
 
       <PanelCard title={t('monitoring.revenue.byPlan')}>
         {data.by_plan.length === 0 ? (
-          <p className="text-sm text-gray-500">{t('monitoring.revenue.noPlans')}</p>
+          <p className="text-sm text-zinc-500">{t('monitoring.revenue.noPlans')}</p>
         ) : (
           <>
             <ul className="space-y-3 md:hidden">
               {data.by_plan.map((plan) => (
-                <li key={plan.plan_code} className="rounded-lg border border-gray-200 p-3">
+                <li key={plan.plan_code} className="rounded-lg border border-zinc-200 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium text-zinc-900">{plan.plan_name}</span>
                     <span className="text-sm font-semibold tabular-nums">{money(plan.mrr_cents)}</span>
                   </div>
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-zinc-500">
                     {plan.price_cents === null ? null : `${t('superadminDashboard.perMonth', { price: money(plan.price_cents) })} · `}
                     {t('monitoring.revenue.planCounts', { total: plan.total, paying: plan.paying, trial: plan.trial })}
                   </p>
@@ -72,8 +72,8 @@ function RevenueContent({ data }: { data: SuperadminRevenue }) {
               ))}
             </ul>
             <div className="hidden overflow-x-auto md:block">
-              <table className="min-w-full divide-y divide-gray-200 text-sm">
-                <thead className="bg-gray-50 text-left text-gray-500">
+              <table className="min-w-full divide-y divide-zinc-200 text-sm">
+                <thead className="bg-zinc-50 text-left text-zinc-500">
                   <tr>
                     <th className="px-4 py-2 font-medium">{t('superadminDashboard.plan')}</th>
                     <th className="px-4 py-2 font-medium">{t('monitoring.revenue.price')}</th>
@@ -84,7 +84,7 @@ function RevenueContent({ data }: { data: SuperadminRevenue }) {
                     <th className="px-4 py-2 font-medium">{t('monitoring.revenue.mrr')}</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-100 tabular-nums">
+                <tbody className="divide-y divide-zinc-100 tabular-nums">
                   {data.by_plan.map((plan) => (
                     <tr key={plan.plan_code}>
                       <td className="px-4 py-2 font-medium text-zinc-900">{plan.plan_name}</td>
@@ -106,15 +106,15 @@ function RevenueContent({ data }: { data: SuperadminRevenue }) {
       <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
         <PanelCard title={t('monitoring.revenue.upcomingTitle')}>
           {data.upcoming_trials.length === 0 ? (
-            <p className="text-sm text-gray-500">{t('monitoring.revenue.upcomingNone')}</p>
+            <p className="text-sm text-zinc-500">{t('monitoring.revenue.upcomingNone')}</p>
           ) : (
-            <ul className="divide-y divide-gray-100">
+            <ul className="divide-y divide-zinc-100">
               {data.upcoming_trials.map((row) => (
                 <li key={row.company_id} className="flex items-center justify-between gap-3 py-2 text-sm">
                   <Link to={`/superadmin/companies/${row.company_id}`} className="min-w-0 break-words font-medium text-zinc-900 underline-offset-2 hover:underline">
                     {row.company_name}
                   </Link>
-                  <span className="shrink-0 text-xs text-gray-500">{t('monitoring.revenue.endsOn', { date: formatDate(row.trial_ends_at) })}</span>
+                  <span className="shrink-0 text-xs text-zinc-500">{t('monitoring.revenue.endsOn', { date: formatDate(row.trial_ends_at) })}</span>
                 </li>
               ))}
             </ul>
@@ -124,22 +124,22 @@ function RevenueContent({ data }: { data: SuperadminRevenue }) {
         <div className="space-y-4 sm:space-y-6">
           <PanelCard title={t('monitoring.revenue.churnTitle')}>
             <p className="text-2xl font-semibold tabular-nums text-zinc-900">{formatNumber(data.churn.canceled_last_30_days)}</p>
-            <p className="text-xs text-gray-500">{t('monitoring.revenue.churnLast30')}</p>
-            <p className="mt-2 text-xs text-gray-500">{t('monitoring.revenue.churnTotal', { count: data.churn.canceled_total })}</p>
-            <p className="mt-2 text-xs text-gray-400">{t('monitoring.revenue.churnNote')}</p>
+            <p className="text-xs text-zinc-500">{t('monitoring.revenue.churnLast30')}</p>
+            <p className="mt-2 text-xs text-zinc-500">{t('monitoring.revenue.churnTotal', { count: data.churn.canceled_total })}</p>
+            <p className="mt-2 text-xs text-zinc-400">{t('monitoring.revenue.churnNote')}</p>
           </PanelCard>
           <PanelCard title={t('monitoring.revenue.conversionTitle')}>
             {data.conversion.rate === null ? (
-              <p className="text-sm text-gray-500">{t('monitoring.revenue.conversionNone')}</p>
+              <p className="text-sm text-zinc-500">{t('monitoring.revenue.conversionNone')}</p>
             ) : (
               <>
                 <p className="text-2xl font-semibold tabular-nums text-zinc-900">{formatNumber(data.conversion.rate, { maximumFractionDigits: 1 })}%</p>
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-zinc-500">
                   {t('monitoring.revenue.conversionDetail', { converted: data.conversion.converted_to_paid, cohort: data.conversion.cohort_trials_ended_90d })}
                 </p>
               </>
             )}
-            <p className="mt-2 text-xs text-gray-400">{t('monitoring.revenue.conversionNote')}</p>
+            <p className="mt-2 text-xs text-zinc-400">{t('monitoring.revenue.conversionNote')}</p>
           </PanelCard>
         </div>
       </div>

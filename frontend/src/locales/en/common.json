@@ -27,7 +27,9 @@
     "downloadPdf": "Download PDF",
     "upload": "Upload",
     "resetFilters": "Reset filters",
-    "close": "Close"
+    "close": "Close",
+    "copied": "Copied",
+    "copyFailed": "Could not copy"
   },
   "states": {
     "noResults": "No results.",

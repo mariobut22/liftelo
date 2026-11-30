@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { AlertTriangle } from 'lucide-react'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 
@@ -8,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dia
 import { Input } from '../ui/input'
 import { Button } from '../ui/button'
 import FormError from '../form/FormError'
+import { SELECT_CLASS as SELECT_BASE } from '../../lib/superadminUi'
 
 export type CompanyAction =
   | { kind: 'plan' | 'trial' | 'grant' | 'limits' | 'suspend' | 'unsuspend' | 'cancel' | 'requestClosure' | 'cancelClosure' }
@@ -15,7 +17,7 @@ export type CompanyAction =
 
 const DANGEROUS = new Set<CompanyAction['kind']>(['suspend', 'cancel', 'requestClosure', 'userDisable', 'userRemove'])
 const ROLES: CompanyMemberRole[] = ['admin', 'technician', 'viewer']
-const SELECT_CLASS = 'w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900'
+const SELECT_CLASS = `${SELECT_BASE} w-full sm:w-full`
 const LABEL_CLASS = 'block text-sm font-medium text-zinc-700'
 
 interface Props {
@@ -160,7 +162,9 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
   const showOtherCompaniesWarning = member && member.other_companies > 0 && (action.kind === 'userDisable' || action.kind === 'userEnable')
 
   return (
-    <DialogContent className="max-w-lg overflow-y-auto">
+    <DialogContent className="max-w-lg">
+      {/* one scroll area for header + fields + footer (keeps the dialog usable with the on-screen keyboard); the close X stays pinned */}
+      <div className="min-h-0 flex-1 overflow-y-auto" data-testid="superadmin-dialog-scroll">
       <div className="space-y-2 border-b border-zinc-200 px-6 py-4">
         <DialogTitle>{t(`companyDetail.actions.${action.kind}.title`, params)}</DialogTitle>
         <DialogDescription>{t(`companyDetail.actions.${action.kind}.description`, params)}</DialogDescription>
@@ -168,11 +172,15 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
       <form onSubmit={handleSubmit}>
         <div className="space-y-4 px-6 py-4">
           {dangerous ? (
-            <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{t('companyDetail.dangerNotice')}</p>
+            <p className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('companyDetail.dangerNotice')}</span>
+            </p>
           ) : null}
           {showOtherCompaniesWarning ? (
-            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-              {t('companyDetail.otherCompaniesWarning', { count: member?.other_companies })}
+            <p className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{t('companyDetail.otherCompaniesWarning', { count: member?.other_companies })}</span>
             </p>
           ) : null}
 
@@ -259,8 +267,8 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
               ).map(([key, label, usePlan, setUsePlan, value, setValue, planLimit]) => (
                 <div key={key} className="space-y-1.5 rounded-lg border border-zinc-200 p-3">
                   <label htmlFor={`sa-limit-${key}`} className={LABEL_CLASS}>{label}</label>
-                  <label className="flex items-center gap-2 text-sm text-zinc-600">
-                    <input type="checkbox" checked={usePlan} onChange={(e) => setUsePlan(e.target.checked)} className="h-4 w-4" />
+                  <label className="flex min-h-11 items-center gap-2 text-sm text-zinc-600 sm:min-h-0">
+                    <input type="checkbox" checked={usePlan} onChange={(e) => setUsePlan(e.target.checked)} className="h-5 w-5 rounded border-zinc-300 sm:h-4 sm:w-4" />
                     {t('companyDetail.fields.usePlanLimit', { limit: planLimit === null ? t('superadminDashboard.unlimited') : planLimit })}
                   </label>
                   <Input
@@ -299,7 +307,7 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder={t('companyDetail.fields.reasonPlaceholder')}
-              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400"
+              className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm placeholder:text-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2"
             />
             <p className={`text-xs ${reasonValid ? 'text-zinc-500' : 'text-amber-700'}`}>{t('companyDetail.fields.reasonHint', { count: reason.trim().length })}</p>
           </div>
@@ -321,14 +329,15 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
           <p className="border-t border-zinc-200 px-6 pt-3 text-xs text-amber-700">{t('companyDetail.fields.fillRequired')}</p>
         ) : null}
         <div className="flex flex-row-reverse gap-2 border-t border-zinc-200 px-6 py-4">
-          <Button type="button" variant="outline" className="flex-1 sm:flex-none" onClick={onClose}>
+          <Button type="button" variant="outline" className="max-sm:h-11 flex-1 sm:flex-none" onClick={onClose}>
             {t('common:actions.cancel')}
           </Button>
-          <Button type="submit" className="flex-1 sm:flex-none" variant={dangerous ? 'destructive' : 'default'} disabled={!canSubmit}>
+          <Button type="submit" className="max-sm:h-11 flex-1 sm:flex-none" variant={dangerous ? 'destructive' : 'default'} disabled={!canSubmit}>
             {submitting ? t('companyDetail.working') : t(`companyDetail.actions.${action.kind}.confirm`)}
           </Button>
         </div>
       </form>
+      </div>
     </DialogContent>
   )
 }
