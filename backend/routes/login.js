@@ -5,6 +5,7 @@ const bcrypt = require('bcrypt');
 const { linkIdentityToUser } = require('../utils/identities');
 const { logAudit } = require('../utils/auditLog');
 const { establishSessionForUser } = require('../utils/sessionAuth');
+const { isEnforced, isUserVerified } = require('../utils/emailVerification');
 
 router.use(express.json()); // ✅ Dodano lokalno parsiranje JSON-a
 
@@ -111,9 +112,18 @@ router.post('/', async (req, res) => {
 });
 
 // ✅ Endpoint za provjeru sesije
-router.get('/check', (req, res) => {
+router.get('/check', async (req, res) => {
   if (req.session && req.session.user) {
-    res.json({ user: req.session.user });
+    // email_unverified = true only while REQUIRE_EMAIL_VERIFICATION is on and this account has not confirmed its address (UI banner)
+    let emailUnverified = false;
+    try {
+      if (req.session.global_role !== 'superadmin' && (await isEnforced())) {
+        emailUnverified = !(await isUserVerified(req.session.user_id));
+      }
+    } catch (err) {
+      console.error('Email verification state failed:', err);
+    }
+    res.json({ user: emailUnverified ? { ...req.session.user, email_unverified: true } : req.session.user });
   } else {
     res.status(401).json({ error: 'Not authenticated', code: 'not_authenticated' });
   }

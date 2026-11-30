@@ -48,6 +48,7 @@ const AUDIT_FIELD_KEYS = [
   'current_period_end',
   'admin_limit_override',
   'technician_limit_override',
+  'elevator_limit_override',
   'role',
   'is_active',
 ] as const
@@ -164,7 +165,7 @@ function SuperadminCompanyPage() {
   }
 
   const backLink = (
-    <Link to="/superadmin" className="inline-flex items-center gap-1.5 text-sm text-zinc-600 hover:text-black">
+    <Link to="/superadmin" className="inline-flex items-center gap-1.5 text-sm text-zinc-600 hover:text-zinc-900">
       <ArrowLeft className="h-4 w-4" aria-hidden />
       {t('companyDetail.back')}
     </Link>
@@ -211,6 +212,9 @@ function SuperadminCompanyPage() {
   const limitRows = [
     { key: 'admin', label: t('superadminDashboard.admins'), used: company.usage.admins, limit: company.limits.admin, planLimit: company.plan_limits.admin, override: company.limits.admin_override },
     { key: 'technician', label: t('superadminDashboard.technicians'), used: company.usage.technicians, limit: company.limits.technician, planLimit: company.plan_limits.technician, override: company.limits.technician_override },
+    ...(company.elevator_usage
+      ? [{ key: 'elevator', label: t('companyDetail.counts.elevators'), used: company.elevator_usage.used, limit: company.elevator_usage.limit, planLimit: company.elevator_usage.plan_limit, override: company.elevator_usage.override }]
+      : []),
   ] as const
 
   const counts: Array<[string, number]> = [
@@ -357,7 +361,7 @@ function SuperadminCompanyPage() {
                       {row.override
                         ? t('companyDetail.limits.overrideActive', { plan: row.planLimit === null ? t('superadminDashboard.unlimited') : row.planLimit })
                         : t('companyDetail.limits.fromPlan')}
-                      {pendingByRole[row.key] > 0 ? ` · ${t('companyDetail.limits.pending', { count: pendingByRole[row.key] })}` : ''}
+                      {row.key !== 'elevator' && pendingByRole[row.key as 'admin' | 'technician'] > 0 ? ` · ${t('companyDetail.limits.pending', { count: pendingByRole[row.key as 'admin' | 'technician'] })}` : ''}
                     </div>
                   </div>
                 )

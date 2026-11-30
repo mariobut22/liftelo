@@ -7,11 +7,13 @@ const {
   getSeatSummary,
   getAccessState,
 } = require('../utils/subscriptions');
-const {
-  isStripeConfigured,
-  getStripeClient,
-  getStripeConfig,
-} = require('../utils/stripe-billing');
+const { getElevatorUsage } = require('../utils/elevatorLimits');
+const stripeBilling = require('../utils/stripe-billing');
+const { isStripeConfigured, getStripeConfig } = stripeBilling;
+// Called through the module object (not destructured) so tests can swap in a mocked Stripe client (no network, no secrets).
+const getStripeClient = () => stripeBilling.getStripeClient();
+const { buildCheckoutTrialParams, hasLiveStripeSubscription } = require('../utils/billingTrial');
+const { requireVerifiedEmail } = require('../utils/emailVerification');
 
 const buildUsage = (summary) => ({
   ...summary.usage,
@@ -53,11 +55,19 @@ router.get('/current', async (req, res) => {
 
   try {
     const summary = await getSeatSummary(companyId);
+    const elevators = await getElevatorUsage(companyId);
 
     return res.json({
       company_id: companyId,
       subscription: summary.subscription,
-      usage: buildUsage(summary),
+      usage: {
+        ...buildUsage(summary),
+        elevators_used: elevators.used,
+        elevator_limit: elevators.limit,
+        elevators_remaining: elevators.remaining,
+        elevator_unlimited: elevators.unlimited,
+        can_add_elevator: elevators.unlimited || elevators.remaining > 0,
+      },
       access: getAccessState(summary.subscription),
     });
   } catch (err) {
@@ -68,21 +78,30 @@ router.get('/current', async (req, res) => {
 
 router.get('/plans', async (req, res) => {
   try {
-    const [rows] = await db.query(
-      `SELECT id, code, name, billing_interval, price_cents, seats_included, admin_limit, technician_limit, trial_days, stripe_price_id
-       FROM subscription_plans
-       WHERE is_active = 1
-       ORDER BY price_cents ASC, id ASC`
-    );
+    const baseCols = 'id, code, name, billing_interval, price_cents, seats_included, admin_limit, technician_limit, trial_days, stripe_price_id';
+    const planSql = (cols) => `SELECT ${cols} FROM subscription_plans WHERE is_active = 1 ORDER BY price_cents ASC, id ASC`;
+    let rows;
+    try {
+      [rows] = await db.query(planSql(`${baseCols}, elevator_limit`));
+    } catch (err) {
+      if (err.code !== 'ER_BAD_FIELD_ERROR') throw err; // migration 20261202_plan_elevator_limit.sql not applied yet
+      [rows] = await db.query(planSql(baseCols));
+      rows = rows.map((r) => ({ ...r, elevator_limit: null }));
+    }
 
-    return res.json(rows);
+    // The Stripe price id itself is not sent; the UI only needs to know whether online checkout works for the plan.
+    const stripeReady = isStripeConfigured();
+    return res.json(rows.map(({ stripe_price_id: stripePriceId, ...plan }) => ({
+      ...plan,
+      checkout_available: Boolean(stripePriceId) && stripeReady,
+    })));
   } catch (err) {
     console.error('Greška pri dohvaćanju planova:', err);
     return res.status(500).json({ error: 'Database error' });
   }
 });
 
-router.post('/checkout-session', async (req, res) => {
+router.post('/checkout-session', requireVerifiedEmail, async (req, res) => {
   const userId = req.session?.user_id;
   const companyId = req.companyId;
   const planCode = String(req.body?.plan_code || '').trim();
@@ -129,12 +148,19 @@ router.post('/checkout-session', async (req, res) => {
 
     const [[companyRow]] = await db.query('SELECT name FROM companies WHERE id = ? LIMIT 1', [companyId]);
     const [[currentSubscription]] = await db.query(
-      `SELECT stripe_customer_id
+      `SELECT status, trial_ends_at, stripe_customer_id, stripe_subscription_id
        FROM company_subscriptions
        WHERE company_id = ?
        LIMIT 1`,
       [companyId]
     );
+
+    if (hasLiveStripeSubscription(currentSubscription)) {
+      return res.status(409).json({
+        error: 'This company already has a subscription; change it in the billing portal',
+        code: 'already_subscribed',
+      });
+    }
 
     const [[userRow]] = await db.query('SELECT email FROM users WHERE id = ? LIMIT 1', [userId]);
     const userEmail = String(userRow?.email || '').trim() || undefined;
@@ -168,9 +194,8 @@ router.post('/checkout-session', async (req, res) => {
       mode: 'subscription',
       customer: stripeCustomerId,
       line_items: [{ price: plan.stripe_price_id, quantity: 1 }],
-      ...(Number(plan.trial_days) > 0
-        ? { subscription_data: { trial_period_days: Number(plan.trial_days) } }
-        : {}),
+      // No fresh trial: running trial -> first charge at its end; expired -> charge now (utils/billingTrial.js)
+      ...buildCheckoutTrialParams(currentSubscription),
       success_url: `${appUrl}${normalizePath(successPath)}`,
       cancel_url: `${appUrl}${normalizePath(cancelPath)}`,
       metadata: {
@@ -253,7 +278,7 @@ router.post('/portal-session', async (req, res) => {
   }
 });
 
-router.post('/activate-plan', async (req, res) => {
+router.post('/activate-plan', requireVerifiedEmail, async (req, res) => {
   const userId = req.session?.user_id;
   const companyId = req.companyId;
   const planCode = String(req.body?.plan_code || '').trim();

@@ -33,3 +33,7 @@ Aplikacija je minimalistička, crno-bijela sa sivim nijansama (Tailwind zinc):
   - Podnaslov/tekst: težina 400, `font-size: clamp(1.0625rem, 2.6vw, 1.25rem)`, boja `#52525b`, `max-width: 34rem`, razmak ispod naslova 1rem.
   - Gumb: težina 600, tamna pozadina `#18181b`, bijeli tekst.
 - Ne mijenjati ovaj omjer na pravom sajtu bez Marijine odluke.
+
+## Odluke za pravi sajt (web-designer, 2026-11-29, čeka Marijin pregled)
+- Jedna stranica, svijetla (crno/bijelo/zinc), gumbi `#18181b`, omjer naslov/podnaslov iz ove datoteke nepromijenjen. CTA dok javna prijava nije otvorena: "Zatražite rani pristup" (mailto). Umjesto "Isprobajte 14 dana besplatno" (vrijedi tek kad se prijava otvori).
+- Ekrani aplikacije prikazuju izmišljene demo podatke (generički nazivi), uz napomenu na stranici. Samo tvrdnje koje postoje u aplikaciji.

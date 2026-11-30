@@ -56,6 +56,8 @@ export interface SuperadminStats {
   byPlan?: Record<string, number>
   /** companies per subscription status ('none' = no subscription) */
   byStatus?: Record<string, number>
+  /** self-service signups (audit `signup`) and blocked attempts (`signup_blocked`) */
+  signups?: { last_7_days: number; last_30_days: number; blocked_last_7_days: number; blocked_last_30_days: number }
 }
 
 export type CompanyMemberRole = 'admin' | 'technician' | 'viewer'
@@ -111,11 +113,14 @@ export interface SuperadminPlanOption {
   price_cents: number | null
   admin_limit: number | null
   technician_limit: number | null
+  elevator_limit?: number | null
   trial_days: number
 }
 
 export interface SuperadminCompanyDetail extends SuperadminCompanyRow {
   total_elevators: number
+  /** elevator limit: effective (company override else plan), plan-only, usage; null = unlimited */
+  elevator_usage?: { used: number; limit: number | null; plan_limit: number | null; remaining: number | null; unlimited: boolean; override: boolean }
   /** limits of the plan itself (without company overrides); null = unlimited */
   plan_limits: { admin: number | null; technician: number | null }
   members: SuperadminMember[]

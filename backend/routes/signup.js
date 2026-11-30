@@ -6,6 +6,8 @@ const { ensureCompanySubscription } = require('../utils/subscriptions');
 const { establishSessionForUser } = require('../utils/sessionAuth');
 const { logAudit } = require('../utils/auditLog');
 const { recordAcceptances, termsRequiredButMissing, shouldRecordAcceptance } = require('../utils/legal');
+const guard = require('../utils/signupGuard');
+const { isEnforced, createVerificationToken, sendVerificationEmail } = require('../utils/emailVerification');
 
 // Only 'hr' and 'en' are accepted (strict, case-sensitive); anything else is stored as NULL.
 const parseSignupLanguage = (value) => (value === 'hr' || value === 'en' ? value : null);
@@ -30,12 +32,28 @@ const ensureUniqueUsername = async (connection, baseUsername) => {
   return `${baseUsername}${Date.now()}`;
 };
 
+// Honeypot: a field real users never see (hidden input `hp_website`). Anything in it = bot: answer like a success, create nothing.
 router.post('/', async (req, res) => {
+  const ip = req.ip || 'unknown';
   const companyName = String(req.body?.company_name || '').trim();
   const fullName = String(req.body?.full_name || '').trim();
   const email = normalizeEmail(req.body?.email);
   const password = String(req.body?.password || '');
   const language = parseSignupLanguage(req.body?.language);
+
+  if (String(req.body?.hp_website || '').trim()) {
+    await guard.logBlocked(req, 'honeypot', email);
+    await guard.jitter();
+    return res.status(201).json({ success: true, user: null });
+  }
+
+  // Per-IP attempt limit (every request) + global burst limit; counted before any DB or bcrypt work.
+  if (guard.attemptsPerIp.isLimited(ip) || guard.globalBurst.isLimited(guard.GLOBAL_KEY) || guard.createdPerIp.isLimited(ip)) {
+    await guard.logBlocked(req, 'rate_limited', email);
+    await guard.jitter();
+    return res.status(429).json({ error: 'Too many attempts. Try again later.', code: 'too_many_attempts' });
+  }
+  guard.attemptsPerIp.record(ip);
 
   if (!companyName || !fullName || !email || !password) {
     return res.status(400).json({ error: 'Missing required fields', code: 'missing_required_fields' });
@@ -46,13 +64,27 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'Acceptance of the Terms and Privacy Policy is required', code: 'terms_required' });
   }
 
-  if (!email.includes('@')) {
-    return res.status(400).json({ error: 'Email is invalid', code: 'invalid_email' });
+  const emailProblem = guard.checkEmail(email);
+  if (emailProblem) {
+    await guard.logBlocked(req, emailProblem, email);
+    return res.status(400).json({
+      error: emailProblem === 'email_not_allowed' ? 'This e-mail address cannot be used' : 'Email is invalid',
+      code: emailProblem
+    });
   }
 
   if (password.length < 8) {
     return res.status(400).json({ error: 'Password must be at least 8 characters', code: 'password_too_short' });
   }
+
+  if (guard.checkFieldLengths({ companyName, fullName, password })) {
+    await guard.logBlocked(req, 'invalid_fields', email);
+    return res.status(400).json({ error: 'The request is not valid', code: 'invalid_request' });
+  }
+
+  // Reserve the slot now (before the async work) so parallel requests cannot all slip under the limit.
+  guard.createdPerIp.record(ip);
+  guard.globalBurst.record(guard.GLOBAL_KEY);
 
   const connection = await db.getConnection();
   try {
@@ -114,9 +146,22 @@ router.post('/', async (req, res) => {
       metadata: { email }
     });
 
+    // Optional e-mail verification (env REQUIRE_EMAIL_VERIFICATION, default OFF = behaviour exactly as before).
+    let verificationRequired = false;
+    try {
+      if (await isEnforced()) {
+        verificationRequired = true;
+        const token = await createVerificationToken(userId);
+        await sendVerificationEmail({ userId, companyId, email, language, token });
+      }
+    } catch (verifyErr) {
+      console.error('Signup: could not create the verification token:', verifyErr.message);
+    }
+
     return res.status(201).json({
       success: true,
       user: req.session.user,
+      email_verification_required: verificationRequired,
     });
   } catch (err) {
     await connection.rollback();
@@ -132,3 +177,4 @@ router.post('/', async (req, res) => {
 
 module.exports = router;
 module.exports.parseSignupLanguage = parseSignupLanguage;
+module.exports._resetLimits = guard.resetLimits;

@@ -56,6 +56,8 @@ Redoslijed (datoteke u `backend/migrations/`):
 5. `20261102_update_subscription_plans_role_limits.sql` – limiti po ulozi, plan Corporate, override stupci, grandfathering (⚠ postavlja cijene 29/59/119 € i trial 7 dana; zato odmah sljedeći korak).
 6. `20261105_superadmin_overview_indexes.sql` – indeksi za superadmin pregled (bezopasno).
 7. `20261106_update_plan_prices_trial14.sql` – **cijene 79/179/399 € i trial 14 dana (mora biti nakon koraka 5)**.
+7b. **Nakon izdanja 2026-11-11 (nove cijene 2026-12-01):** `20261201_update_plan_prices_149_299_649.sql` – 149/299/649 € bez PDV-a (očekivano 14900/29900/64900). Mora ići NAKON koraka 7. Production-migrate workflow treba proširiti da ga podržava.
+7c. **Limit dizala (2026-12-01):** `20261202_plan_elevator_limit.sql` – dodaje `subscription_plans.elevator_limit` (starter 50, pro 200, corporate NULL) i `company_subscriptions.elevator_limit_override`; re-runnable. Pokrenuti NAKON 7b i nakon backupa. Firme koje već imaju više dizala od limita ostaju (grandfathered, ne mogu dodavati nova): prije pokretanja provjeriti `SELECT company_id, COUNT(*) FROM elevators GROUP BY company_id` i javiti im. Production-migrate workflow treba proširiti da ga podržava.
 7a. Novije migracije, redom (sve aditivne i sigurne za ponovno pokretanje): `20261107_superadmin_monitoring_indexes.sql`, `20261108_elevators_qr_token.sql`, `20261109_intervention_photos.sql`, `20261110_legal_acceptances.sql`, `20261111_offline_client_request_id.sql`, `20261112_company_closure.sql`, `20261113_findings.sql`, `20261114_report_signature_completion.sql`, `20261115_work_lines.sql` (tablice radova/materijala + `report_snapshots.core_hash`). Pravni dio i javne stranice: vidi §8a.
 8. Zatim (po odluci iz točke 2) grace/dodjela razdoblja.
 **NE pokretati:** `20261102_grant_rijeka_dizalo_one_month.sql` (jednokratno, samo staging – dao bi Corporate tvrtkama korisnika `info@rijeka-dizalo.hr`).
@@ -95,3 +97,28 @@ SELECT cs.company_id, sp.code, cs.status, cs.trial_ends_at, cs.admin_limit_overr
 
 ## 8. Otvoreno (ne blokira izdanje, ali treba odluku)
 Stripe cijene i `stripe_price_id` (do tada plaćeni paketi se aktiviraju samo preko superadmina), rotacija Slack/Google ključeva, "pregled kao tvrtka", 2FA superadmina, popis u `docs/project-status.md`.
+
+## IZDANJE 2026-12 (kratko)
+1. Workflow **Production migrate**: target=production, sql=`release_2026_12`, confirm `MIGRIRAJ PRODUKCIJU` (pokreće Mario; prije toga provjerena rehearsal na stagingu). Paket: `docs/production-migrations-2026-12.sql`.
+2. Provjera: log kaže `VERIFIED: prices 14900,29900,64900`.
+3. Spajanje PR-a `develop` -> `main` (Mario). Nakon deploya jednom se svi moraju ponovo prijaviti (sesije su prvi put u bazi).
+4. Smoke test: login, Postavke -> Pretplata (dizala x/y), Korisnici, Kalendar, nova lokacija s dizalom.
+5. Web: spojiti `website-redesign` u `develop` (automatski deploy na liftelo.app).
+
+## IZDANJE 2026-12b (jamstva)
+1. Backup baze (isti postupak kao u izdanju 2026-12). Migracija je jedna aditivna `CREATE TABLE IF NOT EXISTS`: `backend/migrations/20261203_warranties.sql`, paket za ručno pokretanje `docs/production-migrations-2026-12b.sql` (workflow "Production migrate" još nema izbor za njega; dodaje se tek ako Mario želi, jer to dira produkcijski workflow).
+2. Bez migracije aplikacija radi (jamstva se samo ne prikazuju; API 503 `warranties_unavailable`), pa redoslijed migracije i PR-a nije kritičan; preporuka: migracija prije spajanja PR-a.
+3. Provjera nakon izdanja: `SELECT COUNT(*) FROM warranties;` (0 na početku), u aplikaciji Lokacija > Jamstva > dodaj jamstvo; kartica na Početnoj.
+
+## 9. Public launch checklist (javna registracija -> probni rok -> plaćanje; dodano 2026-11-29)
+Cilj: stranac otvori `app.liftelo.app/register`, dobije 14 dana, plati karticom. Redoslijed; svaki korak označi kad je gotov. Imena env varijabli (vrijednosti NIKAD u git/dokumente):
+1. **Stripe cijene (Mario):** u Stripeu (račun AS GROUP ADRIA) napraviti 3 mjesečne cijene (iznosi = `subscription_plans.price_cents`, trenutno 149 / 299 / 649 EUR bez PDV-a prema odluci 2026-12-01; provjeriti u bazi) i upisati njihove ID-eve u `subscription_plans.stripe_price_id` (`starter`, `pro`, `corporate`) – SQL ručno na produkciji nakon backupa ili superadmin/ops. Dok nisu upisani, UI pokazuje "Online plaćanje još nije dostupno" (nema greške, ali nitko ne može platiti).
+2. **Stripe ključevi + webhook (Mario):** env `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `APP_URL` (= `https://app.liftelo.app`). U Stripe Dashboardu webhook na `https://app.liftelo.app/api/billing/webhook` s događajima `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`, `invoice.payment_failed`; uključiti Customer portal (promjena paketa, kartica, otkazivanje).
+3. **Probni rok / naplata – odluka (Mario):** potvrditi pravilo iz `docs/decisions.md` (2026-11-29): checkout ne daje novu probu; kartica se uzima odmah, prva naplata kad istekne postojeći rok. Nakon odluke provjeriti na stagingu s Stripe TEST ključem: nova registracija -> Pretplati se -> u Stripe Dashboardu pretplata ima `trial_end` = kraj probe.
+4. **SMTP (Mario):** env `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `EMAIL_WORKER_ENABLED` (zadano uključeno); provjera: Postavke > E-mail > probni e-mail stigne. Bez SMTP-a NE uključivati potvrdu e-maila.
+5. **Potvrda e-maila (opcionalno):** migracija `20261129_email_verification.sql` (staging: `staging-migrate` nakon deploya; produkcija: Mario nakon backupa; dodati je u paket izdanja), pa env `REQUIRE_EMAIL_VERIFICATION=true` + restart. Prije uključivanja: `UPDATE users SET email_verified_at = NOW() WHERE email_verified_at IS NULL` ako postojeće korisnike ne treba tražiti potvrdu. Test: registracija -> stigne e-mail -> link -> traka nestaje; pozivanje korisnika prije potvrde vraća "potvrdite e-mail".
+6. **Pravna sklopka:** objaviti pravne stranice i tek tada `LEGAL_ACCEPTANCE_ENABLED=true` (točka 8a). Javna registracija bez Uvjeta/Privatnosti = pravni rizik; odluka je Marijina (`docs/decisions.md`).
+7. **Zaštita registracije:** zadani limiti (5 registracija/sat/IP, 30 pokušaja/sat/IP, 40 registracija/10 min) su u kodu; po potrebi env `SIGNUP_MAX_PER_IP_PER_HOUR`, `SIGNUP_MAX_ATTEMPTS_PER_IP_PER_HOUR`, `SIGNUP_MAX_PER_10_MIN_GLOBAL`. Za veliki ured iza jednog IP-a (npr. sajam) privremeno podići. Pratiti `/superadmin` ("Samostalne registracije" + blokirani pokušaji).
+8. **Smoke test na produkciji (nakon objave):** (a) nova registracija u anonimnom prozoru (mobitel): vidljiva poruka "14 dana besplatno", karta dobrodošlice na Home, vodič za uvoz; (b) Postavke > Pretplata: 3 paketa s cijenama, "Pretplati se" -> Stripe checkout -> povratak, status Aktivno (ili Probno do kraja roka); (c) probni račun postavljen na istekao (superadmin) -> samo za čitanje, "Pretplati se" + "Izvezi moje podatke" rade; (d) superadmin `/superadmin` vidi novu firmu i brojku registracija.
+9. **Ne zaboraviti:** podrška (e-mail/kontakt u poruci "Online plaćanje još nije dostupno" i na stranici), cjenik i uvjeti na javnom sajtu, backup prije svake produkcijske migracije, plan za slučaj zlouporabe (blokiranje IP-a na Apacheu; limiti su samo u memoriji procesa pa ih restart briše).
+

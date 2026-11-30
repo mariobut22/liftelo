@@ -147,9 +147,27 @@ router.get('/stats', async (req, res) => {
     const byStatus = {};
     for (const row of statusRows) byStatus[row.status] = Number(row.cnt || 0);
 
+    // Self-service signups (audit action `signup` = public POST /api/signup; superadmin-created companies are not counted)
+    // plus blocked attempts (rate limit / honeypot / bad e-mail; rows capped per IP hash, so a lower bound).
+    const [[signupRow]] = await db.query(
+      `SELECT
+         COALESCE(SUM(action = 'signup' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)), 0) AS s7,
+         COALESCE(SUM(action = 'signup' AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)), 0) AS s30,
+         COALESCE(SUM(action = 'signup_blocked' AND created_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)), 0) AS b7,
+         COALESCE(SUM(action = 'signup_blocked' AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)), 0) AS b30
+       FROM audit_logs
+       WHERE action IN ('signup', 'signup_blocked') AND created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)`
+    );
+
     return res.json({
       byPlan,
       byStatus,
+      signups: {
+        last_7_days: Number(signupRow?.s7 || 0),
+        last_30_days: Number(signupRow?.s30 || 0),
+        blocked_last_7_days: Number(signupRow?.b7 || 0),
+        blocked_last_30_days: Number(signupRow?.b30 || 0),
+      },
       totalCompanies: companiesRow?.totalCompanies ?? 0,
       totalUsers: usersRow?.totalUsers ?? 0,
       totalRms: rmsRow?.totalRms ?? 0,

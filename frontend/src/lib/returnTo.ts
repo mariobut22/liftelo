@@ -1,6 +1,6 @@
 // Safe "return to" target after login/onboarding (see ProtectedRoute, Login, Onboarding).
 // Only internal app paths are accepted (starts with a single '/', no backslash, not an auth page) to avoid open redirects.
-const AUTH_PAGES = ['/login', '/register', '/activate', '/accept-invite']
+const AUTH_PAGES = ['/login', '/register', '/activate', '/accept-invite', '/reset-password']
 
 export function safeReturnTo(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 2000) return null

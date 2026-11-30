@@ -22,6 +22,7 @@
     "totalUsers": "Total users",
     "totalRms": "Total RMS",
     "totalInterventions": "Total interventions",
+    "signups": "Self-service signups: {{days7}} in the last 7 days, {{days30}} in the last 30 days ({{blocked7}} blocked attempts in 7 days)",
     "companies": "Companies",
     "created": "Created",
     "locations": "Locations",
@@ -167,6 +168,7 @@
         "current_period_end": "Period end",
         "admin_limit_override": "Admin limit override",
         "technician_limit_override": "Technician limit override",
+        "elevator_limit_override": "Elevator limit override",
         "role": "Role",
         "is_active": "Active"
       },

@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require('../db');
 const bcrypt = require('bcrypt');
 const { logAudit } = require('../utils/auditLog');
+const { requireVerifiedEmail } = require('../utils/emailVerification');
 const puppeteer = require('puppeteer');
 const ejs = require('ejs');
 const path = require('path');
@@ -14,6 +15,7 @@ const { getPrimaryMembership } = require('../utils/membership');
 const { ensureCompanySubscription, checkRoleCapacity, roleLimitErrorBody } = require('../utils/subscriptions');
 const { isCompanyAdmin, getCompanyRole } = require('../utils/membership');
 const { buildPersonalDataExport, anonymizeUser, PrivacyError } = require('../utils/userPrivacy');
+const { endUserSessions } = require('../utils/userSessions');
 
 // A company admin may reset the password of / globally deactivate a member only when that account belongs to
 // this company alone and is not a superadmin. Otherwise a company admin could take over any account whose
@@ -435,7 +437,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // Dodaj korisnika
-router.post('/', async (req, res) => {
+router.post('/', requireVerifiedEmail, async (req, res) => {
   const userId = req.session?.user_id;
   const { username, full_name, role } = req.body;
   try {
@@ -599,6 +601,8 @@ router.put('/:id/password', async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(newPassword, 10);
     await db.query('UPDATE users SET password_hash = ? WHERE id = ? LIMIT 1', [hashedPassword, targetUserId]);
+    // the old password must stop working everywhere: end the user's sessions on all devices
+    await endUserSessions(targetUserId);
 
     await logAudit({
       userId,

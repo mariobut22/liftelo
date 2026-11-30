@@ -64,6 +64,8 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
   const [techPlanLimit, setTechPlanLimit] = useState(!company.limits.technician_override)
   const [adminValue, setAdminValue] = useState(String(company.limits.admin ?? 0))
   const [techValue, setTechValue] = useState(String(company.limits.technician ?? 0))
+  const [elevPlanLimit, setElevPlanLimit] = useState(!company.elevator_usage?.override)
+  const [elevValue, setElevValue] = useState(String(company.elevator_usage?.limit ?? 0))
   // role
   const member = 'member' in action ? action.member : null
   const [role, setRole] = useState<CompanyMemberRole>(member ? ROLES.find((r) => r !== member.role) ?? 'viewer' : 'viewer')
@@ -81,11 +83,11 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
       case 'grant':
         return intInRange(months, 1, 12)
       case 'limits':
-        return (adminPlanLimit || intInRange(adminValue, 0, 1000)) && (techPlanLimit || intInRange(techValue, 0, 1000))
+        return (adminPlanLimit || intInRange(adminValue, 0, 1000)) && (techPlanLimit || intInRange(techValue, 0, 1000)) && (elevPlanLimit || intInRange(elevValue, 0, 100000))
       default:
         return true
     }
-  }, [action.kind, planCode, trialMode, days, trialDate, months, adminPlanLimit, adminValue, techPlanLimit, techValue])
+  }, [action.kind, planCode, trialMode, days, trialDate, months, adminPlanLimit, adminValue, techPlanLimit, techValue, elevPlanLimit, elevValue])
 
   const reasonValid = reason.trim().length >= 5
   const canSubmit = fieldsValid && reasonValid && password.length > 0 && !submitting
@@ -108,6 +110,7 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
           fields: {
             admin_limit_override: adminPlanLimit ? null : Number(adminValue),
             technician_limit_override: techPlanLimit ? null : Number(techValue),
+            elevator_limit_override: elevPlanLimit ? null : Number(elevValue),
           },
         }
       case 'suspend':
@@ -251,6 +254,7 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
                 [
                   ['admin', t('superadminDashboard.admins'), adminPlanLimit, setAdminPlanLimit, adminValue, setAdminValue, company.plan_limits.admin],
                   ['technician', t('superadminDashboard.technicians'), techPlanLimit, setTechPlanLimit, techValue, setTechValue, company.plan_limits.technician],
+                  ['elevator', t('companyDetail.counts.elevators'), elevPlanLimit, setElevPlanLimit, elevValue, setElevValue, company.elevator_usage?.plan_limit ?? null],
                 ] as const
               ).map(([key, label, usePlan, setUsePlan, value, setValue, planLimit]) => (
                 <div key={key} className="space-y-1.5 rounded-lg border border-zinc-200 p-3">
@@ -264,7 +268,7 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
                     type="number"
                     inputMode="numeric"
                     min={0}
-                    max={1000}
+                    max={key === 'elevator' ? 100000 : 1000}
                     disabled={usePlan}
                     value={value}
                     onChange={(e) => setValue(e.target.value)}

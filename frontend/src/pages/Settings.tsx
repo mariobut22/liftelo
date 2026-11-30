@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Building2, ImagePlus } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Building2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Badge } from '../components/ui/badge'
@@ -22,14 +22,16 @@ import {
 import useEmailSettings from '../hooks/queries/useEmailSettings'
 import useUpdateEmailSettings from '../hooks/mutations/useUpdateEmailSettings'
 import useSendTestEmail from '../hooks/mutations/useSendTestEmail'
-import useUploadCompanyLogo from '../hooks/mutations/useUploadCompanyLogo'
 import useBillingCurrent from '../hooks/queries/useBillingCurrent'
 import useBillingPlans from '../hooks/queries/useBillingPlans'
 import CompanyEditModal from '../components/company/CompanyEditModal'
 import DataExportCard from '../components/company/DataExportCard'
+import LockedAccountCard from '../components/billing/LockedAccountCard'
+import ElevatorUsageCard from '../components/billing/ElevatorUsageCard'
+import ImportSettingsCard from '../components/import/ImportSettingsCard'
 import { MULTI_COMPANY_ENABLED } from '../config/features'
 import CreateCompanyModal from '../components/company/CreateCompanyModal'
-import { API_BASE_URL } from '../services/api'
+import BrandingCard from '../components/company/BrandingCard'
 import { useQueryClient } from '@tanstack/react-query'
 import { getLocale } from '../i18n'
 import { useTranslation } from 'react-i18next'
@@ -51,7 +53,6 @@ function Settings() {
   const { data: company, isLoading: companyLoading, error: companyError } = useCompany()
   const billingQuery = useBillingCurrent()
   const billingPlansQuery = useBillingPlans()
-  const uploadLogo = useUploadCompanyLogo()
   const [sessionTimeoutHours, setSessionTimeoutHours] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -59,11 +60,6 @@ function Settings() {
   const [companyLanguage, setCompanyLanguage] = useState<'hr' | 'en'>('hr')
   const [languageSaving, setLanguageSaving] = useState(false)
   const [companyEditOpen, setCompanyEditOpen] = useState(false)
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const previewRef = useRef<string | null>(null)
-  const [logoVersion, setLogoVersion] = useState(0)
-  const [uploadedLogoPath, setUploadedLogoPath] = useState<string | null>(null)
   const [billingActionPending, setBillingActionPending] = useState<string | null>(null)
   const [creatingCompany, setCreatingCompany] = useState(false)
   const [createCompanyOpen, setCreateCompanyOpen] = useState(false)
@@ -73,76 +69,21 @@ function Settings() {
   const billing = billingQuery.data ?? null
   const billingPlans = billingPlansQuery.data ?? []
   const billingLoading = billingQuery.isLoading || billingPlansQuery.isLoading
-
-  const resolveImageUrl = (imagePath?: string | null) => {
-    if (!imagePath) return null
-    if (/^https?:\/\//i.test(imagePath)) return imagePath
-
-    const normalizedPath = imagePath.startsWith('/') ? imagePath : `/${imagePath}`
-    if (normalizedPath.startsWith('/uploads')) {
-      const apiBase = API_BASE_URL.replace(/\/$/, '')
-      return `${apiBase}${normalizedPath}`
-    }
-    return normalizedPath
-  }
-
-  const logoUrl = useMemo(() => {
-    const path = uploadedLogoPath ?? company?.logo ?? company?.logo_path
-    if (!path) return null
-    return `${resolveImageUrl(path)}?v=${logoVersion}`
-  }, [company?.logo, company?.logo_path, logoVersion, uploadedLogoPath])
+  const subscription = billing?.subscription ?? null
+  // Trial days left (only while status = trial); the date is the first charge date when the card is added now
+  const trialDaysLeft =
+    subscription?.status === 'trial' && subscription.trial_ends_at
+      ? Math.max(0, Math.ceil((new Date(subscription.trial_ends_at).getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
+      : null
+  const trialRunning = trialDaysLeft !== null && trialDaysLeft > 0
+  // A live Stripe subscription is changed in the customer portal (checkout would create a second one; the server answers 409 already_subscribed)
+  const hasLiveSubscription =
+    Boolean(subscription?.stripe_subscription_id) && ['trial', 'active', 'past_due'].includes(subscription?.status ?? '')
 
   useEffect(() => {
     const enabled = emailSettings.data?.company_email_enabled ?? false
     setEmailEnabled(enabled)
   }, [emailSettings.data?.company_email_enabled])
-
-  useEffect(() => {
-    return () => {
-      if (previewRef.current) {
-        URL.revokeObjectURL(previewRef.current)
-      }
-    }
-  }, [])
-
-  const handleLogoChange = (file?: File | null) => {
-    if (!file) {
-      if (previewRef.current) {
-        URL.revokeObjectURL(previewRef.current)
-        previewRef.current = null
-      }
-      setPreviewUrl(null)
-      setSelectedFile(null)
-      return
-    }
-
-    if (previewRef.current) {
-      URL.revokeObjectURL(previewRef.current)
-    }
-
-    const url = URL.createObjectURL(file)
-    previewRef.current = url
-    setPreviewUrl(url)
-    setSelectedFile(file)
-  }
-
-  const handleLogoUpload = async () => {
-    if (!selectedFile || !isAdmin) return
-    try {
-      const response = await uploadLogo.mutateAsync(selectedFile)
-      toast.success(t('settings:settings.logoSavedSuccessfully'))
-      if (previewRef.current) {
-        URL.revokeObjectURL(previewRef.current)
-        previewRef.current = null
-      }
-      setPreviewUrl(null)
-      setSelectedFile(null)
-      setUploadedLogoPath(response.path)
-      setLogoVersion((prev) => prev + 1)
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t('settings:settings.failedUploadLogo'))
-    }
-  }
 
   useEffect(() => {
     const loadSettings = async () => {
@@ -164,6 +105,13 @@ function Settings() {
     // load once; the error toast text is translated at the time of the failure
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Deep links such as /dashboard/settings#billing or #data-export: scroll once the cards exist
+  useEffect(() => {
+    if (loading || billingLoading) return
+    const id = window.location.hash.replace('#', '')
+    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' })
+  }, [loading, billingLoading])
 
   if (!isAdmin) {
     return (
@@ -214,7 +162,7 @@ function Settings() {
             </Button>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-[1.2fr,0.8fr]">
+          <div className="grid gap-6">
             <div className="space-y-4">
               <div className="grid gap-4 md:grid-cols-3">
                 <div>
@@ -256,44 +204,11 @@ function Settings() {
               </div>
             </div>
 
-            <div className="flex flex-col items-center gap-4 rounded-xl border border-zinc-200 p-6 text-center">
-              <div className="flex h-32 w-32 items-center justify-center overflow-hidden rounded-full border border-zinc-200 bg-zinc-50">
-                {previewUrl ? (
-                  <img src={previewUrl} alt={t('settings:settings.logoPreview')} className="h-full w-full object-contain" />
-                ) : logoUrl ? (
-                  <img src={logoUrl} alt={t('settings:settings.companyLogo')} className="h-full w-full object-contain" />
-                ) : (
-                  <span className="text-xs text-zinc-400">{t('settings:settings.noLogoSet')}</span>
-                )}
-              </div>
-
-              <div className="space-y-3">
-                <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-blue-600">
-                  <ImagePlus className="h-4 w-4" />
-                  {t('settings:settings.chooseLogo')}
-                  <input
-                    type="file"
-                    accept="image/png,image/jpeg"
-                    className="hidden"
-                    onChange={(event) => handleLogoChange(event.target.files?.[0])}
-                  />
-                </label>
-                <div className="flex items-center justify-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={handleLogoUpload}
-                    disabled={uploadLogo.isPending || !selectedFile}
-                  >
-                    {t('settings:settings.uploadLogo')}
-                  </Button>
-                </div>
-                <p className="text-xs text-zinc-500">{t('settings:settings.pngOrJpgMax1')}</p>
-              </div>
-            </div>
           </div>
         </Card>
       ) : null}
+
+      {!companyLoading && !companyError && company ? <BrandingCard /> : null}
 
       <Card id="billing" className="rounded-xl border border-zinc-200 p-6 shadow-sm">
         <div className="mb-6 space-y-2">
@@ -302,6 +217,13 @@ function Settings() {
             <p className="text-sm text-zinc-500">{t('settings:settings.activeWorkspaceBillingStatusNew')}</p>
           </div>
         </div>
+
+        {billing?.access?.locked ? (
+          <LockedAccountCard
+            reason={billing.access.reason}
+            onSubscribe={() => document.getElementById('billing-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          />
+        ) : null}
 
         <div className="mb-6 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
           <p className="text-xs uppercase tracking-wide text-zinc-400">{t('settings:settings.activeCompany')}</p>
@@ -344,6 +266,11 @@ function Settings() {
             <div className="rounded-lg border border-zinc-200 p-4">
               <p className="text-xs uppercase tracking-wide text-zinc-400">{t('settings:settings.trialEnds')}</p>
               <p className="mt-1 text-sm font-semibold text-zinc-900">{formatDate(billing.subscription?.trial_ends_at)}</p>
+              {trialDaysLeft !== null ? (
+                <p className="mt-1 text-xs text-zinc-500" data-testid="trial-days-left">
+                  {trialDaysLeft > 0 ? t('settings:billing.trialDaysLeft', { count: trialDaysLeft }) : t('settings:billing.trialEnded')}
+                </p>
+              ) : null}
             </div>
             <div className="rounded-lg border border-zinc-200 p-4">
               <p className="text-xs uppercase tracking-wide text-zinc-400">{t('common:labels.users')}</p>
@@ -355,6 +282,7 @@ function Settings() {
               </p>
               <p className="mt-1 text-xs text-zinc-500">{t('settings:settings.pendingInvites', { pending_invites: billing.usage.pending_invites })}</p>
             </div>
+            <ElevatorUsageCard usage={billing.usage} />
           </div>
         ) : (
           <p className="text-sm text-zinc-500">{t('settings:settings.billingDetailsAreCurrentlyUnavailable')}</p>
@@ -382,34 +310,48 @@ function Settings() {
                 {billingActionPending === 'portal' ? t('settings:settings.opening') : t('settings:settings.manageBilling')}
               </Button>
             </div>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div id="billing-plans" className="grid gap-3 md:grid-cols-3">
               {billingPlans.map((plan) => {
-                const isCurrent = billing.subscription?.plan.code === plan.code
-                const isStripePlan = Boolean(plan.stripe_price_id)
+                const isCurrentPlan = subscription?.plan.code === plan.code
+                // "current" (button disabled) only for a PAID plan; during the trial the starter plan can be bought like any other
+                const isCurrent = isCurrentPlan && subscription?.status === 'active'
+                const isStripePlan = plan.checkout_available === true
                 // a paid plan without a Stripe price cannot be bought yet; the server refuses it too (409 payment_required), only a superadmin may set it
                 const isUnavailable = !isStripePlan && plan.price_cents > 0 && !isSuperadmin
+                const subscribeBlocked = hasLiveSubscription && isStripePlan
                 return (
-                  <div key={plan.id} className="rounded-lg border border-zinc-200 p-4">
+                  <div
+                    key={plan.id}
+                    data-testid={`plan-card-${plan.code}`}
+                    className={`rounded-lg border p-4 ${isCurrentPlan ? 'border-zinc-900' : 'border-zinc-200'}`}
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <p className="text-sm font-semibold text-zinc-900">{plan.name}</p>
-                        <p className="text-xs text-zinc-500">
+                        <p className="mt-1 text-xl font-semibold text-zinc-900" data-testid={`plan-price-${plan.code}`}>
+                          {plan.price_cents === 0 ? t('settings:settings.free') : t('settings:settings.month', { value: (plan.price_cents / 100).toFixed(0) })}
+                        </p>
+                        <p className="mt-1 text-xs text-zinc-500" data-testid={`plan-elevators-${plan.code}`}>
+                          {plan.elevator_limit === null || plan.elevator_limit === undefined
+                            ? t('settings:billing.planElevatorsUnlimited')
+                            : t('settings:billing.planElevatorsUpTo', { count: plan.elevator_limit })}
+                        </p>
+                        <p className="mt-1 text-xs text-zinc-500">
                           {t('settings:settings.planLimits', { admins: formatLimit(plan.admin_limit, t('settings:settings.unlimited')), technicians: formatLimit(plan.technician_limit, t('settings:settings.unlimited')) })}
                         </p>
-                        {plan.trial_days > 0 ? (
-                          <p className="text-xs text-zinc-500">{t('settings:settings.daysFree', { count: plan.trial_days })}</p>
-                        ) : null}
                       </div>
                       {isCurrent ? (
                         <Badge className="border-emerald-200 bg-emerald-100 text-emerald-700">{t('settings:settings.current')}</Badge>
+                      ) : isCurrentPlan ? (
+                        <Badge className="border-zinc-200 bg-zinc-100 text-zinc-700">{t('settings:billing.yourPlan')}</Badge>
                       ) : null}
                     </div>
-                    <div className="mt-3 flex items-center justify-between">
-                      <p className="text-xs text-zinc-500">{plan.price_cents === 0 ? t('settings:settings.free') : t('settings:settings.month', { value: (plan.price_cents / 100).toFixed(0) })}</p>
+                    <div className="mt-3">
                       <Button
                         size="sm"
+                        className="w-full"
                         variant={isCurrent ? 'secondary' : 'outline'}
-                        disabled={isCurrent || isUnavailable || billingActionPending !== null}
+                        disabled={isCurrent || isUnavailable || subscribeBlocked || billingActionPending !== null}
                         onClick={async () => {
                           setBillingActionPending(`activate:${plan.code}`)
                           try {
@@ -442,12 +384,20 @@ function Settings() {
                             : isUnavailable
                               ? t('settings:settings.notAvailableYet')
                               : isStripePlan
-                              ? t('settings:settings.upgrade')
-                              : t('settings:settings.activate')}
+                                ? t('settings:billing.subscribe')
+                                : t('settings:settings.activate')}
                       </Button>
                     </div>
+                    {isStripePlan && !isCurrent && !subscribeBlocked ? (
+                      <p className="mt-2 text-xs text-zinc-500" data-testid={`plan-charge-note-${plan.code}`}>
+                        {trialRunning
+                          ? t('settings:billing.chargeAtTrialEnd', { date: formatDate(subscription?.trial_ends_at) })
+                          : t('settings:billing.chargeNow')}
+                      </p>
+                    ) : null}
+                    {subscribeBlocked ? <p className="mt-2 text-xs text-zinc-500">{t('settings:billing.changeInPortal')}</p> : null}
                     {isUnavailable && !isCurrent ? (
-                      <p className="mt-2 text-xs text-zinc-500">{t('settings:settings.onlinePaymentUnavailable')}</p>
+                      <p className="mt-2 text-xs text-zinc-500" data-testid={`plan-unavailable-${plan.code}`}>{t('settings:settings.onlinePaymentUnavailable')}</p>
                     ) : null}
                   </div>
                 )
@@ -664,6 +614,8 @@ function Settings() {
           </div>
         </div>
       </Card>
+
+      <ImportSettingsCard />
 
       <DataExportCard />
 

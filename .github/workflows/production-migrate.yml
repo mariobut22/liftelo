@@ -2,7 +2,8 @@ name: Production migrate (backup + release migrations)
 
 # One-click, mobile-friendly: takes a verified DB backup, then applies the release migrations bundle
 # (chosen file from branch `develop`: backfill_rms_overview = backend/migrations/20261119_backfill_rms_overview.sql,
-# release_2026_11 = docs/production-migrations-2026-11.sql, the big release bundle already applied on 2026-11-11) to the chosen target.
+# release_2026_11 = docs/production-migrations-2026-11.sql, the big release bundle already applied on 2026-11-11;
+# release_2026_12 = docs/production-migrations-2026-12.sql, the December release: recurring orders, branding, share links, push, user admin, e-mail verification, prices 149/299/649, elevator limits) to the chosen target.
 #  - target=staging   : safe rehearsal on STAGING (the bundle is idempotent, staging already has everything).
 #  - target=production: requires confirm = MIGRIRAJ PRODUKCIJU. Run it BEFORE merging develop -> main.
 # The SQL file is fixed (no free-text SQL input). The migration is applied ONLY if the backup was verified.
@@ -27,6 +28,7 @@ on:
         options:
           - backfill_rms_overview
           - release_2026_11
+          - release_2026_12
         default: backfill_rms_overview
       confirm:
         description: 'For production type exactly: MIGRIRAJ PRODUKCIJU (ignored for staging)'
@@ -44,7 +46,8 @@ jobs:
     env:
       TARGET: ${{ inputs.target }}
       CONFIRM: ${{ inputs.confirm }}
-      SQL_FILE: ${{ inputs.sql == 'release_2026_11' && 'docs/production-migrations-2026-11.sql' || 'backend/migrations/20261119_backfill_rms_overview.sql' }}
+      SQL_FILE: ${{ inputs.sql == 'release_2026_12' && 'docs/production-migrations-2026-12.sql' || inputs.sql == 'release_2026_11' && 'docs/production-migrations-2026-11.sql' || 'backend/migrations/20261119_backfill_rms_overview.sql' }}
+      EXPECTED_PRICES: ${{ inputs.sql == 'release_2026_12' && '14900,29900,64900' || '7900,17900,39900' }}
     steps:
       - name: Confirm target
         run: |
@@ -91,7 +94,7 @@ jobs:
           SSH_HOST: ${{ inputs.target == 'production' && secrets.PROD_SSH_HOST || secrets.STAGING_SSH_HOST }}
           TARGET_PATH: ${{ inputs.target == 'production' && '/home/1638914.cloudwaysapps.com/uvwgtbybmm/public_html' || '/home/1638914.cloudwaysapps.com/evvscefxqb/public_html' }}
         run: |
-          ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" "TARGET_PATH='$TARGET_PATH' LABEL='$TARGET' bash -s" <<'REMOTE' || {
+          ssh -o BatchMode=yes "$SSH_USER@$SSH_HOST" "TARGET_PATH='$TARGET_PATH' LABEL='$TARGET' EXPECTED_PRICES='$EXPECTED_PRICES' bash -s" <<'REMOTE' || {
           set -uo pipefail
           umask 077
           STEP="start"
@@ -174,7 +177,7 @@ jobs:
           mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" -N -e \
             "SELECT CONCAT(code, ': ', price_cents, ' cents, trial ', trial_days, ' days, admins ', IFNULL(admin_limit,'unlimited'), ', technicians ', IFNULL(technician_limit,'unlimited')) FROM subscription_plans ORDER BY price_cents" 2>"$ERR" || fail "verification query failed"
           PRICES="$(mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USER" "$DB_NAME" -N -e "SELECT GROUP_CONCAT(price_cents ORDER BY price_cents) FROM subscription_plans WHERE is_active = 1" 2>/dev/null)"
-          if [ "$PRICES" = "7900,17900,39900" ]; then echo "VERIFIED: prices 7900,17900,39900"; else echo "WARNING: active plan prices are '$PRICES' (expected 7900,17900,39900) - check before merging"; fi
+          if [ "$PRICES" = "$EXPECTED_PRICES" ]; then echo "VERIFIED: prices $EXPECTED_PRICES"; else echo "WARNING: active plan prices are '$PRICES' (expected $EXPECTED_PRICES) - check before merging"; fi
           echo "DONE. You can now merge develop -> main (if target was production)."
           REMOTE
             rc=$?

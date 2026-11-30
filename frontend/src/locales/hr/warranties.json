@@ -1,0 +1,127 @@
+{
+  "page": {
+    "title": "Jamstva",
+    "subtitle": "Jamstva za dijelove ugrađene u dizala: što je još pokriveno, što uskoro istječe i što je isteklo.",
+    "total_one": "{{count}} jamstvo",
+    "total_few": "{{count}} jamstva",
+    "total_other": "{{count}} jamstava",
+    "loadFailed": "Jamstva se nisu mogla učitati.",
+    "openLocation": "Otvori lokaciju"
+  },
+  "state": {
+    "active": "Aktivno",
+    "expiring_soon": "Uskoro istječe",
+    "expired": "Isteklo",
+    "removed": "Uklonjeno",
+    "startsOn": "Počinje {{date}}"
+  },
+  "days": {
+    "left": "još {{count}} d",
+    "endsToday": "istječe danas",
+    "endedAgo": "isteklo prije {{count}} d"
+  },
+  "duration": {
+    "months_one": "{{count}} mjesec",
+    "months_few": "{{count}} mjeseca",
+    "months_other": "{{count}} mjeseci",
+    "years_one": "{{count}} godina",
+    "years_few": "{{count}} godine",
+    "years_other": "{{count}} godina"
+  },
+  "filters": {
+    "state": "Stanje",
+    "allStates": "Sva stanja",
+    "location": "Lokacija",
+    "allLocations": "Sve lokacije",
+    "within": "Istječe unutar",
+    "anyTime": "Bilo kada",
+    "within30": "30 dana",
+    "within60": "60 dana",
+    "within90": "90 dana",
+    "exportCsv": "Izvezi CSV"
+  },
+  "empty": {
+    "none": "Još nema jamstava",
+    "noneHint": "Dodajte jamstva na kartici Jamstva neke lokacije da pratite što je još pokriveno.",
+    "filtered": "Nema jamstava za odabrane filtre",
+    "filteredHint": "Promijenite ili poništite filtre da vidite više.",
+    "location": "Nema jamstava na ovoj lokaciji",
+    "locationHint": "Dodajte jamstvo (npr. frekvencijski regulator, užad ili vrata kabine) da pratite kada mu istječe rok.",
+    "locationReadOnly": "Za ovu lokaciju nisu evidentirana jamstva."
+  },
+  "panel": {
+    "title": "Jamstva",
+    "add": "Dodaj jamstvo",
+    "showRemoved": "Prikaži uklonjena",
+    "removedElevator": "Uklonjeno dizalo",
+    "allWarranties": "Sva jamstva",
+    "noElevators": "Prvo dodajte dizalo na ovu lokaciju, zatim možete evidentirati njegova jamstva."
+  },
+  "row": {
+    "installed": "Ugrađeno {{date}}",
+    "until": "do {{date}}",
+    "supplier": "Dobavljač: {{value}}",
+    "document": "Dokument: {{value}}",
+    "actions": "Radnje za {{title}}",
+    "edit": "Uredi",
+    "remove": "Ukloni",
+    "confirmRemove": "Ukloniti ovo jamstvo? Ostaje u povijesti, ali se više ne prikazuje u popisima."
+  },
+  "form": {
+    "addTitle": "Dodaj jamstvo",
+    "editTitle": "Uredi jamstvo",
+    "description": "Evidentirajte jamstvo za dio ugrađen u jedno dizalo. Datum isteka računa se iz datuma ugradnje i trajanja.",
+    "elevator": "Dizalo",
+    "elevatorPlaceholder": "Odaberite dizalo",
+    "what": "Što je pokriveno",
+    "whatPlaceholder": "npr. frekvencijski regulator Yaskawa, užad, vrata kabine",
+    "installedOn": "Datum ugradnje",
+    "duration": "Trajanje jamstva",
+    "unitMonths": "mjeseci",
+    "unitYears": "godina",
+    "unit": "Jedinica",
+    "supplier": "Dobavljač / proizvođač (nije obavezno)",
+    "documentRef": "Broj dokumenta / računa (nije obavezno)",
+    "notes": "Napomene (nije obavezno)",
+    "previewEnds": "Jamstvo istječe {{date}}",
+    "previewStarts": "Počinje {{start}}, istječe {{end}}",
+    "previewEmpty": "Unesite datum ugradnje i trajanje da vidite datum isteka.",
+    "errors": {
+      "elevator": "Odaberite dizalo.",
+      "title": "Unesite što jamstvo pokriva.",
+      "date": "Unesite ispravan datum ugradnje.",
+      "duration": "Unesite trajanje između 1 mjeseca i 20 godina."
+    },
+    "saved": "Jamstvo je dodano",
+    "updated": "Jamstvo je ažurirano",
+    "removed": "Jamstvo je uklonjeno",
+    "saveFailed": "Jamstvo se nije moglo spremiti."
+  },
+  "notice": {
+    "active": "Jamstvo aktivno na ovom dizalu: {{title}} do {{date}} — popravak je možda pokriven jamstvom"
+  },
+  "home": {
+    "title": "Jamstva",
+    "expiring_one": "{{count}} jamstvo uskoro istječe",
+    "expiring_few": "{{count}} jamstva uskoro istječu",
+    "expiring_other": "{{count}} jamstava uskoro istječe",
+    "noneExpiring": "Nijedno jamstvo ne istječe uskoro",
+    "summary": "Aktivnih: {{active}} · isteklih: {{expired}}",
+    "viewAll": "Sva jamstva",
+    "ends": "istječe {{date}}"
+  },
+  "csv": {
+    "file": "jamstva",
+    "location": "Lokacija",
+    "elevator": "Dizalo",
+    "title": "Jamstvo",
+    "supplier": "Dobavljač",
+    "document": "Broj dokumenta",
+    "installedOn": "Datum ugradnje",
+    "durationMonths": "Trajanje (mjeseci)",
+    "endDate": "Istječe",
+    "state": "Stanje",
+    "daysLeft": "Preostalo dana",
+    "notes": "Napomene"
+  }
+}

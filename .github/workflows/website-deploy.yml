@@ -49,7 +49,8 @@ jobs:
         run: |
           rm -rf out && mkdir out
           cp -r website/. out/
-          rm -f out/README.md
+          rm -f out/README.md out/PREVIEW.md
+          rm -rf out/tools
           printf '%s\n' 'DirectoryIndex index.html' 'Options -Indexes' > out/.htaccess
           ls -la out
 

@@ -33,7 +33,8 @@
     "confirmRemove": "Remove this user from the company?",
     "erase": "Erase personal data",
     "erased": "Erased",
-    "formerUser": "Former user #{{id}}"
+    "formerUser": "Former user #{{id}}",
+    "emptyHint": "Invite your colleagues with the form above."
   },
   "toast": {
     "inviteSuccess": "Invitation sent.",
@@ -78,7 +79,7 @@
       "description": "Enter a new password for the user.",
       "placeholder": "New password",
       "save": "Save",
-      "errorTooShort": "Password must be at least 6 characters.",
+      "errorTooShort": "Password must be at least 8 characters.",
       "success": "Password updated successfully.",
       "error": "Failed to reset password."
     }
@@ -168,5 +169,125 @@
     "confirm": "Erase personal data",
     "success": "Personal data erased.",
     "error": "Could not erase the personal data."
+  },
+  "members": {
+    "status": {
+      "active": "Active",
+      "disabled": "Disabled",
+      "invited": "Invited"
+    },
+    "columns": {
+      "user": "User",
+      "role": "Role",
+      "status": "Status",
+      "activity": "Activity",
+      "actions": "Actions"
+    },
+    "you": "You",
+    "erasedUser": "Former user #{{id}}",
+    "noName": "No name",
+    "online": "Online",
+    "lastSeen": "Last seen {{when}}",
+    "neverSeen": "Not seen yet",
+    "lastLogin": "Last login: {{when}}",
+    "neverLoggedIn": "No sign-in yet",
+    "justNow": "just now",
+    "invitedExpires": "Invitation valid until {{date}}",
+    "lastAdminBadge": "Last admin",
+    "menu": {
+      "label": "Actions for {{name}}",
+      "open": "Open",
+      "edit": "Edit",
+      "disable": "Disable",
+      "enable": "Enable",
+      "resetPassword": "Reset password",
+      "signOut": "Sign out on all devices",
+      "remove": "Remove"
+    },
+    "stats": {
+      "show": "Monthly stats",
+      "hide": "Hide stats",
+      "title": "This month",
+      "rms": "RMS",
+      "interventions": "Interventions",
+      "workOrders": "Work orders completed",
+      "loading": "Loading...",
+      "error": "Could not load the stats."
+    },
+    "edit": {
+      "title": "Edit user",
+      "description": "Change the name or the role of {{name}}.",
+      "nameLabel": "Name",
+      "roleLabel": "Role",
+      "ownRoleHint": "You cannot change your own role.",
+      "lastAdminHint": "This is the last active admin, so the role cannot be changed.",
+      "save": "Save",
+      "saving": "Saving...",
+      "cancel": "Cancel",
+      "success": "User updated.",
+      "nothingChanged": "Nothing to change."
+    },
+    "disable": {
+      "title": "Disable user?",
+      "description": "{{name}} will be signed out on all devices and cannot sign in until you enable the account again. All records are kept.",
+      "confirm": "Disable",
+      "success": "User disabled."
+    },
+    "enable": {
+      "success": "User enabled."
+    },
+    "signOut": {
+      "title": "Sign out on all devices?",
+      "description": "{{name}} will be signed out everywhere and has to sign in again. The account stays active.",
+      "confirm": "Sign out",
+      "success": "User signed out on all devices."
+    },
+    "remove": {
+      "title": "Remove user?",
+      "description": "{{name}} loses access to your company and is signed out on all devices.",
+      "effectHistory": "Visits, interventions and work orders stay in your history; nothing is deleted.",
+      "effectSeat": "The seat is freed. The person can be invited again later.",
+      "anonymizeLabel": "Also erase personal data (GDPR)",
+      "anonymizeHint": "Name, e-mail and sign-in are erased and replaced by \"Former user\" on the records. This cannot be undone.",
+      "confirm": "Remove",
+      "confirmErase": "Remove and erase data",
+      "cancel": "Cancel",
+      "success": "User removed.",
+      "successErased": "User removed and personal data erased."
+    },
+    "reset": {
+      "title": "Reset password",
+      "description": "Create a one-time link for {{name}} to set a new password. All of their sessions end when it is used.",
+      "emailOn": "The link will be e-mailed to {{email}}.",
+      "emailOff": "E-mail sending is not configured, so you will get the link to copy and send to the person yourself (for example in a message).",
+      "send": "Create reset link",
+      "sending": "Creating...",
+      "sent": "Reset link sent to {{email}}.",
+      "sentHint": "The link works once and expires in {{minutes}} minutes.",
+      "linkTitle": "One-time reset link",
+      "linkHint": "Copy it now and send it to the person. It works once and expires in {{minutes}} minutes. It is not shown again.",
+      "linkLabel": "Reset link",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "copyFailed": "Could not copy. Select the link and copy it manually.",
+      "close": "Close",
+      "cancel": "Cancel"
+    },
+    "list": {
+      "empty": "No users yet.",
+      "invitedSection": "Pending invitations"
+    },
+    "detail": {
+      "statusLabel": "Status",
+      "lastSeenLabel": "Last seen",
+      "lastLoginLabel": "Last login",
+      "memberSince": "Member since",
+      "actionsTitle": "Manage user",
+      "statsTitle": "This month",
+      "locationUnknown": "Location #{{id}}",
+      "manualPasswordTitle": "Set a password manually",
+      "manualPasswordDescription": "Prefer the reset link above. This sets a new password directly and signs the user out everywhere.",
+      "latestItem": "#{{id}} · {{location}} · {{date}}"
+    }
   }
 }

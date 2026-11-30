@@ -158,7 +158,7 @@ async function main() {
   await new Promise((r) => setTimeout(r, 1500));
 
   const cAdminA = await login(adminA.email, pw);
-  const cTechA = await login(techA.email, pw);
+  let cTechA = await login(techA.email, pw);
   const cAdminB = await login(adminB.email, pw);
   const cShared = await login(sharedUser.email, pw);
   const cViewerA = await login(viewerA.email, pw);
@@ -276,6 +276,9 @@ async function main() {
   check('shared / superadmin accounts untouched', await count('SELECT COUNT(*) c FROM users WHERE id IN (?, ?) AND is_active = 1 AND password_hash = ?', [sharedUser.id, superUser.id, hash]) === 2);
   r = await api('PUT', `/api/users/${techA.id}/password`, { cookie: cAdminA, json: { newPassword: 'Changed-12345' } });
   check('reset password of an own-company technician -> 200 (legit)', r.status === 200, `got ${r.status}`);
+  r = await api('GET', '/api/login/check', { cookie: cTechA });
+  check('admin-set password ends the technician\'s old session (401)', r.status === 401, `got ${r.status}`);
+  cTechA = await login(techA.email, 'Changed-12345');
   r = await api('PUT', `/api/users/${techA.id}/password`, { cookie: cTechA, json: { newPassword: 'Hacked-12345' } });
   check('technician cannot reset passwords -> 403', r.status === 403, `got ${r.status}`);
   r = await api('GET', `/api/users/${adminB.id}`, { cookie: cAdminA });

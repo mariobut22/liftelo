@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const db = require('../db');
 const { logAudit } = require('./auditLog');
 const { ensureCompanySubscription, checkRoleCapacity, roleLimitErrorBody } = require('./subscriptions');
+const { getElevatorUsage } = require('./elevatorLimits');
 const { COMPANY_OVERVIEW_ONE_SQL, mapCompanyOverviewRow, toIso } = require('./superadminOverview');
 const { CLOSURE_RETENTION_DAYS, CLOSURE_MIN_RETENTION_DAYS, CLOSURE_MAX_RETENTION_DAYS } = require('./closure');
 
@@ -127,6 +128,18 @@ const SUBSCRIPTION_SELECT = `
 const lockSubscription = async (conn, companyId) => {
   const [[row]] = await conn.query(`${SUBSCRIPTION_SELECT} LIMIT 1 FOR UPDATE`, [companyId]);
   return row || null;
+};
+
+// elevator_limit_override lives behind migration 20261202_plan_elevator_limit.sql: read separately so every other action keeps
+// working before it is applied. undefined = column missing.
+const readElevatorOverride = async (conn, subId) => {
+  try {
+    const [[row]] = await conn.query('SELECT elevator_limit_override AS v FROM company_subscriptions WHERE id = ? LIMIT 1', [subId]);
+    return row ? (row.v ?? null) : undefined;
+  } catch (err) {
+    if (err.code === 'ER_BAD_FIELD_ERROR') return undefined;
+    throw err;
+  }
 };
 
 const readSubscription = async (conn, companyId) => {
@@ -364,7 +377,7 @@ actions.cancel_closure = {
   },
 };
 
-const LIMIT_FIELDS = ['admin_limit_override', 'technician_limit_override'];
+const LIMIT_FIELDS = ['admin_limit_override', 'technician_limit_override', 'elevator_limit_override'];
 
 actions.limits = {
   needsSubscription: true,
@@ -377,13 +390,14 @@ actions.limits = {
       if (raw === null) {
         sets.push(`${field} = NULL`);
       } else {
-        const value = parseIntInRange(raw, 0, 1000);
-        if (value === null) throw new ActionError(400, `${field} must be null or an integer from 0 to 1000`, 'invalid_request');
+        const max = field === 'elevator_limit_override' ? 100000 : 1000;
+        const value = parseIntInRange(raw, 0, max);
+        if (value === null) throw new ActionError(400, `${field} must be null or an integer from 0 to ${max}`, 'invalid_request');
         sets.push(`${field} = ?`);
         params.push(value);
       }
     }
-    if (!sets.length) throw invalid('limits (send admin_limit_override and/or technician_limit_override)');
+    if (!sets.length) throw invalid('limits (send admin_limit_override, technician_limit_override and/or elevator_limit_override)');
     await applyUpdate(conn, sub.id, sets, params);
     return {};
   },
@@ -522,6 +536,8 @@ const runAction = (name, key = name) => async (req, res) => {
       sub = await lockSubscription(conn, companyId);
       if (!sub) throw new ActionError(404, 'Company not found', 'company_not_found');
       before = subscriptionSnapshot(sub);
+      const elevatorBefore = await readElevatorOverride(conn, sub.id);
+      if (before && elevatorBefore !== undefined) before.elevator_limit_override = elevatorBefore;
       ctx.sub = sub;
     }
     if (def.user) {
@@ -531,7 +547,11 @@ const runAction = (name, key = name) => async (req, res) => {
 
     const result = (await def.perform(ctx)) || {};
     let after = result.after;
-    if (def.needsSubscription) after = subscriptionSnapshot(await readSubscription(conn, companyId));
+    if (def.needsSubscription) {
+      after = subscriptionSnapshot(await readSubscription(conn, companyId));
+      const elevatorAfter = await readElevatorOverride(conn, sub.id);
+      if (after && elevatorAfter !== undefined) after.elevator_limit_override = elevatorAfter;
+    }
 
     await logAudit({
       userId: actorId,
@@ -649,15 +669,25 @@ const getCompanyDetail = async (companyId, actorId) => {
      LIMIT 30`,
     [companyId]
   );
-  const [plans] = await db.query(
-    `SELECT code, name, price_cents, admin_limit, technician_limit, trial_days
-     FROM subscription_plans WHERE is_active = 1 ORDER BY price_cents ASC, id ASC`
-  );
+  let plans;
+  try {
+    [plans] = await db.query(
+      `SELECT code, name, price_cents, admin_limit, technician_limit, elevator_limit, trial_days
+       FROM subscription_plans WHERE is_active = 1 ORDER BY price_cents ASC, id ASC`
+    );
+  } catch (err) {
+    if (err.code !== 'ER_BAD_FIELD_ERROR') throw err; // migration 20261202_plan_elevator_limit.sql not applied yet
+    [plans] = await db.query(
+      `SELECT code, name, price_cents, admin_limit, technician_limit, trial_days
+       FROM subscription_plans WHERE is_active = 1 ORDER BY price_cents ASC, id ASC`
+    );
+  }
 
   return {
     ...overview,
     total_elevators: Number(elevators?.cnt || 0),
     closure,
+    elevator_usage: await getElevatorUsage(companyId),
     plan_limits: {
       admin: row.admin_limit === null || row.admin_limit === undefined ? null : Number(row.admin_limit),
       technician: row.technician_limit === null || row.technician_limit === undefined ? null : Number(row.technician_limit),
@@ -696,6 +726,7 @@ const getCompanyDetail = async (companyId, actorId) => {
       price_cents: p.price_cents === null ? null : Number(p.price_cents),
       admin_limit: p.admin_limit === null ? null : Number(p.admin_limit),
       technician_limit: p.technician_limit === null ? null : Number(p.technician_limit),
+      elevator_limit: p.elevator_limit === null || p.elevator_limit === undefined ? null : Number(p.elevator_limit),
       trial_days: Number(p.trial_days || 0),
     })),
   };

@@ -1,6 +1,7 @@
 const db = require('../db');
 const { isMultiCompanyEnabled } = require('./features');
 const { getPrimaryMembership } = require('./membership');
+const { getSessionEpoch } = require('./userSessions');
 
 const resolveUserSessionContext = async (userId) => {
   const [users] = await db.query(
@@ -83,6 +84,8 @@ const establishSessionForUser = async (req, userId) => {
     return context;
   }
 
+  const sessionEpoch = await getSessionEpoch(context.user.id);
+
   await new Promise((resolve, reject) => {
     req.session.regenerate((regenerateErr) => {
       if (regenerateErr) {
@@ -95,6 +98,7 @@ const establishSessionForUser = async (req, userId) => {
       req.session.active_company_id = context.activeCompanyId;
       req.session.global_role = context.user.global_role;
       req.session.user = context.sessionUser;
+      req.session.session_epoch = sessionEpoch;
 
       req.session.save((saveErr) => {
         if (saveErr) {
