@@ -317,6 +317,9 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
           </div>
           {error ? <FormError>{error}</FormError> : null}
         </div>
+        {!canSubmit && !submitting ? (
+          <p className="border-t border-zinc-200 px-6 pt-3 text-xs text-amber-700">{t('companyDetail.fields.fillRequired')}</p>
+        ) : null}
         <div className="flex flex-col-reverse gap-2 border-t border-zinc-200 px-6 py-4 sm:flex-row sm:justify-end">
           <Button type="button" variant="outline" onClick={onClose}>
             {t('common:actions.cancel')}

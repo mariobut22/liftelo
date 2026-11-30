@@ -23,22 +23,47 @@ const DialogOverlay = React.forwardRef<
 ))
 DialogOverlay.displayName = DialogPrimitive.Overlay.displayName
 
+// Keeps dialogs inside the visible area while the on-screen keyboard is open (iOS does not shrink dvh units).
+function useVisualViewportVars() {
+  React.useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return undefined
+    const root = document.documentElement
+    const update = () => {
+      root.style.setProperty('--app-vvh', `${vv.height}px`)
+      root.style.setProperty('--app-vvt', `${vv.offsetTop}px`)
+    }
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+      root.style.removeProperty('--app-vvh')
+      root.style.removeProperty('--app-vvt')
+    }
+  }, [])
+}
+
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, ...props }, ref) => (
+>(({ className, ...props }, ref) => {
+  useVisualViewportVars()
+  return (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        'fixed left-[50%] top-[50%] z-50 w-[calc(100%-2rem)] max-w-2xl translate-x-[-50%] translate-y-[-50%] bg-white border border-zinc-200 shadow-xl rounded-xl flex flex-col max-h-[90vh] max-h-[90dvh] overflow-hidden outline-none transition-all data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
+        'fixed left-[50%] top-[calc(var(--app-vvt,0px)+0.5rem)] z-50 w-[calc(100%-2rem)] max-w-2xl translate-x-[-50%] translate-y-0 max-h-[calc(var(--app-vvh,100dvh)-1rem)] sm:top-[50%] sm:translate-y-[-50%] sm:max-h-[90dvh] bg-white border border-zinc-200 shadow-xl rounded-xl flex flex-col overflow-hidden outline-none transition-all data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95',
         className
       )}
       {...props}
     />
   </DialogPortal>
-))
+  )
+})
 DialogContent.displayName = DialogPrimitive.Content.displayName
 
 const DialogTitle = React.forwardRef<
