@@ -15,13 +15,13 @@ const STATUS_CLASSES: Record<ImportRowStatus, { badge: string; row: string }> = 
 function ImportPreviewTable({ rows, onlyProblems }: { rows: ImportPreviewRow[]; onlyProblems: boolean }) {
   const { t, i18n } = useTranslation('import')
 
-  const visible = useMemo(() => (onlyProblems ? rows.filter((row) => row.status !== 'ok') : rows), [rows, onlyProblems])
+  const visible = useMemo(() => (onlyProblems ? rows.filter((row) => row.status !== 'ok' || row.messages.some((m) => m.level === 'error')) : rows), [rows, onlyProblems])
 
   const messageText = (message: ImportRowMessage) => {
     const key = `rowMessages.${message.code}`
     if (!i18n.exists(`import:${key}`)) return message.code
     const field = message.params?.field ? t(`fields.${message.params.field}`, { defaultValue: message.params.field }) : ''
-    return t(key, { field, max: message.params?.max, label: message.params?.label })
+    return t(key, { field, max: message.params?.max, label: message.params?.label, limit: message.params?.limit })
   }
 
   if (visible.length === 0) {

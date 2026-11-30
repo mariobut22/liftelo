@@ -113,11 +113,14 @@ export interface SuperadminPlanOption {
   price_cents: number | null
   admin_limit: number | null
   technician_limit: number | null
+  elevator_limit?: number | null
   trial_days: number
 }
 
 export interface SuperadminCompanyDetail extends SuperadminCompanyRow {
   total_elevators: number
+  /** elevator limit: effective (company override else plan), plan-only, usage; null = unlimited */
+  elevator_usage?: { used: number; limit: number | null; plan_limit: number | null; remaining: number | null; unlimited: boolean; override: boolean }
   /** limits of the plan itself (without company overrides); null = unlimited */
   plan_limits: { admin: number | null; technician: number | null }
   members: SuperadminMember[]

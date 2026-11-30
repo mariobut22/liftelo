@@ -168,6 +168,7 @@
         "current_period_end": "Period end",
         "admin_limit_override": "Admin limit override",
         "technician_limit_override": "Technician limit override",
+        "elevator_limit_override": "Elevator limit override",
         "role": "Role",
         "is_active": "Active"
       },

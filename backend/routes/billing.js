@@ -7,6 +7,7 @@ const {
   getSeatSummary,
   getAccessState,
 } = require('../utils/subscriptions');
+const { getElevatorUsage } = require('../utils/elevatorLimits');
 const stripeBilling = require('../utils/stripe-billing');
 const { isStripeConfigured, getStripeConfig } = stripeBilling;
 // Called through the module object (not destructured) so tests can swap in a mocked Stripe client (no network, no secrets).
@@ -54,11 +55,19 @@ router.get('/current', async (req, res) => {
 
   try {
     const summary = await getSeatSummary(companyId);
+    const elevators = await getElevatorUsage(companyId);
 
     return res.json({
       company_id: companyId,
       subscription: summary.subscription,
-      usage: buildUsage(summary),
+      usage: {
+        ...buildUsage(summary),
+        elevators_used: elevators.used,
+        elevator_limit: elevators.limit,
+        elevators_remaining: elevators.remaining,
+        elevator_unlimited: elevators.unlimited,
+        can_add_elevator: elevators.unlimited || elevators.remaining > 0,
+      },
       access: getAccessState(summary.subscription),
     });
   } catch (err) {
@@ -69,12 +78,16 @@ router.get('/current', async (req, res) => {
 
 router.get('/plans', async (req, res) => {
   try {
-    const [rows] = await db.query(
-      `SELECT id, code, name, billing_interval, price_cents, seats_included, admin_limit, technician_limit, trial_days, stripe_price_id
-       FROM subscription_plans
-       WHERE is_active = 1
-       ORDER BY price_cents ASC, id ASC`
-    );
+    const baseCols = 'id, code, name, billing_interval, price_cents, seats_included, admin_limit, technician_limit, trial_days, stripe_price_id';
+    const planSql = (cols) => `SELECT ${cols} FROM subscription_plans WHERE is_active = 1 ORDER BY price_cents ASC, id ASC`;
+    let rows;
+    try {
+      [rows] = await db.query(planSql(`${baseCols}, elevator_limit`));
+    } catch (err) {
+      if (err.code !== 'ER_BAD_FIELD_ERROR') throw err; // migration 20261202_plan_elevator_limit.sql not applied yet
+      [rows] = await db.query(planSql(baseCols));
+      rows = rows.map((r) => ({ ...r, elevator_limit: null }));
+    }
 
     // The Stripe price id itself is not sent; the UI only needs to know whether online checkout works for the plan.
     const stripeReady = isStripeConfigured();

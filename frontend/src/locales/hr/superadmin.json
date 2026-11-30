@@ -173,6 +173,7 @@
         "current_period_end": "Kraj razdoblja",
         "admin_limit_override": "Prilagodba limita admina",
         "technician_limit_override": "Prilagodba limita servisera",
+        "elevator_limit_override": "Prepisani limit dizala",
         "role": "Uloga",
         "is_active": "Aktivan"
       },

@@ -27,8 +27,13 @@ const locations = [1, 2, 3].map((i) => ({
   elevator_statuses: [{ elevator_label: 'Lift A', status: 'ok' }, { elevator_label: 'Lift B', status: 'warning' }],
 }))
 const user = (role) => ({ id: userId, username: role === 'superadmin' ? 'superadmin' : 'marijana.kovacevic', email: 'mario.verylongemailaddress@example-company.com', role, global_role: role === 'superadmin' ? 'superadmin' : 'user', is_active: 1, full_name: 'Marijana Kovačević', company_id: 1, language: userLanguage === undefined ? language : userLanguage, status: 'active', created_at: d(30), last_login: d(1) })
-const plan = { id: 2, code: 'pro', name: 'Pro', billing_interval: 'monthly', price_cents: 5900, seats_included: 7, admin_limit: 2, technician_limit: 5, trial_days: 7 }
-const billing = { company_id: 1, access: { locked: false, reason: null }, subscription: { id: 1, company_id: 1, status: 'active', trial_ends_at: null, current_period_end: d(-20), cancel_at_period_end: false, seats_override: null, admin_limit_override: null, technician_limit_override: null, plan }, usage: { active_members: 3, admins: 1, technicians: 2, admin_limit: 2, technician_limit: 5, pending_invites: 0, pending_admin_invites: 0, pending_technician_invites: 0, admins_remaining: 1, technicians_remaining: 3, can_add_admin: true, can_add_technician: true } }
+const plan = { id: 2, code: 'pro', name: 'Pro', billing_interval: 'monthly', price_cents: 5900, seats_included: 7, admin_limit: 2, technician_limit: 5, elevator_limit: 200, trial_days: 7 }
+const billing = { company_id: 1, access: { locked: false, reason: null }, subscription: { id: 1, company_id: 1, status: 'active', trial_ends_at: null, current_period_end: d(-20), cancel_at_period_end: false, seats_override: null, admin_limit_override: null, technician_limit_override: null, plan }, usage: { active_members: 3, admins: 1, technicians: 2, admin_limit: 2, technician_limit: 5, pending_invites: 0, pending_admin_invites: 0, pending_technician_invites: 0, admins_remaining: 1, technicians_remaining: 3, can_add_admin: true, can_add_technician: true, elevators_used: 37, elevator_limit: 200, elevators_remaining: 163, elevator_unlimited: false, can_add_elevator: true } }
+// elevator limit (elevator-limits-check.cjs): setElevatorUsage(used, limit|null) changes GET /billing/current; POST /locations/:id/elevators answers 409 elevator_limit_reached at the limit
+const setElevatorUsage = (used, limit) => {
+  const unlimited = limit === null
+  Object.assign(billing.usage, { elevators_used: used, elevator_limit: limit, elevators_remaining: unlimited ? null : Math.max(0, limit - used), elevator_unlimited: unlimited, can_add_elevator: unlimited || used < limit })
+}
 const rms = [1, 2, 3].map((i) => ({ id: i, location_id: i, location_name: locations[i - 1].name, visit_date: d(i).slice(0, 10), rms_month: d(i).slice(0, 10), created_at: d(i), status: i === 2 ? 'warning' : 'ok', technician_name: 'Ivan Horvat', pdf_available: true, date: d(i) }))
 const SHARE_TOKEN = 'Zk3pQ9vXw2LmN7aRtYb4HcDeFgJ6uIoPsT1VnBxCyAE' // 43 chars like the real tokens
 let shareEnabled = false
@@ -246,13 +251,16 @@ const importPreviewFor = (fileName) => {
   } else {
     rows = [importRow(2, 'ok', 'Ulica Drage Šćitara 22', 'Drage Šćitara 22, Rijeka', 'D1'), importRow(3, 'ok', 'Ulica Drage Šćitara 22', 'Drage Šćitara 22, Rijeka', 'D2'), importRow(4, 'ok', 'Krešimirova 10', 'Krešimirova ul. 10, Rijeka', null)]
   }
+  if (lower.includes('limit')) { // plan elevator limit: 47 of 50 used, 6 new elevators -> rows 6-8 do not fit
+    rows = Array.from({ length: 6 }, (_, i) => importRow(i + 2, 'ok', `Zgrada ${i + 1}`, `Ulica ${i + 1}, Rijeka`, 'D1', i >= 3 ? [importMsg('elevator_limit_exceeded', 'error', { limit: 50 })] : []))
+  }
   const count = (st) => rows.filter((r) => r.status === st).length
   const plan = (withWarnings) => {
     const used = rows.filter((r) => r.status === 'ok' || (withWarnings && r.status === 'warning'))
     return { locations: new Set(used.map((r) => r.name + '|' + r.address)).size, elevators: used.filter((r) => r.elevator).length, skipped: rows.length - used.length }
   }
   return { file: { type: lower.endsWith('.csv') ? 'csv' : 'xlsx', rows: rows.length }, columns: [{ header: 'Naziv', field: 'name' }, { header: 'Adresa', field: 'address' }, { header: 'Dizalo', field: 'elevator_label' }, { header: 'Boja', field: null }],
-    summary: { rows: rows.length, ok: count('ok'), warning: count('warning'), error: count('error'), will_create: plan(false), will_create_with_warnings: plan(true) }, rows }
+    summary: { rows: rows.length, ok: count('ok'), warning: count('warning'), error: count('error'), will_create: plan(false), will_create_with_warnings: plan(true), ...(lower.includes('limit') ? { elevator_limit: { limit: 50, used: 47, remaining: 3, unlimited: false, rows_over_limit: 3, over_by: 3, over_by_with_warnings: 3 } } : {}) }, rows }
 }
 
 // ---- company user management (users-admin-check.cjs): GET/PATCH/POST /api/company-users[...] ----
@@ -377,7 +385,7 @@ function resolve(method, url, scenario) {
     const plan = url.searchParams.get('__warn') === 'true' ? preview.summary.will_create_with_warnings : preview.summary.will_create
     return { locations_created: plan.locations, elevators_created: plan.elevators, skipped: plan.skipped }
   }
-  if (p === '/billing/plans') return [plan, { ...plan, id: 1, code: 'starter', name: 'Starter', price_cents: 2900 }, { ...plan, id: 3, code: 'corporate', name: 'Corporate', price_cents: 11900, admin_limit: null, technician_limit: null }]
+  if (p === '/billing/plans') return [plan, { ...plan, id: 1, code: 'starter', name: 'Starter', price_cents: 2900, elevator_limit: 50 }, { ...plan, id: 3, code: 'corporate', name: 'Corporate', price_cents: 11900, admin_limit: null, technician_limit: null, elevator_limit: null }]
   if (findingsFail && method === 'GET' && (p === '/findings/by-location' || p === '/findings')) return { __status: 500, body: { error: 'x' } }
   if (p === '/findings/by-location') return findingsByLocation()
   if (p === '/findings/summary') return findingsSummary()
@@ -452,6 +460,10 @@ function resolve(method, url, scenario) {
   if (p === '/locations/all-elevators') return locations.flatMap((l) => l.elevators.map((e) => ({ id: e.id, location_id: l.id, label: e.label, serial_number: e.serial_number || null }))) // offline read cache
   let m
   if ((m = p.match(/^\/locations\/(\d+)$/))) return locations[0]
+  if (method === 'POST' && /^\/locations\/\d+\/elevators$/.test(p)) {
+    if (!billing.usage.can_add_elevator) return { __status: 409, body: { error: 'Elevator limit reached', code: 'elevator_limit_reached', limit: billing.usage.elevator_limit, used: billing.usage.elevators_used } }
+    return { message: 'Elevator added' }
+  }
   if ((m0 = p.match(/^\/locations\/(\d+)\/elevators/))) return (locations.find((l) => l.id === Number(m0[1])) || locations[0]).elevators // each location has its own elevator ids (QR scan test preselects an exact elevator)
   // location profile (location-profile-check.cjs): latest RMS per elevator, active status and the RMS list of the location
   if ((m0 = p.match(/^\/locations\/(\d+)\/rms-visits\/latest$/))) return { id: 1, location_id: Number(m0[1]), visit_date: d(1).slice(0, 10), created_at: d(1), items: [{ id: 1, elevator_label: 'Lift A', status: 'O.K.', comment: null }, { id: 2, elevator_label: 'Lift B', status: 'Potreban popravak - Dizalo u funkciji', comment: 'Bučan pogon' }] }
@@ -645,6 +657,7 @@ const collect = (v) => {
 
 module.exports = {
   setAuthed: (v) => { authed = v },
+  setElevatorUsage,
   setLocationsEmpty: (v) => { locationsEmpty = v }, // import-check.cjs: a company without locations (first-run guide, empty state)
   setImportApplyFailures: (n) => { importApplyFailures = n },
   importApplies, // import-check.cjs

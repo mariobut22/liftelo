@@ -14,6 +14,7 @@ const db = require('../db');
 const { isCompanyAdmin } = require('../utils/membership');
 const { logAudit } = require('../utils/auditLog');
 const { parseClientRequestId } = require('../utils/clientRequestId');
+const { ElevatorLimitError, getElevatorUsage, assertCanAddElevators, annotateImportReport } = require('../utils/elevatorLimits');
 const {
   LIMITS, ImportError, locationKey, parseImportFile, buildReport, buildPlan, publicReport
 } = require('../utils/locationImport');
@@ -52,6 +53,7 @@ const receiveFile = (req, res, next) => {
 
 const sendImportError = (res, err, label) => {
   if (err instanceof ImportError) return res.status(err.status).json({ error: err.message, code: err.code });
+  if (err instanceof ElevatorLimitError) return res.status(err.status).json(err.toBody());
   console.error(label, err);
   return res.status(500).json({ error: 'Import failed' });
 };
@@ -82,7 +84,12 @@ router.post('/locations/preview', requireAdmin, receiveFile, async (req, res) =>
     const parsed = await parseImportFile(req.file);
     const [existing] = await db.query('SELECT name, address FROM locations WHERE company_id = ?', [req.companyId]);
     const { report, groups } = buildReport(parsed.rows, keysOf(existing));
-    return res.json(publicReport(report, groups, parsed.columns, parsed.type));
+    // elevator limit of the plan: rows that do not fit get `elevator_limit_exceeded`; apply would be rejected as a whole
+    const usage = await getElevatorUsage(req.companyId);
+    const elevatorLimit = annotateImportReport(report, usage);
+    const body = publicReport(report, groups, parsed.columns, parsed.type);
+    body.summary.elevator_limit = elevatorLimit;
+    return res.json(body);
   } catch (err) {
     return sendImportError(res, err, 'Import preview failed:');
   }
@@ -124,6 +131,8 @@ router.post('/locations/apply', requireAdmin, receiveFile, async (req, res) => {
     const [existing] = await connection.query('SELECT name, address FROM locations WHERE company_id = ?', [companyId]);
     const { report, groups } = buildReport(parsed.rows, keysOf(existing));
     const plan = buildPlan(report, groups, includeWarnings);
+    // plan elevator limit: the whole import is rejected (nothing written) when the new elevators do not fit; same company lock as above
+    await assertCanAddElevators(connection, companyId, plan.counts.elevators);
 
     for (const item of plan.locations) {
       const loc = item.location;

@@ -86,7 +86,8 @@
     "elevator_label_required": "Podaci o dizalu su upisani, ali oznaka dizala nedostaje.",
     "location_exists": "Ova zgrada već postoji (isti naziv i adresa). Preskače se.",
     "duplicate_elevator_in_file": "Dizalo \"{{label}}\" se u ovoj zgradi pojavljuje više puta. Preskače se.",
-    "location_value_differs": "{{field}} se razlikuje od prvog retka ove zgrade. Koristi se prva vrijednost."
+    "location_value_differs": "{{field}} se razlikuje od prvog retka ove zgrade. Koristi se prva vrijednost.",
+    "elevator_limit_exceeded": "Ovo dizalo ne stane u limit Vašeg paketa od {{limit}} dizala."
   },
   "fields": {
     "name": "Naziv",

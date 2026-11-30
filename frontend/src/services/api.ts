@@ -98,6 +98,9 @@ export function apiErrorMessage(body: ApiErrorBody | null): string {
       })
     }
   }
+  if (code === 'elevator_limit_reached' && typeof body?.limit === 'number' && typeof body?.used === 'number') {
+    return i18n.t('common:apiErrors.elevatorLimitReached', { used: body.used, limit: body.limit })
+  }
   const key = code ? `common:apiErrors.codes.${code}` : ''
   if (key && i18n.exists(key)) {
     return i18n.t(key)

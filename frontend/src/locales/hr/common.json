@@ -177,7 +177,7 @@
       "already_subscribed": "Ova tvrtka već ima pretplatu. Promijenite je pod Upravljanje naplatom.",
       "email_not_allowed": "Ova e-mail adresa se ne može koristiti. Upišite svoju (poslovnu) e-mail adresu.",
       "email_not_verified": "Najprije potvrdite svoju e-mail adresu (vidi traku na vrhu).",
-      "already_member":"Korisnik s tom e-mail adresom već je član ove tvrtke.",
+      "already_member": "Korisnik s tom e-mail adresom već je član ove tvrtke.",
       "attachment_required": "Odaberite datoteku za privitak.",
       "attachment_too_large": "Privitak je prevelik (najviše 10 MB).",
       "billing_no_customer": "Za ovu tvrtku još ne postoji račun za naplatu.",
@@ -338,8 +338,10 @@
       "user_not_manageable": "Ovim računom ne može upravljati administrator tvrtke (superadmin ili član druge tvrtke).",
       "cannot_change_own_role": "Ne možete promijeniti vlastitu ulogu.",
       "user_erased": "Ovaj korisnik je izbrisan i ne može se mijenjati.",
-      "user_no_email": "Ovaj korisnik nema e-mail adresu."
-    }
+      "user_no_email": "Ovaj korisnik nema e-mail adresu.",
+      "elevator_limit_reached": "Dosegnut je limit dizala za Vaš paket. Nadogradite paket za dodavanje novih dizala."
+    },
+    "elevatorLimitReached": "Dosegnut je limit dizala ({{used}}/{{limit}}). Nadogradite paket za dodavanje novih dizala."
   },
   "languageSwitcher": {
     "label": "Jezik",
@@ -351,5 +353,13 @@
     "system": "Sustav",
     "light": "Svijetlo",
     "dark": "Tamno"
+  },
+  "elevatorLimit": {
+    "title": "Dosegnut limit dizala",
+    "body": "Vaš paket dopušta {{limit}} dizala, a već imate {{used}}. Nadogradite paket za dodavanje novih.",
+    "bodyOver": "Vaš paket dopušta {{limit}} dizala, a već imate {{used}}. Postojeća dizala ostaju, ali ne možete dodavati nova.",
+    "importBody": "Ovaj uvoz dodaje {{requested}} dizala, a Vaš paket ima mjesta za još samo {{remaining}} ({{used}} od {{limit}} iskorišteno). Uklonite {{over}} redaka s dizalima iz datoteke ili nadogradite paket.",
+    "upgrade": "Nadogradi paket",
+    "askAdmin": "Zamolite administratora da nadogradi paket."
   }
 }

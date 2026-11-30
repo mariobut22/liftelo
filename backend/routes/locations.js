@@ -4,6 +4,7 @@ const db = require('../db');
 const { geocodeAddress } = require('../utils/geocoding');
 const { isRmsExpected } = require('../utils/rms-expectations');
 const { isCompanyAdmin } = require('../utils/membership');
+const { ElevatorLimitError, assertCanAddElevators } = require('../utils/elevatorLimits');
 
 // Dohvati sve lokacije
 router.get('/', async (req, res) => {
@@ -238,6 +239,7 @@ router.post('/:id/elevators', async (req, res) => {
     comment
   } = req.body;
   if (!label) return res.status(400).json({ error: 'Label is required', code: 'label_required' });
+  let connection;
   try {
     const companyId = req.companyId;
     // Tenant isolation: the location from the URL must belong to the caller's company
@@ -245,7 +247,11 @@ router.post('/:id/elevators', async (req, res) => {
     if (!ownedLocation) {
       return res.status(404).json({ error: 'Location not found', code: 'location_not_found' });
     }
-    await db.query(
+    // plan elevator limit, race-safe: the check runs in the same transaction as the insert, with the company row locked
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+    await assertCanAddElevators(connection, companyId, 1);
+    await connection.query(
       `INSERT INTO elevators (
         location_id,
         company_id,
@@ -270,13 +276,18 @@ router.post('/:id/elevators', async (req, res) => {
         comment || null
       ]
     );
+    await connection.commit();
     res.status(201).json({ message: 'Elevator added' });
   } catch (err) {
+    if (connection) { try { await connection.rollback(); } catch { /* connection already gone */ } }
+    if (err instanceof ElevatorLimitError) return res.status(err.status).json(err.toBody());
     if (err.code === 'ER_DUP_ENTRY') {
       return res.status(409).json({ error: 'An elevator with this label already exists', code: 'elevator_label_exists' });
     }
     console.error('Greška pri dodavanju dizala:', err);
     res.status(500).json({ error: 'Failed to add elevator' });
+  } finally {
+    if (connection) connection.release();
   }
 });
 

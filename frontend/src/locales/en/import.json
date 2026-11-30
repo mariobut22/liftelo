@@ -86,7 +86,8 @@
     "elevator_label_required": "Elevator details are filled in but the elevator name is missing.",
     "location_exists": "This building already exists (same name and address). It is skipped.",
     "duplicate_elevator_in_file": "The elevator \"{{label}}\" appears more than once in this building. It is skipped.",
-    "location_value_differs": "{{field}} differs from the first row of this building. The first value is used."
+    "location_value_differs": "{{field}} differs from the first row of this building. The first value is used.",
+    "elevator_limit_exceeded": "This elevator does not fit into your plan limit of {{limit}} elevators."
   },
   "fields": {
     "name": "Name",

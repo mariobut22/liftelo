@@ -27,6 +27,7 @@ import useBillingPlans from '../hooks/queries/useBillingPlans'
 import CompanyEditModal from '../components/company/CompanyEditModal'
 import DataExportCard from '../components/company/DataExportCard'
 import LockedAccountCard from '../components/billing/LockedAccountCard'
+import ElevatorUsageCard from '../components/billing/ElevatorUsageCard'
 import ImportSettingsCard from '../components/import/ImportSettingsCard'
 import { MULTI_COMPANY_ENABLED } from '../config/features'
 import CreateCompanyModal from '../components/company/CreateCompanyModal'
@@ -281,6 +282,7 @@ function Settings() {
               </p>
               <p className="mt-1 text-xs text-zinc-500">{t('settings:settings.pendingInvites', { pending_invites: billing.usage.pending_invites })}</p>
             </div>
+            <ElevatorUsageCard usage={billing.usage} />
           </div>
         ) : (
           <p className="text-sm text-zinc-500">{t('settings:settings.billingDetailsAreCurrentlyUnavailable')}</p>
@@ -328,6 +330,11 @@ function Settings() {
                         <p className="text-sm font-semibold text-zinc-900">{plan.name}</p>
                         <p className="mt-1 text-xl font-semibold text-zinc-900" data-testid={`plan-price-${plan.code}`}>
                           {plan.price_cents === 0 ? t('settings:settings.free') : t('settings:settings.month', { value: (plan.price_cents / 100).toFixed(0) })}
+                        </p>
+                        <p className="mt-1 text-xs text-zinc-500" data-testid={`plan-elevators-${plan.code}`}>
+                          {plan.elevator_limit === null || plan.elevator_limit === undefined
+                            ? t('settings:billing.planElevatorsUnlimited')
+                            : t('settings:billing.planElevatorsUpTo', { count: plan.elevator_limit })}
                         </p>
                         <p className="mt-1 text-xs text-zinc-500">
                           {t('settings:settings.planLimits', { admins: formatLimit(plan.admin_limit, t('settings:settings.unlimited')), technicians: formatLimit(plan.technician_limit, t('settings:settings.unlimited')) })}

@@ -7,6 +7,8 @@ export type BillingPlan = {
   seats_included: number
   admin_limit: number | null
   technician_limit: number | null
+  /** max elevators of the plan, null = unlimited */
+  elevator_limit?: number | null
   trial_days: number
   stripe_price_id?: string | null
   /** from GET /api/billing/plans: online checkout works for this plan (price id set and Stripe configured) */
@@ -46,5 +48,11 @@ export type BillingCurrent = {
     technicians_remaining: number | null
     can_add_admin: boolean
     can_add_technician: boolean
+    elevators_used: number
+    /** effective limit (company override wins over the plan), null = unlimited */
+    elevator_limit: number | null
+    elevators_remaining: number | null
+    elevator_unlimited: boolean
+    can_add_elevator: boolean
   }
 }

@@ -177,7 +177,7 @@
       "already_subscribed": "This company already has a subscription. Change it under Manage billing.",
       "email_not_allowed": "This e-mail address cannot be used. Please use your own (work) e-mail address.",
       "email_not_verified": "Please confirm your e-mail address first (see the banner at the top).",
-      "already_member":"A user with that email is already a member of this company.",
+      "already_member": "A user with that email is already a member of this company.",
       "attachment_required": "Select a file to attach.",
       "attachment_too_large": "The attachment is too large (maximum 10 MB).",
       "billing_no_customer": "There is no billing account for this company yet.",
@@ -338,8 +338,10 @@
       "user_not_manageable": "This account cannot be managed by a company admin (superadmin or member of another company).",
       "cannot_change_own_role": "You cannot change your own role.",
       "user_erased": "This user has been erased and cannot be changed.",
-      "user_no_email": "This user has no e-mail address."
-    }
+      "user_no_email": "This user has no e-mail address.",
+      "elevator_limit_reached": "The elevator limit of your plan has been reached. Upgrade your plan to add more elevators."
+    },
+    "elevatorLimitReached": "Elevator limit reached ({{used}}/{{limit}}). Upgrade your plan to add more elevators."
   },
   "languageSwitcher": {
     "label": "Language",
@@ -351,5 +353,13 @@
     "system": "System",
     "light": "Light",
     "dark": "Dark"
+  },
+  "elevatorLimit": {
+    "title": "Elevator limit reached",
+    "body": "Your plan allows {{limit}} elevators and you already have {{used}}. Upgrade your plan to add more.",
+    "bodyOver": "Your plan allows {{limit}} elevators and you already have {{used}}. Your existing elevators stay, but you cannot add new ones.",
+    "importBody": "This import adds {{requested}} elevators, but your plan has room for only {{remaining}} more ({{used}} of {{limit}} used). Remove {{over}} elevator rows from the file or upgrade your plan.",
+    "upgrade": "Upgrade plan",
+    "askAdmin": "Ask your administrator to upgrade the plan."
   }
 }

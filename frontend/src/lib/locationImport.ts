@@ -11,7 +11,7 @@ export type ImportMessageLevel = 'error' | 'warning' | 'info'
 export type ImportRowMessage = {
   code: string
   level: ImportMessageLevel
-  params?: { field?: string; max?: number; label?: string }
+  params?: { field?: string; max?: number; label?: string; limit?: number }
 }
 
 export type ImportPreviewRow = {
@@ -35,6 +35,16 @@ export type ImportPreview = {
     error: number
     will_create: ImportPlanCounts
     will_create_with_warnings: ImportPlanCounts
+    /** plan elevator limit: rows that do not fit are flagged with message code elevator_limit_exceeded */
+    elevator_limit?: {
+      limit: number | null
+      used: number
+      remaining: number | null
+      unlimited: boolean
+      rows_over_limit: number
+      over_by: number
+      over_by_with_warnings: number
+    }
   }
   rows: ImportPreviewRow[]
 }

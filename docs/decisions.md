@@ -57,3 +57,8 @@ Najnovije na vrhu. Odluke donosi Mario; agenti ih samo bilježe. Format: datum �
 
 ## 2026-12-01 – Nove cijene planova 149 / 299 / 649 € bez PDV-a (Mario)
 - Varijanta A od tri predložene (A 149/299/649, B 149/329/749, C 149/349/849). Cijene su NETO (bez PDV-a); web i aplikacija to moraju navesti, Stripe Price uz `tax_behavior=exclusive`. Limiti i trial 14 dana ostaju. Osnivačka ponuda, godišnji plan i trial 30 dana nisu uvedeni (mogući kasniji korak). Prije fiksiranja preporučeno provjeriti spremnost na plaćanje s pilot firmama.
+
+## 2026-12-01 – Limit dizala po planu: Starter 50 / Pro 200 / Corporate neograničeno (Mario)
+- Vrijednosna metrika je broj dizala (lokacije, RMS, intervencije ostaju neograničeni). Cijene 149/299/649 i limiti korisnika nepromijenjeni.
+- Obrazloženje: primjer Rijeka-dizalo ima ~138 dizala pa stane u Pro; limit je lakše naknadno pooštriti nego popustiti; postojeći kupci su grandfathered (zadrže sva dizala, ne mogu dodavati nova; ništa se ne briše ni zaključava).
+- Tehnika: `subscription_plans.elevator_limit` + `company_subscriptions.elevator_limit_override`, provjera 409 `elevator_limit_reached` (odabir codera: 409 jer je 402 rezerviran za `subscription_locked`); uvoz se odbija cijeli.

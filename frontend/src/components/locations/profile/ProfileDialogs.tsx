@@ -5,18 +5,19 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../ui/dialog'
 import { Input } from '../../ui/input'
+import ElevatorLimitNotice from '../../billing/ElevatorLimitNotice'
 import type { ElevatorFormValues, LocationFormValues } from './profileUtils'
 
 const labelClass = 'text-xs font-semibold text-zinc-500'
 
-function DialogFooter({ pending, onCancel }: { pending: boolean; onCancel: () => void }) {
+function DialogFooter({ pending, onCancel, blocked = false }: { pending: boolean; onCancel: () => void; blocked?: boolean }) {
   const { t } = useTranslation()
   return (
     <div className="flex shrink-0 justify-end gap-2 border-t border-zinc-200 px-6 py-4">
       <Button type="button" variant="secondary" onClick={onCancel}>
         {t('common:actions.cancel')}
       </Button>
-      <Button type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending || blocked}>
         {pending ? t('common:states.saving') : t('common:actions.save')}
       </Button>
     </div>
@@ -114,11 +115,14 @@ export function ElevatorFormDialog({
   initial,
   pending,
   onSubmit,
+  limitReached = null,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   mode: 'add' | 'edit'
   initial: ElevatorFormValues
+  /** add mode: the plan's elevator limit is full -> friendly message instead of the form */
+  limitReached?: { limit: number; used: number } | null
   pending: boolean
   onSubmit: (values: ElevatorFormValues) => Promise<void>
 }) {
@@ -140,6 +144,9 @@ export function ElevatorFormDialog({
             </DialogDescription>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
+            {mode === 'add' && limitReached ? (
+              <ElevatorLimitNotice limit={limitReached.limit} used={limitReached.used} />
+            ) : (
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelClass}>{t('locations:locationDetail.label')}</label>
@@ -170,8 +177,9 @@ export function ElevatorFormDialog({
                 <Input {...form.register('comment')} />
               </div>
             </div>
+            )}
           </div>
-          <DialogFooter pending={pending} onCancel={() => onOpenChange(false)} />
+          <DialogFooter pending={pending} blocked={mode === 'add' && Boolean(limitReached)} onCancel={() => onOpenChange(false)} />
         </form>
       </DialogContent>
     </Dialog>

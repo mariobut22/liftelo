@@ -35,7 +35,8 @@ import {
   type TabId,
 } from '../components/locations/profile/profileUtils'
 import useAuthStore from '../store/authStore'
-import { createLocationElevator, deleteElevator, updateElevator, updateLocation } from '../services/api'
+import { ApiError, createLocationElevator, deleteElevator, updateElevator, updateLocation } from '../services/api'
+import useBillingCurrent from '../hooks/queries/useBillingCurrent'
 import useLocation from '../hooks/queries/useLocation'
 import useLocationActiveStatus from '../hooks/queries/useLocationActiveStatus'
 import useLocationElevators from '../hooks/queries/useLocationElevators'
@@ -89,6 +90,12 @@ function LocationDetailPage() {
     mutationFn: (payload: Parameters<typeof updateLocation>[1]) => updateLocation(locationId, payload),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['location', locationId] }),
   })
+  const billingQuery = useBillingCurrent()
+  const elevatorUsage = billingQuery.data?.usage
+  const elevatorLimitReached =
+    elevatorUsage && !elevatorUsage.elevator_unlimited && elevatorUsage.elevator_limit !== null && !elevatorUsage.can_add_elevator
+      ? { limit: elevatorUsage.elevator_limit, used: elevatorUsage.elevators_used }
+      : null
   const createElevatorMutation = useMutation({
     mutationFn: (payload: Parameters<typeof createLocationElevator>[1]) => createLocationElevator(locationId, payload),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['location-elevators', locationId] }),
@@ -99,7 +106,10 @@ function LocationDetailPage() {
   })
   const deleteElevatorMutation = useMutation({
     mutationFn: (elevatorId: number) => deleteElevator(elevatorId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['location-elevators', locationId] }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['billing', 'current'] })
+      return queryClient.invalidateQueries({ queryKey: ['location-elevators', locationId] })
+    },
   })
 
   const elevatorList = useMemo(() => elevators ?? [], [elevators])
@@ -355,12 +365,18 @@ function LocationDetailPage() {
             onOpenChange={setIsAddElevatorOpen}
             initial={emptyElevatorForm}
             pending={createElevatorMutation.isPending}
+            limitReached={elevatorLimitReached}
             onSubmit={async (values) => {
               try {
                 await createElevatorMutation.mutateAsync({ ...values })
                 toast.success(t('locations:locationDetail.elevatorAdded'))
+                void queryClient.invalidateQueries({ queryKey: ['billing', 'current'] })
                 setIsAddElevatorOpen(false)
               } catch (err) {
+                // plan limit hit (e.g. someone else added elevators meanwhile): refresh usage so the dialog switches to the upgrade message
+                if (err instanceof ApiError && err.code === 'elevator_limit_reached') {
+                  void queryClient.invalidateQueries({ queryKey: ['billing', 'current'] })
+                }
                 toast.error(err instanceof Error ? err.message : t('locations:locationDetail.failedAddElevator'))
               }
             }}

@@ -19,6 +19,7 @@ import {
 } from '../lib/locationImport'
 import type { ImportPreview, ImportResult } from '../lib/locationImport'
 import useAuthStore from '../store/authStore'
+import ElevatorLimitNotice from '../components/billing/ElevatorLimitNotice'
 
 type Step = 'upload' | 'check' | 'confirm' | 'done'
 const STEPS: Array<'upload' | 'check' | 'confirm'> = ['upload', 'check', 'confirm']
@@ -140,6 +141,12 @@ function ImportLocations() {
     if (!preview) return null
     return includeWarnings ? preview.summary.will_create_with_warnings : preview.summary.will_create
   }, [preview, includeWarnings])
+
+  // plan elevator limit: how many of the new elevators do not fit (the server rejects the whole import in that case)
+  const limitInfo = preview?.summary.elevator_limit
+  const overLimit = limitInfo && !limitInfo.unlimited && limitInfo.limit !== null
+    ? (includeWarnings ? limitInfo.over_by_with_warnings : limitInfo.over_by)
+    : 0
 
   const startImport = async () => {
     if (!file) return
@@ -321,13 +328,23 @@ function ImportLocations() {
 
           <ImportPreviewTable rows={preview.rows} onlyProblems={onlyProblems} />
 
+          {overLimit > 0 && limitInfo && limitInfo.limit !== null ? (
+            <ElevatorLimitNotice
+              limit={limitInfo.limit}
+              used={limitInfo.used}
+              requested={plan.elevators}
+              remaining={limitInfo.remaining ?? 0}
+              over={overLimit}
+            />
+          ) : null}
+
           {plan.locations === 0 ? <p className="text-sm text-rose-600" data-testid="import-nothing">{t('preview.nothingToImport')}</p> : null}
 
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
             <Button variant="outline" onClick={reset} data-testid="import-choose-other">
               {t('preview.chooseOther')}
             </Button>
-            <Button onClick={() => setStep('confirm')} disabled={plan.locations === 0} data-testid="import-continue">
+            <Button onClick={() => setStep('confirm')} disabled={plan.locations === 0 || overLimit > 0} data-testid="import-continue">
               {t('preview.continue')}
             </Button>
           </div>
