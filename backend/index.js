@@ -391,6 +391,7 @@ const { isMultiCompanyEnabled } = require('./utils/features');
 const { getPrimaryMembership } = require('./utils/membership');
 const { touchLastSeen, loadAuthState } = require('./utils/userSessions');
 const { startEmailWorker } = require('./utils/email-worker');
+const { requireVerifiedEmail } = require('./utils/emailVerification');
 
 const isSafeMethod = (method) => ['GET', 'HEAD', 'OPTIONS'].includes(method);
 // Technicians lose only the creation of new RMS visits and interventions when the workspace is locked.
@@ -526,6 +527,7 @@ app.use('/api/records', requireCompanyContext, requireSubscriptionAccess, record
 app.use('/api/company/export', requireCompanyContext, requireSubscriptionAccess, require('./routes/company-export'));
 app.use('/api/company', requireCompanyContext, requireSubscriptionAccess, companyRouter);
 app.use('/api/signup', signupRouter);
+app.use('/api/email-verification', require('./routes/email-verification'));
 app.use('/api/legal', require('./routes/legal'));
 app.use('/api/work-orders', requireCompanyContext, requireSubscriptionAccess, workOrdersRouter);
 app.use('/api/work-order-recurrences', requireCompanyContext, requireSubscriptionAccess, require('./routes/work-order-recurrences'));
@@ -613,7 +615,7 @@ app.set('loginRateLimiter', {
   clearAttempts
 });
 
-app.post('/api/companies/:companyId/invite', async (req, res) => {
+app.post('/api/companies/:companyId/invite', requireVerifiedEmail, async (req, res) => {
   const userId = req.session?.user_id;
   const companyId = Number(req.params.companyId);
   const { email, role } = req.body || {};

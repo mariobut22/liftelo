@@ -307,6 +307,16 @@ function SuperadminDashboard() {
           </div>
         </div>
 
+        {stats?.signups ? (
+          <p className="text-sm text-gray-600" data-testid="superadmin-signups">
+            {t('superadmin:superadminDashboard.signups', {
+              days7: stats.signups.last_7_days,
+              days30: stats.signups.last_30_days,
+              blocked7: stats.signups.blocked_last_7_days,
+            })}
+          </p>
+        ) : null}
+
         <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="text-lg font-medium text-gray-700">{t('superadmin:superadminDashboard.alerts.title')}</h2>

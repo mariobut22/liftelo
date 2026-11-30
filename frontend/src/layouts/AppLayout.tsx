@@ -48,6 +48,7 @@ import LegalAcceptanceDialog from '../components/legal/LegalAcceptanceDialog'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import OfflineBanner from '../components/offline/OfflineBanner'
+import EmailVerificationBanner from '../components/onboarding/EmailVerificationBanner'
 import InstallHint from '../components/offline/InstallHint'
 import { useOutboxRunner } from '../hooks/useOutbox'
 import { applyUpdate, usePwaUpdateAvailable } from '../lib/pwa'
@@ -710,10 +711,15 @@ function AppLayout() {
               setAccessDialogKind(null)
               navigate('/dashboard/settings#billing')
             }}
+            onExport={() => {
+              setAccessDialogKind(null)
+              navigate('/dashboard/settings#data-export')
+            }}
           />
         ) : null}
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 transition-opacity sm:p-8 sm:pb-8 duration-200 ease-out min-w-0">
+          <EmailVerificationBanner />
           {billingBanner ? (
             <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm ${billingBanner.className}`}>
               <span>{billingBanner.text}</span>

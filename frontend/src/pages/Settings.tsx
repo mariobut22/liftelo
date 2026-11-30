@@ -26,6 +26,7 @@ import useBillingCurrent from '../hooks/queries/useBillingCurrent'
 import useBillingPlans from '../hooks/queries/useBillingPlans'
 import CompanyEditModal from '../components/company/CompanyEditModal'
 import DataExportCard from '../components/company/DataExportCard'
+import LockedAccountCard from '../components/billing/LockedAccountCard'
 import ImportSettingsCard from '../components/import/ImportSettingsCard'
 import { MULTI_COMPANY_ENABLED } from '../config/features'
 import CreateCompanyModal from '../components/company/CreateCompanyModal'
@@ -67,6 +68,16 @@ function Settings() {
   const billing = billingQuery.data ?? null
   const billingPlans = billingPlansQuery.data ?? []
   const billingLoading = billingQuery.isLoading || billingPlansQuery.isLoading
+  const subscription = billing?.subscription ?? null
+  // Trial days left (only while status = trial); the date is the first charge date when the card is added now
+  const trialDaysLeft =
+    subscription?.status === 'trial' && subscription.trial_ends_at
+      ? Math.max(0, Math.ceil((new Date(subscription.trial_ends_at).getTime() - Date.now()) / (24 * 60 * 60 * 1000)))
+      : null
+  const trialRunning = trialDaysLeft !== null && trialDaysLeft > 0
+  // A live Stripe subscription is changed in the customer portal (checkout would create a second one; the server answers 409 already_subscribed)
+  const hasLiveSubscription =
+    Boolean(subscription?.stripe_subscription_id) && ['trial', 'active', 'past_due'].includes(subscription?.status ?? '')
 
   useEffect(() => {
     const enabled = emailSettings.data?.company_email_enabled ?? false
@@ -93,6 +104,13 @@ function Settings() {
     // load once; the error toast text is translated at the time of the failure
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // Deep links such as /dashboard/settings#billing or #data-export: scroll once the cards exist
+  useEffect(() => {
+    if (loading || billingLoading) return
+    const id = window.location.hash.replace('#', '')
+    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' })
+  }, [loading, billingLoading])
 
   if (!isAdmin) {
     return (
@@ -199,6 +217,13 @@ function Settings() {
           </div>
         </div>
 
+        {billing?.access?.locked ? (
+          <LockedAccountCard
+            reason={billing.access.reason}
+            onSubscribe={() => document.getElementById('billing-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          />
+        ) : null}
+
         <div className="mb-6 rounded-lg border border-zinc-200 bg-zinc-50 p-4">
           <p className="text-xs uppercase tracking-wide text-zinc-400">{t('settings:settings.activeCompany')}</p>
           <p className="mt-1 text-sm font-semibold text-zinc-900">{company?.name || '—'}</p>
@@ -240,6 +265,11 @@ function Settings() {
             <div className="rounded-lg border border-zinc-200 p-4">
               <p className="text-xs uppercase tracking-wide text-zinc-400">{t('settings:settings.trialEnds')}</p>
               <p className="mt-1 text-sm font-semibold text-zinc-900">{formatDate(billing.subscription?.trial_ends_at)}</p>
+              {trialDaysLeft !== null ? (
+                <p className="mt-1 text-xs text-zinc-500" data-testid="trial-days-left">
+                  {trialDaysLeft > 0 ? t('settings:billing.trialDaysLeft', { count: trialDaysLeft }) : t('settings:billing.trialEnded')}
+                </p>
+              ) : null}
             </div>
             <div className="rounded-lg border border-zinc-200 p-4">
               <p className="text-xs uppercase tracking-wide text-zinc-400">{t('common:labels.users')}</p>
@@ -278,34 +308,43 @@ function Settings() {
                 {billingActionPending === 'portal' ? t('settings:settings.opening') : t('settings:settings.manageBilling')}
               </Button>
             </div>
-            <div className="grid gap-3 md:grid-cols-3">
+            <div id="billing-plans" className="grid gap-3 md:grid-cols-3">
               {billingPlans.map((plan) => {
-                const isCurrent = billing.subscription?.plan.code === plan.code
-                const isStripePlan = Boolean(plan.stripe_price_id)
+                const isCurrentPlan = subscription?.plan.code === plan.code
+                // "current" (button disabled) only for a PAID plan; during the trial the starter plan can be bought like any other
+                const isCurrent = isCurrentPlan && subscription?.status === 'active'
+                const isStripePlan = plan.checkout_available === true
                 // a paid plan without a Stripe price cannot be bought yet; the server refuses it too (409 payment_required), only a superadmin may set it
                 const isUnavailable = !isStripePlan && plan.price_cents > 0 && !isSuperadmin
+                const subscribeBlocked = hasLiveSubscription && isStripePlan
                 return (
-                  <div key={plan.id} className="rounded-lg border border-zinc-200 p-4">
+                  <div
+                    key={plan.id}
+                    data-testid={`plan-card-${plan.code}`}
+                    className={`rounded-lg border p-4 ${isCurrentPlan ? 'border-zinc-900' : 'border-zinc-200'}`}
+                  >
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <p className="text-sm font-semibold text-zinc-900">{plan.name}</p>
-                        <p className="text-xs text-zinc-500">
+                        <p className="mt-1 text-xl font-semibold text-zinc-900" data-testid={`plan-price-${plan.code}`}>
+                          {plan.price_cents === 0 ? t('settings:settings.free') : t('settings:settings.month', { value: (plan.price_cents / 100).toFixed(0) })}
+                        </p>
+                        <p className="mt-1 text-xs text-zinc-500">
                           {t('settings:settings.planLimits', { admins: formatLimit(plan.admin_limit, t('settings:settings.unlimited')), technicians: formatLimit(plan.technician_limit, t('settings:settings.unlimited')) })}
                         </p>
-                        {plan.trial_days > 0 ? (
-                          <p className="text-xs text-zinc-500">{t('settings:settings.daysFree', { count: plan.trial_days })}</p>
-                        ) : null}
                       </div>
                       {isCurrent ? (
                         <Badge className="border-emerald-200 bg-emerald-100 text-emerald-700">{t('settings:settings.current')}</Badge>
+                      ) : isCurrentPlan ? (
+                        <Badge className="border-zinc-200 bg-zinc-100 text-zinc-700">{t('settings:billing.yourPlan')}</Badge>
                       ) : null}
                     </div>
-                    <div className="mt-3 flex items-center justify-between">
-                      <p className="text-xs text-zinc-500">{plan.price_cents === 0 ? t('settings:settings.free') : t('settings:settings.month', { value: (plan.price_cents / 100).toFixed(0) })}</p>
+                    <div className="mt-3">
                       <Button
                         size="sm"
+                        className="w-full"
                         variant={isCurrent ? 'secondary' : 'outline'}
-                        disabled={isCurrent || isUnavailable || billingActionPending !== null}
+                        disabled={isCurrent || isUnavailable || subscribeBlocked || billingActionPending !== null}
                         onClick={async () => {
                           setBillingActionPending(`activate:${plan.code}`)
                           try {
@@ -338,12 +377,20 @@ function Settings() {
                             : isUnavailable
                               ? t('settings:settings.notAvailableYet')
                               : isStripePlan
-                              ? t('settings:settings.upgrade')
-                              : t('settings:settings.activate')}
+                                ? t('settings:billing.subscribe')
+                                : t('settings:settings.activate')}
                       </Button>
                     </div>
+                    {isStripePlan && !isCurrent && !subscribeBlocked ? (
+                      <p className="mt-2 text-xs text-zinc-500" data-testid={`plan-charge-note-${plan.code}`}>
+                        {trialRunning
+                          ? t('settings:billing.chargeAtTrialEnd', { date: formatDate(subscription?.trial_ends_at) })
+                          : t('settings:billing.chargeNow')}
+                      </p>
+                    ) : null}
+                    {subscribeBlocked ? <p className="mt-2 text-xs text-zinc-500">{t('settings:billing.changeInPortal')}</p> : null}
                     {isUnavailable && !isCurrent ? (
-                      <p className="mt-2 text-xs text-zinc-500">{t('settings:settings.onlinePaymentUnavailable')}</p>
+                      <p className="mt-2 text-xs text-zinc-500" data-testid={`plan-unavailable-${plan.code}`}>{t('settings:settings.onlinePaymentUnavailable')}</p>
                     ) : null}
                   </div>
                 )

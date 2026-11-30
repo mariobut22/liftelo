@@ -1,7 +1,6 @@
-import { useState } from 'react'
-import { useMemo } from 'react'
-import { useLocation } from 'react-router-dom'
-import { useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Eye, EyeOff } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import api, { ApiError } from '../services/api'
 import LanguageSwitcher from '../components/LanguageSwitcher'
@@ -10,6 +9,11 @@ import { useTranslation } from 'react-i18next'
 import { normalizeLanguage } from '../i18n'
 import LegalConsent from '../components/legal/LegalConsent'
 import { useLegalAcceptanceEnabled } from '../hooks/useLegalConfig'
+import { WELCOME_FLAG } from '../components/onboarding/SignupWelcomeCard'
+
+const inputClass =
+  'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900 shadow-sm focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200 sm:py-2.5 sm:text-sm'
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 function Register() {
   const { t, i18n } = useTranslation()
@@ -26,6 +30,8 @@ function Register() {
   const [fullName, setFullName] = useState(oauthName)
   const [email, setEmail] = useState(oauthEmail)
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [honeypot, setHoneypot] = useState('')
   const [acceptTerms, setAcceptTerms] = useState(false)
   const { enabled: termsEnabled, ready: termsReady } = useLegalAcceptanceEnabled()
   const [error, setError] = useState<string | null>(null)
@@ -33,19 +39,43 @@ function Register() {
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    setSubmitting(true)
     setError(null)
 
+    // Own, translated checks (the browser's native messages follow the OS language, not the app language)
+    if (!companyName.trim() || !fullName.trim() || !email.trim() || !password) {
+      setError(t('auth:register.errorMissing'))
+      return
+    }
+    if (!EMAIL_PATTERN.test(email.trim())) {
+      setError(t('auth:register.errorEmail'))
+      return
+    }
+    if (password.length < 8) {
+      setError(t('auth:register.errorPassword'))
+      return
+    }
+    if (termsEnabled && !acceptTerms) {
+      setError(t('auth:register.errorTerms'))
+      return
+    }
+
+    setSubmitting(true)
     try {
       await api.post('/api/signup', {
-        company_name: companyName,
-        full_name: fullName,
-        email,
+        company_name: companyName.trim(),
+        full_name: fullName.trim(),
+        email: email.trim(),
         password,
         accept_terms: termsEnabled && acceptTerms,
         language: normalizeLanguage(i18n.language),
+        hp_website: honeypot,
       })
 
+      try {
+        window.sessionStorage.setItem(WELCOME_FLAG, '1') // Home shows the short welcome once
+      } catch {
+        // storage blocked: the welcome card is optional
+      }
       await fetchSession()
       await fetchCompanies()
       navigate('/dashboard', { replace: true })
@@ -59,14 +89,17 @@ function Register() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-slate-50 px-4 py-20">
+    <div className="relative flex min-h-screen items-start justify-center bg-slate-50 px-4 pb-10 pt-16 sm:items-center sm:py-20">
       <div className="absolute right-3 top-3 sm:right-4 sm:top-4">
         <LanguageSwitcher />
       </div>
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
-        <div className="mb-8 text-center">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-lg sm:p-8">
+        <div className="mb-6 text-center">
           <div className="text-2xl font-semibold text-slate-900">Liftelo</div>
-          <p className="mt-2 text-sm text-slate-500">{t('auth:register.createAccountFirstWorkspace')}</p>
+          <p className="mt-3 text-lg font-semibold text-slate-900" data-testid="register-value-line">
+            {t('auth:register.valueLine')}
+          </p>
+          <p className="mt-1 text-sm text-slate-500">{t('auth:register.valueSub')}</p>
         </div>
 
         {oauthProvider ? (
@@ -77,36 +110,41 @@ function Register() {
           </div>
         ) : null}
 
-        <form className="space-y-5" onSubmit={handleSubmit}>
-          <div className="space-y-2">
+        <form className="space-y-4 sm:space-y-5" onSubmit={handleSubmit} noValidate>
+          <div className="space-y-1.5">
             <label className="text-sm font-medium text-slate-700" htmlFor="company_name">
               {t('common:labels.companyName')}
             </label>
             <input
               id="company_name"
               name="company_name"
+              autoComplete="organization"
+              maxLength={120}
               value={companyName}
               onChange={(event) => setCompanyName(event.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-900 shadow-sm focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
+              className={inputClass}
               required
             />
+            <p className="text-xs text-slate-500">{t('auth:register.companyNameHint')}</p>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label className="text-sm font-medium text-slate-700" htmlFor="full_name">
               {t('auth:register.fullName')}
             </label>
             <input
               id="full_name"
               name="full_name"
+              autoComplete="name"
+              maxLength={120}
               value={fullName}
               onChange={(event) => setFullName(event.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-900 shadow-sm focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
+              className={inputClass}
               required
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label className="text-sm font-medium text-slate-700" htmlFor="email">
               {t('common:labels.email')}
             </label>
@@ -114,48 +152,82 @@ function Register() {
               id="email"
               name="email"
               type="email"
+              inputMode="email"
               autoComplete="email"
+              autoCapitalize="none"
+              maxLength={254}
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               readOnly={Boolean(oauthEmail)}
-              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-900 shadow-sm focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
+              className={inputClass}
               required
             />
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <label className="text-sm font-medium text-slate-700" htmlFor="password">
               {t('common:labels.password')}
             </label>
+            <div className="relative">
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                minLength={8}
+                maxLength={200}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                className={`${inputClass} pr-12`}
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                aria-label={showPassword ? t('auth:register.hidePassword') : t('auth:register.showPassword')}
+                aria-pressed={showPassword}
+                data-testid="toggle-password"
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-xl text-slate-500 hover:text-slate-900"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+              </button>
+            </div>
+            <p className="text-xs text-slate-500">{t('auth:register.passwordHint')}</p>
+          </div>
+
+          {/* Honeypot: invisible to people (off-screen, not focusable, ignored by assistive tech); bots fill it and are dropped silently */}
+          <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
             <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              minLength={8}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm text-slate-900 shadow-sm focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-200"
-              required
+              id="hp_website"
+              name="hp_website"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              value={honeypot}
+              onChange={(event) => setHoneypot(event.target.value)}
             />
           </div>
 
           {termsEnabled ? <LegalConsent checked={acceptTerms} onChange={setAcceptTerms} /> : null}
 
           {error ? (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">{error}</div>
+            <div role="alert" data-testid="register-error" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
+              {error}
+            </div>
           ) : null}
 
           <button
             type="submit"
             disabled={submitting || !termsReady || (termsEnabled && !acceptTerms)}
-            className="flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-70"
+            className="flex w-full items-center justify-center rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-70 sm:py-2.5"
           >
             {submitting ? t('auth:register.registering') : t('auth:common.register')}
           </button>
 
+          <p className="text-center text-xs text-slate-500">{t('auth:register.trustLine')}</p>
+
           <div className="text-center text-sm text-slate-600">
-            {t('auth:register.alreadyHaveAccount')}
+            {t('auth:register.alreadyHaveAccount')}{' '}
             <button
               type="button"
               onClick={() => navigate('/login')}

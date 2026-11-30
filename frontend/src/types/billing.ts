@@ -9,6 +9,8 @@ export type BillingPlan = {
   technician_limit: number | null
   trial_days: number
   stripe_price_id?: string | null
+  /** from GET /api/billing/plans: online checkout works for this plan (price id set and Stripe configured) */
+  checkout_available?: boolean
 }
 
 export type CompanySubscription = {

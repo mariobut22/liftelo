@@ -56,6 +56,8 @@ export interface SuperadminStats {
   byPlan?: Record<string, number>
   /** companies per subscription status ('none' = no subscription) */
   byStatus?: Record<string, number>
+  /** self-service signups (audit `signup`) and blocked attempts (`signup_blocked`) */
+  signups?: { last_7_days: number; last_30_days: number; blocked_last_7_days: number; blocked_last_30_days: number }
 }
 
 export type CompanyMemberRole = 'admin' | 'technician' | 'viewer'

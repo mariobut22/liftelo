@@ -88,5 +88,11 @@
     "faults_one": "{{count}} open fault",
     "faults_other": "{{count}} open faults",
     "empty": "Nothing due today. Nice work!"
+  },
+  "signupWelcome": {
+    "title": "Welcome to Liftelo, {{name}}!",
+    "body": "Your free trial has started and runs until {{date}}. No card needed. Start by adding your locations and elevators below.",
+    "bodyNoDate": "Your free trial has started. No card needed. Start by adding your locations and elevators below.",
+    "dismiss": "Got it"
   }
 }

@@ -51,6 +51,9 @@
     { "file": "utils/sessionAuth.js", "match": "", "reason": "Builds the session for a just-authenticated user (their own users row); company context is derived from user_companies." },
 
     { "file": "*", "match": "request-company-id const companyId = Number(req.params.companyId)", "reason": "Company id from the URL is only used after the caller's own user_companies row for that company is checked (admin) in the same handler." },
-    { "file": "index.js", "match": "request-company-id const companyId = Number(req.body?.company_id)", "reason": "/api/switch-company: a user_companies membership for that company is required before the session is switched." }
+    { "file": "index.js", "match": "request-company-id const companyId = Number(req.body?.company_id)", "reason": "/api/switch-company: a user_companies membership for that company is required before the session is switched." },
+    { "file": "routes/email-verification.js", "match": "FROM users WHERE id = ?", "reason": "Signed-in user's own row (id from the session): e-mail + language for the verification mail; users is a global identity table." },
+    { "file": "utils/emailVerification.js", "match": "FROM users WHERE id = ?", "reason": "Own-row check (session user id or token owner): is the address verified; users is a global identity table." },
+    { "file": "utils/emailVerification.js", "match": "UPDATE users SET email_verified_at", "reason": "Token owner (single-use hashed token): marks only that user's own address as verified; users is a global identity table." }
   ]
 }

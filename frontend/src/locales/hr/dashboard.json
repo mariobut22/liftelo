@@ -95,5 +95,11 @@
     "faults_few": "{{count}} otvorena kvara",
     "faults_other": "{{count}} otvorenih kvarova",
     "empty": "Danas nema ničeg na redu. Odlično!"
+  },
+  "signupWelcome": {
+    "title": "Dobrodošli u Liftelo, {{name}}!",
+    "body": "Vaše besplatno probno razdoblje je počelo i traje do {{date}}. Kartica nije potrebna. Počnite dodavanjem lokacija i dizala ispod.",
+    "bodyNoDate": "Vaše besplatno probno razdoblje je počelo. Kartica nije potrebna. Počnite dodavanjem lokacija i dizala ispod.",
+    "dismiss": "Razumijem"
   }
 }

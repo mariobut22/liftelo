@@ -10,9 +10,10 @@ type AccessDialogProps = {
   reason?: 'trial_expired' | 'subscription_inactive' | null
   onClose: () => void
   onChoosePlan: () => void
+  onExport?: () => void
 }
 
-function AccessDialog({ open, kind, isAdmin, reason, onClose, onChoosePlan }: AccessDialogProps) {
+function AccessDialog({ open, kind, isAdmin, reason, onClose, onChoosePlan, onExport }: AccessDialogProps) {
   const { t } = useTranslation()
 
   const showPlans = kind === 'subscription_locked' && isAdmin
@@ -34,10 +35,15 @@ function AccessDialog({ open, kind, isAdmin, reason, onClose, onChoosePlan }: Ac
       <DialogContent className="max-w-md p-6">
         <DialogTitle className="text-lg font-semibold text-zinc-900">{title}</DialogTitle>
         <DialogDescription className="mt-2 text-sm text-zinc-600">{description}</DialogDescription>
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-6 flex flex-wrap justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
             {showPlans ? t('common:actions.later') : t('common:actions.ok')}
           </Button>
+          {showPlans && onExport ? (
+            <Button variant="outline" onClick={onExport}>
+              {t('nav:accessDialog.exportData')}
+            </Button>
+          ) : null}
           {showPlans ? <Button onClick={onChoosePlan}>{t('nav:accessDialog.choosePlan')}</Button> : null}
         </div>
       </DialogContent>

@@ -18,7 +18,8 @@
     "trialPeriodHasEnded": "Trial period has ended",
     "subscriptionNotActive": "Subscription is not active",
     "canOnlyViewApplicationEnter": "You can only view the application. To enter new data (locations, work orders, vehicles, users...), choose or renew a plan.",
-    "choosePlan": "Choose plan"
+    "choosePlan": "Choose plan",
+    "exportData": "Export my data"
   },
   "notificationDropdown": {
     "notifications": "Notifications",
@@ -86,5 +87,12 @@
     "reports": "Reports",
     "other": "Other",
     "administration": "Administration"
+  },
+  "emailBanner": {
+    "text": "Confirm your e-mail address to invite colleagues and pay for a plan. We sent you a link.",
+    "resend": "Resend e-mail",
+    "sending": "Sending...",
+    "sent": "E-mail sent. Check your inbox (and spam).",
+    "sentShort": "Sent"
   }
 }
