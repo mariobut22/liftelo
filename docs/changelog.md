@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-11-30 – Superadmin dijalog: cijeli dijalog se skrola, gumbi u jednom redu
+· glavna sesija · `CompanyActionDialog`: zaglavlje, polja i gumbi su u jednom području koje se skrola (prije su zaglavlje i podnožje zauzimali većinu ekrana kad je otvorena tipkovnica); gumbi Odustani/Potvrdi u istom redu. Bez promjena baze.
+
 ## 2026-11-30 – Dijalozi na mobitelu: tipkovnica + razlog onemogućenog gumba (superadmin)
 · glavna sesija · `components/ui/dialog.tsx`: dijalog se na mobitelu drži pri vrhu vidljivog dijela ekrana i visina prati `visualViewport` (CSS varijable `--app-vvh/--app-vvt`), pa polje lozinke ostaje vidljivo kad se otvori tipkovnica (iOS). `CompanyActionDialog`: kad je gumb onemogućen, ispod forme piše zašto (razlog min. 5 znakova + lozinka). Ključ `superadmin:companyDetail.fields.fillRequired` (en/hr). Bez promjena baze.
 
