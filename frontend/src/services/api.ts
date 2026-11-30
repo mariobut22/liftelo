@@ -744,6 +744,7 @@ export type GlobalSearchResult = {
   rms: Array<{ id: number; date: string | null; location_id: number; location_name: string }>
   interventions: Array<{ id: number; date: string | null; location_id: number; location_name: string }>
   work_orders: Array<{ id: number; status: string; due_date: string | null; location_id: number; location_name: string }>
+  warranties: Array<{ id: number; title: string; supplier: string | null; location_id: number; location_name: string | null; elevator_label: string | null; end_date: string; state: WarrantyState }>
 }
 
 export function searchGlobal(query: string, signal?: AbortSignal): Promise<GlobalSearchResult> {
@@ -1740,5 +1741,70 @@ export interface CalendarData {
   work_orders: CalendarWorkOrder[]
   rms_deadlines: CalendarRmsDeadline[]
   recurrences: CalendarRecurrence[]
+  warranties?: Array<{ id: number; date: string; title: string; location_id: number; location_name: string | null; elevator_label: string | null }>
 }
 export const getCalendar = (from: string, to: string) => apiFetch<CalendarData>(`/api/calendar?from=${from}&to=${to}`)
+
+// --- Warranties (jamstva): GET/POST/PUT/DELETE /api/warranties; state and end date are derived by the server
+export type WarrantyState = 'active' | 'expiring_soon' | 'expired'
+export interface Warranty {
+  id: number
+  location_id: number
+  location_name: string | null
+  elevator_id: number
+  elevator_label: string | null
+  title: string
+  supplier: string | null
+  document_ref: string | null
+  notes: string | null
+  installed_on: string
+  duration_months: number
+  end_date: string
+  days_left: number
+  state: WarrantyState
+  starts_in_future: boolean
+  created_at: string
+  voided_at: string | null
+}
+export type WarrantyFilter = 'all' | 'active' | 'expiring' | 'expired' | 'in_force'
+export interface WarrantiesQuery {
+  location_id?: number
+  elevator_id?: number
+  state?: WarrantyFilter
+  expiring_within_days?: number
+  include_voided?: boolean
+}
+export interface WarrantySummary {
+  today: string
+  active: number
+  expiring: number
+  expired: number
+  in_force: number
+  soonest: Warranty[]
+}
+export interface WarrantyPayload {
+  location_id: number
+  elevator_id: number
+  title: string
+  installed_on: string
+  duration_months: number
+  supplier?: string | null
+  document_ref?: string | null
+  notes?: string | null
+}
+export function getWarranties(query: WarrantiesQuery = {}) {
+  const params = new URLSearchParams()
+  if (query.location_id) params.set('location_id', String(query.location_id))
+  if (query.elevator_id) params.set('elevator_id', String(query.elevator_id))
+  if (query.state && query.state !== 'all') params.set('state', query.state)
+  if (query.expiring_within_days) params.set('expiring_within_days', String(query.expiring_within_days))
+  if (query.include_voided) params.set('include_voided', '1')
+  const qs = params.toString()
+  return apiFetch<{ items: Warranty[]; today: string }>(`/api/warranties${qs ? `?${qs}` : ''}`)
+}
+export const getWarrantySummary = () => apiFetch<WarrantySummary>('/api/warranties/summary')
+export const createWarranty = (payload: WarrantyPayload) =>
+  apiFetch<Warranty>('/api/warranties', { method: 'POST', body: JSON.stringify(payload) })
+export const updateWarranty = (id: number, payload: Partial<WarrantyPayload>) =>
+  apiFetch<Warranty>(`/api/warranties/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
+export const voidWarranty = (id: number) => apiFetch<{ id: number; voided: boolean }>(`/api/warranties/${id}`, { method: 'DELETE' })

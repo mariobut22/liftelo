@@ -7,6 +7,7 @@ import {
   MapPin,
   MoveVertical,
   Search,
+  ShieldCheck,
   Wrench,
   Activity,
   type LucideIcon,
@@ -130,6 +131,17 @@ function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           title: t('nav:commandPalette.workOrder', { id: row.id }),
           subtitle: withDate(row.location_name, row.due_date),
           href: `/dashboard/work-orders/${row.id}`,
+        })),
+      },
+      {
+        id: 'warranties',
+        titleKey: 'nav:items.warranties',
+        icon: ShieldCheck,
+        items: (data.warranties ?? []).map((row) => ({
+          key: `wt${row.id}`,
+          title: row.title,
+          subtitle: [row.elevator_label, row.location_name, t('nav:commandPalette.warrantyUntil', { date: formatDate(row.end_date) })].filter(Boolean).join(' · '),
+          href: `/dashboard/locations/${row.location_id}#warranties`,
         })),
       },
     ]

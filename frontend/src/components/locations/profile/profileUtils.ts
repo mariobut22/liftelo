@@ -4,7 +4,7 @@ import type useLocationElevators from '../../../hooks/queries/useLocationElevato
 
 export type ElevatorRow = NonNullable<ReturnType<typeof useLocationElevators>['data']>[number]
 
-export const TAB_IDS = ['overview', 'elevators', 'faults', 'history', 'info'] as const
+export const TAB_IDS = ['overview', 'elevators', 'faults', 'warranties', 'history', 'info'] as const
 export type TabId = (typeof TAB_IDS)[number]
 
 export const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString(getLocale()) : '—')

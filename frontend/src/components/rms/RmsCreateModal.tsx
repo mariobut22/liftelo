@@ -26,6 +26,8 @@ import { canQueueOffline, enqueueItem, isNetworkFailure, isOffline, newRecordId,
 import { RMS_STATUS } from '../../lib/rmsStatus'
 import FindingFields from '../findings/FindingFields'
 import OpenFaultsNotice from '../findings/OpenFaultsNotice'
+import WarrantyNotice from '../warranties/WarrantyNotice'
+import { useActiveWarrantiesForLocation } from '../../hooks/queries/useWarranties'
 import { useOpenFindingsForLocation } from '../../hooks/queries/useFindings'
 import { buildFindingEntries, emptyFindingDraft, isRepairStatus, missingFindingDescriptions, useFindingsRole, type FindingDraft } from '../../lib/findings'
 
@@ -132,6 +134,8 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
   const { data: elevators, isLoading: elevatorsLoading } = useLocationElevators(selectedLocationId ?? undefined)
   // open faults of the chosen location; offline / failed = no notice (never blocks the form)
   const { data: openFaultsData } = useOpenFindingsForLocation(selectedLocationId)
+  const { data: activeWarrantyData } = useActiveWarrantiesForLocation(selectedLocationId)
+  const warrantiesFor = (label: string) => (activeWarrantyData?.items ?? []).filter((warranty) => warranty.elevator_label === label)
   const findingsRole = useFindingsRole()
   const openFaultsFor = (label: string) => (openFaultsData?.items ?? []).filter((fault) => fault.elevator_label === label)
   const { fields, replace, append } = useFieldArray({ control, name: 'items' })
@@ -499,6 +503,7 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
                           {...register(`items.${index}.comment` as const)}
                           className="flex-1 min-w-[220px]"
                         />
+                        <WarrantyNotice warranties={warrantiesFor(field.elevator_label)} elevatorLabel={field.elevator_label} />
                         <OpenFaultsNotice
                           idPrefix={`rms-open-${index}`}
                           elevatorLabel={field.elevator_label}

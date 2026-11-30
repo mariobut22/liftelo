@@ -16,6 +16,8 @@ type Props = {
   elevators: ElevatorRow[]
   loading: boolean
   faults: Finding[]
+  warrantyCounts?: Map<number, { total: number; expiring: number }>
+  onOpenWarranties?: () => void
   lastStatusByLabel: Map<string, string>
   isAdmin: boolean
   canWrite: boolean
@@ -32,6 +34,8 @@ function ElevatorsPanel({
   elevators,
   loading,
   faults,
+  warrantyCounts,
+  onOpenWarranties,
   lastStatusByLabel,
   isAdmin,
   canWrite,
@@ -121,6 +125,21 @@ function ElevatorsPanel({
                         <Badge variant="secondary">{t('locations:locationDetail.elevatorsPanel.noFaultsBadge')}</Badge>
                       )}
                     </button>
+                    {warrantyCounts?.get(elevator.id) ? (
+                      <button
+                        type="button"
+                        onClick={onOpenWarranties}
+                        className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
+                        data-testid="elevator-warranties-badge"
+                      >
+                        <Badge className={warrantyCounts.get(elevator.id)!.expiring > 0 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-zinc-200 bg-zinc-50 text-zinc-700'}>
+                          {t('locations:locationDetail.elevatorsPanel.warrantiesBadge', { count: warrantyCounts.get(elevator.id)!.total })}
+                          {warrantyCounts.get(elevator.id)!.expiring > 0
+                            ? ` · ${t('locations:locationDetail.elevatorsPanel.warrantyExpiringBadge', { count: warrantyCounts.get(elevator.id)!.expiring })}`
+                            : ''}
+                        </Badge>
+                      </button>
+                    ) : null}
                   </div>
                 </div>
                 {isAdmin ? (

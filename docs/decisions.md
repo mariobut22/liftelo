@@ -62,3 +62,8 @@ Najnovije na vrhu. Odluke donosi Mario; agenti ih samo bilježe. Format: datum �
 - Vrijednosna metrika je broj dizala (lokacije, RMS, intervencije ostaju neograničeni). Cijene 149/299/649 i limiti korisnika nepromijenjeni.
 - Obrazloženje: primjer Rijeka-dizalo ima ~138 dizala pa stane u Pro; limit je lakše naknadno pooštriti nego popustiti; postojeći kupci su grandfathered (zadrže sva dizala, ne mogu dodavati nova; ništa se ne briše ni zaključava).
 - Tehnika: `subscription_plans.elevator_limit` + `company_subscriptions.elevator_limit_override`, provjera 409 `elevator_limit_reached` (odabir codera: 409 jer je 402 rezerviran za `subscription_locked`); uvoz se odbija cijeli.
+
+## 2026-12-03 – Jamstva: stanje izvedeno, uklanjanje = void (odluka codera po Marijinom zahtjevu, Mario može promijeniti)
+- Stanje jamstva (aktivno / uskoro istječe <= 60 dana / isteklo) se NE sprema, računa se iz `installed_on + duration_months` i današnjeg datuma (kao status u ostatku aplikacije; nema cron-a koji bi zastarjelo stanje ispravljao).
+- Jamstvo se nikad ne briše: "ukloni" postavlja `voided_at/voided_by` (povijest tvrtke ostaje, uklonjeno je skriveno; admin ih može prikazati). Svaka promjena (dodavanje, uređivanje, uklanjanje) zapisuje se u `audit_logs` s before/after. Uređivanje je dopušteno adminu (matični podatak, nije povijest izvještaja).
+- Podsjetnik adminima 30 dana prije isteka je samo in-app (+ push), nikad e-mail.

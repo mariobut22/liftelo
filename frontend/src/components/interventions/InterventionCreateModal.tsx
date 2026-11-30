@@ -28,6 +28,8 @@ import { RMS_STATUS_VALUES, rmsStatusLabel } from '../../lib/rmsStatus'
 import { useTranslation } from 'react-i18next'
 import FindingFields from '../findings/FindingFields'
 import OpenFaultsNotice from '../findings/OpenFaultsNotice'
+import WarrantyNotice from '../warranties/WarrantyNotice'
+import { useActiveWarrantiesForLocation } from '../../hooks/queries/useWarranties'
 import { useOpenFindingsForLocation } from '../../hooks/queries/useFindings'
 import WorkLinesField from '../work-lines/WorkLinesField'
 import { countFilledRows, draftsFromWorkLines, toWorkLinePayload, validateWorkLines, type WorkLineDraft } from '../../lib/workLines'
@@ -111,6 +113,9 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
   // open faults of the chosen location; offline / failed = no notice (never blocks the form)
   const { data: openFaultsData } = useOpenFindingsForLocation(selectedLocationId)
   const openFaultsFor = (label: string) => (openFaultsData?.items ?? []).filter((fault) => fault.elevator_label === label)
+  // warranties in force on the chosen location: an info notice per elevator ("repair may be covered"); hidden when unavailable
+  const { data: activeWarrantyData } = useActiveWarrantiesForLocation(selectedLocationId)
+  const warrantiesFor = (label: string) => (activeWarrantyData?.items ?? []).filter((warranty) => warranty.elevator_label === label)
   const { fields, replace, append } = useFieldArray({ control, name: 'elevator_items' })
   const watchedItems = watch('elevator_items')
   // Exact-elevator preselection (QR scan): only that elevator, until the user adds the others
@@ -520,6 +525,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
                       </Button>
                       <p className="mt-1 text-xs text-zinc-500">{t('interventions:interventionCreateModal.prefill.hint')}</p>
                     </div>
+                    <WarrantyNotice warranties={warrantiesFor(field.elevator_label)} elevatorLabel={field.elevator_label} />
                     <OpenFaultsNotice
                       idPrefix={`int-open-${index}`}
                       elevatorLabel={field.elevator_label}

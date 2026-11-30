@@ -9,7 +9,8 @@
     "error": "Search failed. Check your connection and try again.",
     "rmsVisit": "RMS visit #{{id}}",
     "intervention": "Intervention #{{id}}",
-    "workOrder": "Work order #{{id}}"
+    "workOrder": "Work order #{{id}}",
+    "warrantyUntil": "until {{date}}"
   },
   "accessDialog": {
     "serviceCurrentlyDisabled": "Service is currently disabled",
@@ -62,6 +63,7 @@
     "interventions": "Interventions",
     "findings": "Faults",
     "workOrders": "Work orders",
+    "warranties": "Warranties",
     "projects": "Projects",
     "vehicles": "Vehicles",
     "users": "Users",

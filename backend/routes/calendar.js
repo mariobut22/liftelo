@@ -10,6 +10,7 @@ const db = require('../db');
 const { getCompanyRole } = require('../utils/membership');
 const { isRmsExpected } = require('../utils/rms-expectations');
 const { effectiveDateSql } = require('../utils/rmsOverviewSync');
+const { hasWarrantiesTable, END_SQL: WARRANTY_END_SQL, SELECT_SQL: WARRANTY_SELECT_SQL, todayYmd: warrantyToday, serialize: serializeWarranty } = require('../utils/warranties');
 const {
   RECURRENCE_COLUMNS, parseYmd, todayYmd, addDays, occurrencesBetween, hasRecurrenceTables, ensureRecurringWorkOrders, LEAD_DAYS
 } = require('../utils/workOrderRecurrence');
@@ -119,6 +120,23 @@ router.get('/', async (req, res) => {
       }
     }
 
+    // --- warranties ending inside the range (not voided; every role may read them)
+    const warranties = [];
+    if (await hasWarrantiesTable()) {
+      const [rows] = await db.query(
+        `${WARRANTY_SELECT_SQL}
+         WHERE w.company_id = ? AND w.voided_at IS NULL AND ${WARRANTY_END_SQL} >= DATE(?) AND ${WARRANTY_END_SQL} <= DATE(?)
+         ORDER BY ${WARRANTY_END_SQL} ASC, w.id ASC
+         LIMIT 300`,
+        [companyId, from, to]
+      );
+      const todayStr = warrantyToday();
+      rows.forEach((r) => {
+        const w = serializeWarranty(r, todayStr);
+        warranties.push({ id: w.id, date: w.end_date, title: w.title, location_id: w.location_id, location_name: w.location_name, elevator_label: w.elevator_label });
+      });
+    }
+
     return res.json({
       from,
       to,
@@ -127,7 +145,8 @@ router.get('/', async (req, res) => {
         id: o.id, status: o.status, date: o.due_date, title: o.title || null, location_name: o.location_name || null, assignees: o.assignees || null
       })),
       rms_deadlines: rmsDeadlines,
-      recurrences
+      recurrences,
+      warranties
     });
   } catch (err) {
     console.error('Calendar failed:', err);

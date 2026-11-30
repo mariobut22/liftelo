@@ -1,0 +1,123 @@
+{
+  "page": {
+    "title": "Warranties",
+    "subtitle": "Warranty items installed on elevators: what is still covered, what expires soon and what has expired.",
+    "total_one": "{{count}} warranty",
+    "total_other": "{{count}} warranties",
+    "loadFailed": "Could not load the warranties.",
+    "openLocation": "Open location"
+  },
+  "state": {
+    "active": "Active",
+    "expiring_soon": "Expiring soon",
+    "expired": "Expired",
+    "removed": "Removed",
+    "startsOn": "Starts {{date}}"
+  },
+  "days": {
+    "left": "{{count}} d left",
+    "endsToday": "ends today",
+    "endedAgo": "ended {{count}} d ago"
+  },
+  "duration": {
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "years_one": "{{count}} year",
+    "years_other": "{{count}} years"
+  },
+  "filters": {
+    "state": "State",
+    "allStates": "All states",
+    "location": "Location",
+    "allLocations": "All locations",
+    "within": "Ending within",
+    "anyTime": "Any time",
+    "within30": "30 days",
+    "within60": "60 days",
+    "within90": "90 days",
+    "exportCsv": "Export CSV"
+  },
+  "empty": {
+    "none": "No warranties yet",
+    "noneHint": "Add warranties on a location's Warranties tab to track what is still covered.",
+    "filtered": "No warranties match the filters",
+    "filteredHint": "Change or reset the filters to see more.",
+    "location": "No warranties on this location",
+    "locationHint": "Add a warranty item (for example a frequency drive, ropes or cabin doors) to track when its warranty ends.",
+    "locationReadOnly": "No warranties have been recorded for this location."
+  },
+  "panel": {
+    "title": "Warranties",
+    "add": "Add warranty",
+    "showRemoved": "Show removed",
+    "removedElevator": "Removed elevator",
+    "allWarranties": "All warranties",
+    "noElevators": "Add an elevator to this location first, then you can record its warranties."
+  },
+  "row": {
+    "installed": "Installed {{date}}",
+    "until": "until {{date}}",
+    "supplier": "Supplier: {{value}}",
+    "document": "Document: {{value}}",
+    "actions": "Actions for {{title}}",
+    "edit": "Edit",
+    "remove": "Remove",
+    "confirmRemove": "Remove this warranty? It stays in the history but is no longer shown in the lists."
+  },
+  "form": {
+    "addTitle": "Add warranty",
+    "editTitle": "Edit warranty",
+    "description": "Record a warranty item installed on one elevator. The end date is calculated from the installation date and the duration.",
+    "elevator": "Elevator",
+    "elevatorPlaceholder": "Choose an elevator",
+    "what": "What is covered",
+    "whatPlaceholder": "e.g. Yaskawa frequency drive, ropes, cabin doors",
+    "installedOn": "Installation date",
+    "duration": "Warranty duration",
+    "unitMonths": "months",
+    "unitYears": "years",
+    "unit": "Unit",
+    "supplier": "Supplier / manufacturer (optional)",
+    "documentRef": "Document / invoice no. (optional)",
+    "notes": "Notes (optional)",
+    "previewEnds": "Warranty ends on {{date}}",
+    "previewStarts": "Starts {{start}}, ends on {{end}}",
+    "previewEmpty": "Enter the installation date and duration to see the end date.",
+    "errors": {
+      "elevator": "Choose an elevator.",
+      "title": "Enter what the warranty covers.",
+      "date": "Enter a valid installation date.",
+      "duration": "Enter a duration between 1 month and 20 years."
+    },
+    "saved": "Warranty added",
+    "updated": "Warranty updated",
+    "removed": "Warranty removed",
+    "saveFailed": "Could not save the warranty."
+  },
+  "notice": {
+    "active": "Warranty active on this elevator: {{title}} until {{date}} — repair may be covered"
+  },
+  "home": {
+    "title": "Warranties",
+    "expiring_one": "{{count}} warranty expiring soon",
+    "expiring_other": "{{count}} warranties expiring soon",
+    "noneExpiring": "No warranties expiring soon",
+    "summary": "{{active}} active · {{expired}} expired",
+    "viewAll": "All warranties",
+    "ends": "ends {{date}}"
+  },
+  "csv": {
+    "file": "warranties",
+    "location": "Location",
+    "elevator": "Elevator",
+    "title": "Warranty",
+    "supplier": "Supplier",
+    "document": "Document no.",
+    "installedOn": "Installed on",
+    "durationMonths": "Duration (months)",
+    "endDate": "Ends on",
+    "state": "State",
+    "daysLeft": "Days left",
+    "notes": "Notes"
+  }
+}

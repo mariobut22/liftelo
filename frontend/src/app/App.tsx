@@ -40,6 +40,7 @@ import QrLabels from '../pages/QrLabels'
 import QrLanding from '../pages/QrLanding'
 import Outbox from '../pages/Outbox'
 import Findings from '../pages/Findings'
+import Warranties from '../pages/Warranties'
 import ImportLocations from '../pages/ImportLocations'
 import PublicShare from '../pages/PublicShare'
 
@@ -127,6 +128,7 @@ function App() {
           <Route path="interventions" element={<Interventions />} />
           <Route path="interventions/:id" element={<InterventionDetailPage />} />
           <Route path="findings" element={<Findings />} />
+          <Route path="warranties" element={<Warranties />} />
           <Route path="projects" element={<Projects />} />
           <Route path="projects/:id" element={<ProjectDetailPage />} />
           <Route path="work-orders" element={<WorkOrders />} />

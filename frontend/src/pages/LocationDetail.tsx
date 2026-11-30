@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Link2, MapPin, MoreHorizontal, Pencil, Plus, QrCode, Wrench } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Link2, MapPin, MoreHorizontal, Pencil, Plus, QrCode, ShieldCheck, Wrench } from 'lucide-react'
 import { Link, useLocation as useRouterLocation, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -18,6 +18,7 @@ import ElevatorsPanel from '../components/locations/profile/ElevatorsPanel'
 import FaultsPanel from '../components/locations/profile/FaultsPanel'
 import HistoryPanel from '../components/locations/profile/HistoryPanel'
 import InfoPanel from '../components/locations/profile/InfoPanel'
+import WarrantiesPanel from '../components/warranties/WarrantiesPanel'
 import { ElevatorFormDialog, EditLocationDialog } from '../components/locations/profile/ProfileDialogs'
 import { RmsStatusBadge } from '../components/locations/profile/ProfileParts'
 import {
@@ -41,6 +42,7 @@ import useLocation from '../hooks/queries/useLocation'
 import useLocationActiveStatus from '../hooks/queries/useLocationActiveStatus'
 import useLocationElevators from '../hooks/queries/useLocationElevators'
 import { useFindings } from '../hooks/queries/useFindings'
+import { useWarranties } from '../hooks/queries/useWarranties'
 import useLocationInterventions from '../hooks/queries/useLocationInterventions'
 import useLocationLatestRms from '../hooks/queries/useLocationLatestRms'
 import useLocationRmsList from '../hooks/queries/useLocationRmsList'
@@ -85,6 +87,7 @@ function LocationDetailPage() {
   const { data: monthlyVisits } = useLocationRmsVisits(validId)
   const { data: rmsList } = useLocationRmsList(validId)
   const { data: interventions } = useLocationInterventions(validId)
+  const { data: warrantyData, isLoading: warrantiesLoading } = useWarranties({ location_id: locationId }, !Number.isNaN(locationId))
 
   const updateLocationMutation = useMutation({
     mutationFn: (payload: Parameters<typeof updateLocation>[1]) => updateLocation(locationId, payload),
@@ -114,6 +117,20 @@ function LocationDetailPage() {
 
   const elevatorList = useMemo(() => elevators ?? [], [elevators])
   const faults = useMemo(() => openFindings?.items ?? [], [openFindings])
+  const warranties = useMemo(() => warrantyData?.items ?? [], [warrantyData])
+  const warrantyExpiring = warranties.filter((w) => w.state === 'expiring_soon').length
+  const warrantyCounts = useMemo(() => {
+    const map = new Map<number, { total: number; expiring: number }>()
+    for (const w of warranties) {
+      if (w.state === 'expired') continue
+      const entry = map.get(w.elevator_id) ?? { total: 0, expiring: 0 }
+      entry.total += 1
+      if (w.state === 'expiring_soon') entry.expiring += 1
+      map.set(w.elevator_id, entry)
+    }
+    return map
+  }, [warranties])
+  const highlightWarrantyId = Number(new URLSearchParams(routerLocation.search).get('warranty')) || null
   const monthlyRows = useMemo(() => buildMonthlyRows(monthlyVisits ?? [], location?.rms_frequency ?? 1), [monthlyVisits, location?.rms_frequency])
   const sortedRms = useMemo(
     () => [...(rmsList ?? [])].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
@@ -183,6 +200,7 @@ function LocationDetailPage() {
     { id: 'overview' as const, label: t('locations:locationDetail.tabs.overview') },
     { id: 'elevators' as const, label: t('locations:locationDetail.tabs.elevators'), count: elevatorList.length },
     { id: 'faults' as const, label: t('locations:locationDetail.tabs.faults'), count: faults.length },
+    { id: 'warranties' as const, label: t('locations:locationDetail.tabs.warranties'), count: warranties.length },
     { id: 'history' as const, label: t('locations:locationDetail.tabs.history') },
     { id: 'info' as const, label: t('locations:locationDetail.tabs.info') },
   ]
@@ -238,6 +256,18 @@ function LocationDetailPage() {
             <RmsIcon className="h-3.5 w-3.5" aria-hidden />
             {rmsChip.text}
           </button>
+          {warranties.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setTab('warranties')}
+              data-testid="chip-warranties"
+              data-expiring={warrantyExpiring}
+              className={`${chipBase} ${warrantyExpiring > 0 ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-zinc-200 bg-zinc-50 text-zinc-700'}`}
+            >
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+              {t('locations:locationDetail.chips.warranties', { count: warranties.length })}
+            </button>
+          ) : null}
           <button type="button" onClick={() => setTab('elevators')} data-testid="chip-elevators" className={`${chipBase} border-zinc-200 bg-zinc-50 text-zinc-700`}>
             <Wrench className="h-3.5 w-3.5" aria-hidden />
             {t('locations:locationDetail.chips.elevators', { count: elevatorList.length })}
@@ -314,6 +344,8 @@ function LocationDetailPage() {
             elevators={elevatorList}
             loading={elevatorsLoading}
             faults={faults}
+            warrantyCounts={warrantyCounts}
+            onOpenWarranties={() => setTab('warranties')}
             lastStatusByLabel={lastStatusByLabel}
             isAdmin={isAdmin}
             canWrite={canWrite}
@@ -327,6 +359,16 @@ function LocationDetailPage() {
           />
         ) : null}
         {activeTab === 'faults' ? <FaultsPanel locationId={locationId} elevators={elevatorList} faults={faults} /> : null}
+        {activeTab === 'warranties' ? (
+          <WarrantiesPanel
+            locationId={locationId}
+            elevators={elevatorList}
+            warranties={warranties}
+            loading={warrantiesLoading}
+            isAdmin={isAdmin}
+            highlightId={highlightWarrantyId}
+          />
+        ) : null}
         {activeTab === 'history' ? (
           <HistoryPanel monthlyRows={monthlyRows} rmsList={sortedRms} interventions={interventions ?? []} onPhotos={setPhotosForIntervention} />
         ) : null}

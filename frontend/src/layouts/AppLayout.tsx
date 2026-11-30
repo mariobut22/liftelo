@@ -4,6 +4,7 @@ import {
   BarChart3,
   Building2,
   CalendarDays,
+  ShieldCheck,
   Car,
   ChevronLeft,
   ChevronDown,
@@ -75,6 +76,7 @@ const workGroup: NavGroup = {
     { labelKey: 'nav:items.interventions', to: '/dashboard/interventions', icon: Wrench },
     { labelKey: 'nav:items.workOrders', to: '/dashboard/work-orders', icon: ClipboardList },
     { labelKey: 'nav:items.findings', to: '/dashboard/findings', icon: AlertTriangle },
+    { labelKey: 'nav:items.warranties', to: '/dashboard/warranties', icon: ShieldCheck },
     { labelKey: 'nav:items.calendar', to: '/dashboard/calendar', icon: CalendarDays },
   ],
 }
@@ -118,6 +120,7 @@ const pageTitleKeys: Record<string, string> = {
   '/dashboard/rms-overview': 'nav:items.rmsOverview',
   '/dashboard/interventions': 'nav:items.interventions',
   '/dashboard/findings': 'nav:items.findings',
+  '/dashboard/warranties': 'nav:items.warranties',
   '/dashboard/work-orders': 'nav:items.workOrders',
   '/dashboard/calendar': 'nav:items.calendar',
   '/dashboard/projects': 'nav:items.projects',

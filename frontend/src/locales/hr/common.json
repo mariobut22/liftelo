@@ -340,6 +340,18 @@
       "user_erased": "Ovaj korisnik je izbrisan i ne može se mijenjati.",
       "user_no_email": "Ovaj korisnik nema e-mail adresu.",
       "elevator_limit_reached": "Dosegnut je limit dizala za Vaš paket. Nadogradite paket za dodavanje novih dizala.",
+      "warranty_title_required": "Unesite što jamstvo pokriva.",
+      "warranty_title_too_long": "Naziv jamstva je predug (najviše 150 znakova).",
+      "warranty_text_too_long": "Jedno od tekstualnih polja je predugo.",
+      "warranty_invalid_installed_on": "Unesite ispravan datum ugradnje.",
+      "warranty_installed_on_too_far": "Datum ugradnje je predaleko u budućnosti.",
+      "warranty_invalid_duration": "Trajanje jamstva mora biti između 1 mjeseca i 20 godina.",
+      "elevator_location_mismatch": "Ovo dizalo ne pripada odabranoj lokaciji.",
+      "warranty_not_found": "Jamstvo nije pronađeno.",
+      "warranty_voided": "Ovo jamstvo je već uklonjeno.",
+      "warranties_admin_only": "Jamstvima može upravljati samo administrator.",
+      "warranties_unavailable": "Jamstva još nisu dostupna na ovom poslužitelju.",
+      "warranties_failed": "Zahtjev za jamstvo nije uspio. Pokušajte ponovno.",
       "elevator_limit_exceeded": "Ovo dizalo ne stane u limit Vašeg paketa."
     },
     "elevatorLimitReached": "Dosegnut je limit dizala ({{used}}/{{limit}}). Nadogradite paket za dodavanje novih dizala."

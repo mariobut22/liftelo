@@ -33,6 +33,7 @@ const useIsWide = () => {
 type CalItem =
   | { kind: 'workOrder'; key: string; date: string; id: number; title: string; status: string; location: string | null; assignees: string | null; overdue: boolean }
   | { kind: 'rms'; key: string; date: string; month: string; missing: number; expected: number; locations: string[] }
+  | { kind: 'warranty'; key: string; date: string; locationId: number; title: string; location: string | null; elevator: string | null }
   | { kind: 'recurrence'; key: string; date: string; id: number; title: string; location: string | null }
 
 function Calendar() {
@@ -75,6 +76,9 @@ function Calendar() {
     }
     for (const d of data?.rms_deadlines ?? []) {
       push({ kind: 'rms', key: `rms-${d.month}`, date: d.date, month: d.month, missing: d.missing, expected: d.expected, locations: d.missing_locations.map((l) => l.name) })
+    }
+    for (const w of data?.warranties ?? []) {
+      push({ kind: 'warranty', key: `war-${w.id}`, date: w.date, locationId: w.location_id, title: w.title, location: w.location_name, elevator: w.elevator_label })
     }
     for (const r of data?.recurrences ?? []) {
       push({ kind: 'recurrence', key: `rec-${r.recurrence_id}-${r.date}`, date: r.date, id: r.recurrence_id, title: r.title, location: r.location_name })
@@ -133,6 +137,20 @@ function Calendar() {
         </Link>
       )
     }
+    if (item.kind === 'warranty') {
+      return (
+        <Link
+          key={item.key}
+          to={`/dashboard/locations/${item.locationId}#warranties`}
+          data-testid="cal-item"
+          data-kind="warranty"
+          className={`${base} border-violet-200 bg-violet-50 text-violet-800`}
+        >
+          <span className="block truncate font-medium">{t('warrantyItem', { title: item.title })}</span>
+          {!compact ? <span className="block truncate opacity-80">{[item.elevator, item.location].filter(Boolean).join(' · ')}</span> : null}
+        </Link>
+      )
+    }
     const tone = 'border-dashed border-zinc-300 bg-white text-zinc-700'
     const content = (
       <>
@@ -176,6 +194,7 @@ function Calendar() {
         <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded border border-blue-200 bg-blue-50" />{t('legend.workOrder')}</span>
         <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded border border-amber-200 bg-amber-50" />{t('legend.rms')}</span>
         <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded border border-dashed border-zinc-300 bg-white" />{t('legend.recurring')}</span>
+        <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded border border-violet-200 bg-violet-50" />{t('legend.warranty')}</span>
       </div>
 
       {error ? <p data-testid="cal-error" className="text-sm text-rose-600">{error instanceof Error && error.message ? error.message : t('loadFailed')}</p> : null}

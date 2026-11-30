@@ -94,7 +94,8 @@
       "elevators": "Dizala",
       "faults": "Kvarovi",
       "history": "Povijest",
-      "info": "Podaci"
+      "info": "Podaci",
+      "warranties": "Jamstva"
     },
     "actions": {
       "newRms": "Novi RMS",
@@ -118,7 +119,10 @@
       "rmsNotDue": "Ovaj mjesec nema RMS-a",
       "elevators_one": "{{count}} dizalo",
       "elevators_few": "{{count}} dizala",
-      "elevators_other": "{{count}} dizala"
+      "elevators_other": "{{count}} dizala",
+      "warranties_one": "{{count}} jamstvo",
+      "warranties_few": "{{count}} jamstva",
+      "warranties_other": "{{count}} jamstava"
     },
     "overview": {
       "faults": "Otvoreni kvarovi",
@@ -141,6 +145,10 @@
       "faultsBadge_few": "{{count}} otvorena kvara",
       "faultsBadge_other": "{{count}} otvorenih kvarova",
       "noFaultsBadge": "Nema kvarova",
+      "warrantiesBadge_one": "{{count}} jamstvo",
+      "warrantiesBadge_few": "{{count}} jamstva",
+      "warrantiesBadge_other": "{{count}} jamstava",
+      "warrantyExpiringBadge": "{{count}} istječe",
       "lastStatus": "Status zadnjeg RMS-a",
       "emptyText": "Dodajte prvo dizalo da biste mogli bilježiti RMS i intervencije."
     },

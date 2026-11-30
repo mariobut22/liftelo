@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { isCompanyAdmin } = require('../utils/membership');
+const { hasWarrantiesTable, todayYmd, SELECT_SQL, serialize } = require('../utils/warranties');
 
 const MIN_LENGTH = 2;
 const MAX_LENGTH = 100;
@@ -16,7 +17,7 @@ router.get('/', async (req, res) => {
   try {
     const companyId = req.companyId;
     const raw = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, MAX_LENGTH) : '';
-    const empty = { locations: [], elevators: [], vehicles: [], rms: [], interventions: [], work_orders: [] };
+    const empty = { locations: [], elevators: [], vehicles: [], rms: [], interventions: [], work_orders: [], warranties: [] };
     if (raw.length < MIN_LENGTH) {
       return res.json({ query: raw, ...empty });
     }
@@ -91,6 +92,24 @@ router.get('/', async (req, res) => {
       [companyId, like, like, numeric]
     );
 
+    // Warranties (title / supplier / document no.; same read rules as everyone: all roles; voided ones are hidden)
+    let warranties = [];
+    if (await hasWarrantiesTable()) {
+      const today = todayYmd();
+      const [warrantyRows] = await db.query(
+        `${SELECT_SQL}
+         WHERE w.company_id = ? AND w.voided_at IS NULL
+           AND (w.title LIKE ? ESCAPE '!' OR w.supplier LIKE ? ESCAPE '!' OR w.document_ref LIKE ? ESCAPE '!')
+         ORDER BY w.created_at DESC, w.id DESC
+         LIMIT ${LIMIT}`,
+        [companyId, like, like, like]
+      );
+      warranties = warrantyRows.map((r) => {
+        const w = serialize(r, today);
+        return { id: w.id, title: w.title, supplier: w.supplier, location_id: w.location_id, location_name: w.location_name, elevator_label: w.elevator_label, end_date: w.end_date, state: w.state };
+      });
+    }
+
     return res.json({
       query: raw,
       locations,
@@ -98,7 +117,8 @@ router.get('/', async (req, res) => {
       vehicles,
       rms,
       interventions,
-      work_orders: workOrders
+      work_orders: workOrders,
+      warranties
     });
   } catch (err) {
     console.error('Search error:', err);

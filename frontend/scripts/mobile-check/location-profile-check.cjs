@@ -48,9 +48,9 @@ const hashOf = (page) => new URL(page.url()).hash
         await go()
         check(`${tag}: h1 is the building name`, (await page.locator('h1').innerText()).includes('Stambena zgrada'))
         check(`${tag}: address under the name`, (await page.getByTestId('location-header').innerText()).includes('Ulica kralja Zvonimira'))
-        check(`${tag}: tablist has 5 tabs with translated labels`, (await tabs.count()) === 5 && (await page.getByRole('tablist').getAttribute('aria-label')) === L.tabsLabel)
+        check(`${tag}: tablist has 6 tabs with translated labels`, (await tabs.count()) === 6 && (await page.getByRole('tablist').getAttribute('aria-label')) === L.tabsLabel)
         const names = await tabs.evaluateAll((els) => els.map((e) => e.textContent))
-        check(`${tag}: labels = ${['overview', 'elevators', 'faults', 'history', 'info'].map(tabLabel).join('/')}`, ['overview', 'elevators', 'faults', 'history', 'info'].every((id, i) => names[i].startsWith(tabLabel(id))), names.join('|'))
+        check(`${tag}: labels = ${['overview', 'elevators', 'faults', 'warranties', 'history', 'info'].map(tabLabel).join('/')}`, ['overview', 'elevators', 'faults', 'warranties', 'history', 'info'].every((id, i) => names[i].startsWith(tabLabel(id))), names.join('|'))
         check(`${tag}: Overview selected, URL has no hash`, (await page.getByRole('tab', { name: tabLabel('overview') }).getAttribute('aria-selected')) === 'true' && hashOf(page) === '')
         check(`${tag}: tabpanel labelled by the selected tab`, (await page.getByRole('tabpanel').getAttribute('aria-labelledby')) === 'loc-tab-overview')
         check(`${tag}: chips: 2 open faults (rose/amber severity), RMS done this month, 2 elevators`,

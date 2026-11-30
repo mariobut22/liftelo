@@ -202,7 +202,8 @@ const calendarFor = (url, role) => {
     if (inRange(date)) deadlines.push({ date, month: date.slice(0, 7), expected: 3, done: date < ymdLocal(new Date()) ? 3 : 1, missing: date < ymdLocal(new Date()) ? 0 : 2, missing_locations: date < ymdLocal(new Date()) ? [] : [{ id: 2, name: locations[1].name }, { id: 3, name: locations[2].name }] })
   }
   const rec = { recurrence_id: 5, date: addDaysLocal(5), title: 'Godišnji pregled strojarnice', location_name: locations[0].name, frequency: 'yearly' }
-  return { from, to, role, work_orders: orders, rms_deadlines: deadlines, recurrences: inRange(rec.date) ? [rec] : [] }
+  const warranties = warrantiesDb.filter((w) => !w.voided_at).map(warrantyView).filter((w) => inRange(w.end_date)).map((w) => ({ id: w.id, date: w.end_date, title: w.title, location_id: w.location_id, location_name: w.location_name, elevator_label: w.elevator_label }))
+  return { from, to, role, work_orders: orders, rms_deadlines: deadlines, recurrences: inRange(rec.date) ? [rec] : [], warranties }
 }
 
 // Report signatures (report-signature-check.cjs): derived state per report (id 1 waiting for the client, 2 completed, 3 closed
@@ -340,16 +341,92 @@ const companyUsersApi = (method, url, scenario) => {
   return {}
 }
 
+
+// Warranties (warranties-check.cjs): stateful fake of /api/warranties (+ summary, search and calendar entries). State is DERIVED here like on
+// the server (end = installed_on + months, expiring_soon <= 60 days). resetWarranties() restores the seed; setWarrantiesFail(true) = 500.
+const wMonthsAdd = (ymd, months) => { const [y, m, dd] = ymd.split('-').map(Number); const t0 = y * 12 + (m - 1) + months; const yy = Math.floor(t0 / 12); const mm = t0 % 12; const last = new Date(yy, mm + 1, 0).getDate(); return `${yy}-${String(mm + 1).padStart(2, '0')}-${String(Math.min(dd, last)).padStart(2, '0')}` }
+const wDaysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5)
+const wAddDays = (n) => { const dt = new Date(); dt.setDate(dt.getDate() + n); return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}` }
+// seed: installed dates chosen so the END dates are relative to today (months are 24, 12, 6, 36)
+const wInstalledFor = (endOffsetDays, months) => { const end = wAddDays(endOffsetDays); const [y, m, dd] = end.split('-').map(Number); const t0 = y * 12 + (m - 1) - months; const yy = Math.floor(t0 / 12); const mm = t0 % 12; return `${yy}-${String(mm + 1).padStart(2, '0')}-${String(Math.min(dd, new Date(yy, mm + 1, 0).getDate())).padStart(2, '0')}` }
+const seedWarranties = () => [
+  { id: 1, location_id: 1, elevator_id: 11, title: 'Frekvencijski regulator Yaskawa', supplier: 'Yaskawa', document_ref: 'R-2026/114', notes: 'Račun u mapi', installed_on: wInstalledFor(400, 24), duration_months: 24, voided_at: null },
+  { id: 2, location_id: 1, elevator_id: 11, title: 'Užad', supplier: null, document_ref: null, notes: null, installed_on: wInstalledFor(20, 12), duration_months: 12, voided_at: null },
+  { id: 3, location_id: 1, elevator_id: 12, title: 'Vrata kabine', supplier: 'Wittur', document_ref: null, notes: null, installed_on: wInstalledFor(-100, 36), duration_months: 36, voided_at: null },
+  { id: 4, location_id: 2, elevator_id: 21, title: 'Upravljačka kartica', supplier: 'Kone', document_ref: 'F-88', notes: null, installed_on: wInstalledFor(45, 24), duration_months: 24, voided_at: null },
+]
+let warrantiesDb = seedWarranties()
+let warrantyNextId = 100
+let warrantiesFail = false
+const warrantyView = (w) => {
+  const end = wMonthsAdd(w.installed_on, w.duration_months)
+  const daysLeft = wDaysBetween(wAddDays(0), end)
+  const loc = locations.find((l) => l.id === w.location_id)
+  const el = loc && loc.elevators.find((e) => e.id === w.elevator_id)
+  return { ...w, end_date: end, days_left: daysLeft, state: daysLeft < 0 ? 'expired' : daysLeft <= 60 ? 'expiring_soon' : 'active', starts_in_future: w.installed_on > wAddDays(0), location_name: loc ? loc.name : null, elevator_label: el ? el.label : null, created_by: 1, created_at: d(3) }
+}
+const warrantiesApi = (method, url, scenario) => {
+  if (warrantiesFail) return { __status: 500, body: { error: 'x', code: 'warranties_failed' } }
+  const p = url.pathname.replace(/^\/api/, '')
+  const viewer = scenario === 'viewer'
+  const admin = scenario === 'admin' || scenario === 'admin-ok' || scenario === 'superadmin'
+  let body = {}
+  try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+  if (p === '/warranties/summary') {
+    const live = warrantiesDb.filter((w) => !w.voided_at).map(warrantyView)
+    const inForce = live.filter((w) => w.state !== 'expired').sort((a, b) => (a.end_date < b.end_date ? -1 : 1))
+    const expiring = live.filter((w) => w.state === 'expiring_soon').length
+    return { today: wAddDays(0), active: live.filter((w) => w.state === 'active').length, expiring, expired: live.filter((w) => w.state === 'expired').length, in_force: inForce.length, soonest: inForce.slice(0, 5) }
+  }
+  if (method === 'GET' && p === '/warranties') {
+    const q = url.searchParams
+    let list = warrantiesDb.filter((w) => admin && q.get('include_voided') === '1' ? true : !w.voided_at).map((w) => ({ ...warrantyView(w), voided_at: w.voided_at }))
+    if (q.get('location_id')) list = list.filter((w) => w.location_id === Number(q.get('location_id')))
+    if (q.get('elevator_id')) list = list.filter((w) => w.elevator_id === Number(q.get('elevator_id')))
+    const st = q.get('state')
+    if (st === 'active') list = list.filter((w) => w.state === 'active')
+    else if (st === 'expiring') list = list.filter((w) => w.state === 'expiring_soon')
+    else if (st === 'expired') list = list.filter((w) => w.state === 'expired')
+    else if (st === 'in_force') list = list.filter((w) => w.state !== 'expired')
+    if (q.get('expiring_within_days')) list = list.filter((w) => w.days_left >= 0 && w.days_left <= Number(q.get('expiring_within_days')))
+    list.sort((a, b) => ((a.state === 'expired') - (b.state === 'expired')) || (a.state === 'expired' ? (a.end_date < b.end_date ? 1 : -1) : (a.end_date < b.end_date ? -1 : 1)))
+    return { items: list, today: wAddDays(0) }
+  }
+  if (method === 'POST' && p === '/warranties') {
+    if (viewer) return { __status: 403, body: { error: 'x', code: 'viewer_read_only' } }
+    if (!admin) return { __status: 403, body: { error: 'x', code: 'warranties_admin_only' } }
+    warrantiesDb.push({ id: warrantyNextId++, location_id: body.location_id, elevator_id: body.elevator_id, title: body.title, supplier: body.supplier || null, document_ref: body.document_ref || null, notes: body.notes || null, installed_on: body.installed_on, duration_months: body.duration_months, voided_at: null })
+    warrantyPosts.push(body)
+    return { __status: 201, body: warrantyView(warrantiesDb[warrantiesDb.length - 1]) }
+  }
+  const m1 = p.match(/^\/warranties\/(\d+)$/)
+  if (m1 && (method === 'PUT' || method === 'DELETE')) {
+    if (viewer) return { __status: 403, body: { error: 'x', code: 'viewer_read_only' } }
+    if (!admin) return { __status: 403, body: { error: 'x', code: 'warranties_admin_only' } }
+    const w = warrantiesDb.find((x) => x.id === Number(m1[1]))
+    if (!w) return { __status: 404, body: { error: 'x', code: 'warranty_not_found' } }
+    if (method === 'DELETE') { w.voided_at = new Date().toISOString(); warrantyDeletes.push(w.id); return { id: w.id, voided: true } }
+    Object.assign(w, { title: body.title, supplier: body.supplier || null, document_ref: body.document_ref || null, notes: body.notes || null, installed_on: body.installed_on, duration_months: body.duration_months, elevator_id: body.elevator_id })
+    warrantyPuts.push({ id: w.id, ...body })
+    return warrantyView(w)
+  }
+  return {}
+}
+const warrantyPosts = []
+const warrantyPuts = []
+const warrantyDeletes = []
+
 // role: admin | superadmin | technician | admin-ok (admin with nothing needing attention on the home page)
 function resolve(method, url, scenario) {
   let m0
   const viewer = scenario === 'viewer'
   const role = scenario === 'admin-ok' ? 'admin' : viewer ? 'technician' : scenario
   const p = url.pathname.replace(/^\/api/, '')
+  if (p.startsWith('/warranties')) return warrantiesApi(method, url, scenario)
   if (p === '/search') { // global search (search-check.cjs): case-insensitive contains, 5 per type, vehicles only for admins
     if (searchFail) return { __status: 500, body: { error: 'x' } }
     const q = (url.searchParams.get('q') || '').trim().toLowerCase()
-    const empty = { query: q, locations: [], elevators: [], vehicles: [], rms: [], interventions: [], work_orders: [] }
+    const empty = { query: q, locations: [], elevators: [], vehicles: [], rms: [], interventions: [], work_orders: [], warranties: [] }
     if (q.length < 2) return empty
     const has = (v) => String(v || '').toLowerCase().includes(q)
     const num = /^#?\d+$/.test(q) ? Number(q.replace('#', '')) : -1
@@ -363,6 +440,7 @@ function resolve(method, url, scenario) {
       rms: byLoc(rms, (r) => ({ date: r.visit_date })),
       interventions: byLoc([1, 2, 3].map((i) => intervention(i)), (r) => ({ date: r.date })),
       work_orders: byLoc(wo, (r) => ({ status: r.status, due_date: r.due_date })),
+      warranties: warrantiesDb.filter((w) => !w.voided_at && (has(w.title) || has(w.supplier) || has(w.document_ref))).slice(0, 5).map((w) => { const v = warrantyView(w); return { id: v.id, title: v.title, supplier: v.supplier, location_id: v.location_id, location_name: v.location_name, elevator_label: v.elevator_label, end_date: v.end_date, state: v.state } }),
     }
   }
   if (p.startsWith('/company-users')) return companyUsersApi(method, url, scenario)
@@ -688,6 +766,9 @@ module.exports = {
   setPushTestSent: (n) => { pushState.testSent = n },
   pushCalls: () => pushState.calls.slice(),
   setOvwVisitsFail: (v) => { ovwVisitsFail = v }, // rms-overview-check.cjs: GET /rms-overview/visits answers 500
+  resetWarranties: () => { warrantiesDb = seedWarranties(); warrantyNextId = 100; warrantiesFail = false; warrantyPosts.length = 0; warrantyPuts.length = 0; warrantyDeletes.length = 0 }, // warranties-check.cjs
+  setWarrantiesFail: (v) => { warrantiesFail = v },
+  warrantyPosts, warrantyPuts, warrantyDeletes, // bodies of POST/PUT and ids of DELETE /api/warranties
   setDeadlines: (v) => { deadlinesFixture = v }, // rms-deadlines-check.cjs: fixture of GET /rms/deadlines (null = default)
   setVerify: (v) => { sigVerify = v },
   setSignatureState: (type, id, state) => { sigStates.set(type + ':' + id, state) }, // intervention-detail-check.cjs: e.g. ('intervention', 2, 'unsigned')
@@ -716,6 +797,7 @@ module.exports = {
     }
     if (req.method() === 'PUT' && url.pathname === '/api/users/me/language') { try { userLanguage = JSON.parse(req.postData()).language } catch { /* ignore */ } } // like the real backend: the account language is persisted
     if (req.method() === 'POST' && (url.pathname === '/api/elevators/qr-labels' || url.pathname.startsWith('/api/findings'))) url.searchParams.set('__body', req.postData() || '{}')
+    if (['POST', 'PUT'].includes(req.method()) && url.pathname.startsWith('/api/warranties')) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && url.pathname === '/api/company/branding') url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && /^\/api\/work-orders\/\d+\/items$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
     if (['POST', 'PATCH'].includes(req.method()) && (url.pathname === '/api/work-orders' || url.pathname.startsWith('/api/work-order-recurrences'))) url.searchParams.set('__body', req.postData() || '{}')

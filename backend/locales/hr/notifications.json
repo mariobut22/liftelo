@@ -27,6 +27,10 @@
     "title": "Kvar prijavljen kao popravljen",
     "message": "Serviser je prijavio da je kvar na {{elevator}} ({{location}}) popravljen u intervenciji #{{intervention}}. Provjerite i označite kao riješeno."
   },
+  "warrantyExpiring": {
+    "title": "Jamstvo uskoro istječe",
+    "message": "{{title}} na {{elevator}} ({{location}}) istječe {{date}} (preostalo dana: {{days}}). Provjerite treba li zamjena ili reklamacija."
+  },
   "rmsDeadline": {
     "title": "Približava se rok za RMS",
     "message": "Dana do kraja mjeseca: {{days}}. Lokacija još bez RMS-a: {{count}}. Otvorite RMS pregled za popis."

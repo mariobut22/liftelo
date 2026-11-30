@@ -22,7 +22,7 @@ const check = (name, ok, extra = '') => { if (ok) passes += 1; else failures += 
 const ROUTES = [
   '/dashboard/home', '/dashboard/locations', '/dashboard/locations/1', '/dashboard/rms', '/dashboard/rms/1', '/dashboard/rms-overview',
   '/dashboard/interventions', '/dashboard/interventions/1', '/dashboard/work-orders', '/dashboard/work-orders/1', '/dashboard/work-orders/recurring',
-  '/dashboard/findings', '/dashboard/calendar', '/dashboard/vehicles', '/dashboard/projects', '/dashboard/projects/1', '/dashboard/users',
+  '/dashboard/findings', '/dashboard/warranties', '/dashboard/calendar', '/dashboard/vehicles', '/dashboard/projects', '/dashboard/projects/1', '/dashboard/users',
   '/dashboard/users/1', '/dashboard/users/activity', '/dashboard/sessions', '/dashboard/settings', '/dashboard/profile', '/dashboard/stats',
   '/dashboard/import', '/dashboard/qr-labels', '/dashboard/outbox',
 ]

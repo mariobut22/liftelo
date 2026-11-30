@@ -10,9 +10,11 @@
   "noItemsDay": "Nothing",
   "legend": {
     "workOrder": "Work order",
+    "warranty": "Warranty ends",
     "rms": "RMS deadline",
     "recurring": "Recurring (not created yet)"
   },
+  "warrantyItem": "Warranty ends: {{title}}",
   "rmsMissing": "RMS due: {{missing}} of {{expected}} locations missing",
   "rmsDone": "RMS done ({{expected}} locations)",
   "rmsShort": "RMS missing {{missing}}/{{expected}}",

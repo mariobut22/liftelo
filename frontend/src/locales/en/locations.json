@@ -94,7 +94,8 @@
       "elevators": "Elevators",
       "faults": "Faults",
       "history": "History",
-      "info": "Info"
+      "info": "Info",
+      "warranties": "Warranties"
     },
     "actions": {
       "newRms": "New RMS",
@@ -116,7 +117,9 @@
       "rmsLate": "RMS late",
       "rmsNotDue": "No RMS due this month",
       "elevators_one": "{{count}} elevator",
-      "elevators_other": "{{count}} elevators"
+      "elevators_other": "{{count}} elevators",
+      "warranties_one": "{{count}} warranty",
+      "warranties_other": "{{count}} warranties"
     },
     "overview": {
       "faults": "Open faults",
@@ -138,6 +141,9 @@
       "faultsBadge_one": "{{count}} open fault",
       "faultsBadge_other": "{{count}} open faults",
       "noFaultsBadge": "No faults",
+      "warrantiesBadge_one": "{{count}} warranty",
+      "warrantiesBadge_other": "{{count}} warranties",
+      "warrantyExpiringBadge": "{{count}} expiring",
       "lastStatus": "Last RMS status",
       "emptyText": "Add the first elevator to start recording RMS and interventions."
     },

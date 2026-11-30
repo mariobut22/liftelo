@@ -105,6 +105,11 @@ Stripe cijene i `stripe_price_id` (do tada plaćeni paketi se aktiviraju samo pr
 4. Smoke test: login, Postavke -> Pretplata (dizala x/y), Korisnici, Kalendar, nova lokacija s dizalom.
 5. Web: spojiti `website-redesign` u `develop` (automatski deploy na liftelo.app).
 
+## IZDANJE 2026-12b (jamstva)
+1. Backup baze (isti postupak kao u izdanju 2026-12). Migracija je jedna aditivna `CREATE TABLE IF NOT EXISTS`: `backend/migrations/20261203_warranties.sql`, paket za ručno pokretanje `docs/production-migrations-2026-12b.sql` (workflow "Production migrate" još nema izbor za njega; dodaje se tek ako Mario želi, jer to dira produkcijski workflow).
+2. Bez migracije aplikacija radi (jamstva se samo ne prikazuju; API 503 `warranties_unavailable`), pa redoslijed migracije i PR-a nije kritičan; preporuka: migracija prije spajanja PR-a.
+3. Provjera nakon izdanja: `SELECT COUNT(*) FROM warranties;` (0 na početku), u aplikaciji Lokacija > Jamstva > dodaj jamstvo; kartica na Početnoj.
+
 ## 9. Public launch checklist (javna registracija -> probni rok -> plaćanje; dodano 2026-11-29)
 Cilj: stranac otvori `app.liftelo.app/register`, dobije 14 dana, plati karticom. Redoslijed; svaki korak označi kad je gotov. Imena env varijabli (vrijednosti NIKAD u git/dokumente):
 1. **Stripe cijene (Mario):** u Stripeu (račun AS GROUP ADRIA) napraviti 3 mjesečne cijene (iznosi = `subscription_plans.price_cents`, trenutno 149 / 299 / 649 EUR bez PDV-a prema odluci 2026-12-01; provjeriti u bazi) i upisati njihove ID-eve u `subscription_plans.stripe_price_id` (`starter`, `pro`, `corporate`) – SQL ručno na produkciji nakon backupa ili superadmin/ops. Dok nisu upisani, UI pokazuje "Online plaćanje još nije dostupno" (nema greške, ali nitko ne može platiti).

@@ -10,9 +10,11 @@
   "noItemsDay": "Ništa",
   "legend": {
     "workOrder": "Radni nalog",
+    "warranty": "Istek jamstva",
     "rms": "RMS rok",
     "recurring": "Ponavljajući (još nije stvoren)"
   },
+  "warrantyItem": "Istek jamstva: {{title}}",
   "rmsMissing": "RMS rok: nedostaje {{missing}} od {{expected}} lokacija",
   "rmsDone": "RMS gotov ({{expected}} lokacija)",
   "rmsShort": "RMS nedostaje {{missing}}/{{expected}}",

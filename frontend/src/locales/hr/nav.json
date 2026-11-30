@@ -9,7 +9,8 @@
     "error": "Pretraga nije uspjela. Provjeri vezu i pokušaj ponovno.",
     "rmsVisit": "RMS posjet #{{id}}",
     "intervention": "Intervencija #{{id}}",
-    "workOrder": "Radni nalog #{{id}}"
+    "workOrder": "Radni nalog #{{id}}",
+    "warrantyUntil": "do {{date}}"
   },
   "accessDialog": {
     "serviceCurrentlyDisabled": "Usluga je trenutno onemogućena",
@@ -62,6 +63,7 @@
     "interventions": "Intervencije",
     "findings": "Kvarovi",
     "workOrders": "Radni nalozi",
+    "warranties": "Jamstva",
     "projects": "Projekti",
     "vehicles": "Vozila",
     "users": "Korisnici",

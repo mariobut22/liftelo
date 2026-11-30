@@ -340,6 +340,18 @@
       "user_erased": "This user has been erased and cannot be changed.",
       "user_no_email": "This user has no e-mail address.",
       "elevator_limit_reached": "The elevator limit of your plan has been reached. Upgrade your plan to add more elevators.",
+      "warranty_title_required": "Enter what the warranty covers.",
+      "warranty_title_too_long": "The warranty title is too long (max 150 characters).",
+      "warranty_text_too_long": "One of the text fields is too long.",
+      "warranty_invalid_installed_on": "Enter a valid installation date.",
+      "warranty_installed_on_too_far": "The installation date is too far in the future.",
+      "warranty_invalid_duration": "The warranty duration must be between 1 month and 20 years.",
+      "elevator_location_mismatch": "This elevator does not belong to the selected location.",
+      "warranty_not_found": "Warranty not found.",
+      "warranty_voided": "This warranty has already been removed.",
+      "warranties_admin_only": "Only an administrator can manage warranties.",
+      "warranties_unavailable": "Warranties are not available yet on this server.",
+      "warranties_failed": "The warranty request failed. Try again.",
       "elevator_limit_exceeded": "This elevator does not fit into your plan limit."
     },
     "elevatorLimitReached": "Elevator limit reached ({{used}}/{{limit}}). Upgrade your plan to add more elevators."
