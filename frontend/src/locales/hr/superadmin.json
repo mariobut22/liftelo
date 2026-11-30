@@ -236,6 +236,7 @@
       "newRole": "Nova uloga",
       "reason": "Razlog",
       "reasonPlaceholder": "Zašto to radiš?",
+      "fillRequired": "Upiši razlog (najmanje 5 znakova) i svoju lozinku da se gumb omogući.",
       "reasonHint": "Obavezno, najmanje 5 znakova. Sprema se u audit log.",
       "password": "Tvoja lozinka",
       "passwordHint": "Za potvrdu ponovno upiši svoju superadmin lozinku. Ne sprema se."

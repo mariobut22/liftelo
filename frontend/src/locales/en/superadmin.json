@@ -231,6 +231,7 @@
       "newRole": "New role",
       "reason": "Reason",
       "reasonPlaceholder": "Why are you doing this?",
+      "fillRequired": "Fill in the reason (at least 5 characters) and your password to enable the button.",
       "reasonHint": "Required, at least 5 characters. Saved in the audit log.",
       "password": "Your password",
       "passwordHint": "Re-enter your own superadmin password to confirm. It is never stored."
