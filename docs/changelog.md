@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-11-30 – Superadmin dijalog: vidljiv brojač znakova razloga
+· glavna sesija · polje Razlog: placeholder i uputa pokazuju "najmanje 5 znakova" i brojač (n/5, žuto dok nije dovoljno). Ključevi `superadmin:companyDetail.fields.reasonPlaceholder|reasonHint` (en/hr). Bez promjena baze.
+
 ## 2026-11-30 – Superadmin dijalog: cijeli dijalog se skrola, gumbi u jednom redu
 · glavna sesija · `CompanyActionDialog`: zaglavlje, polja i gumbi su u jednom području koje se skrola (prije su zaglavlje i podnožje zauzimali većinu ekrana kad je otvorena tipkovnica); gumbi Odustani/Potvrdi u istom redu. Bez promjena baze.
 

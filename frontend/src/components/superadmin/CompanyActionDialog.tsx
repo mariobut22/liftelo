@@ -301,7 +301,7 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
               placeholder={t('companyDetail.fields.reasonPlaceholder')}
               className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 placeholder:text-zinc-400"
             />
-            <p className="text-xs text-zinc-500">{t('companyDetail.fields.reasonHint')}</p>
+            <p className={`text-xs ${reasonValid ? 'text-zinc-500' : 'text-amber-700'}`}>{t('companyDetail.fields.reasonHint', { count: reason.trim().length })}</p>
           </div>
           <div className="space-y-1.5">
             <label htmlFor="sa-password" className={LABEL_CLASS}>{t('companyDetail.fields.password')}</label>

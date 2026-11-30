@@ -230,9 +230,9 @@
       "limitsHint": "Overrides apply on top of the plan. 0 to 1000. Existing members are not removed when a limit is lowered.",
       "newRole": "New role",
       "reason": "Reason",
-      "reasonPlaceholder": "Why are you doing this?",
+      "reasonPlaceholder": "At least 5 characters, e.g. \"Partner pilot\"",
       "fillRequired": "Fill in the reason (at least 5 characters) and your password to enable the button.",
-      "reasonHint": "Required, at least 5 characters. Saved in the audit log.",
+      "reasonHint": "Required, at least 5 characters ({{count}}/5). Saved in the audit log.",
       "password": "Your password",
       "passwordHint": "Re-enter your own superadmin password to confirm. It is never stored."
     },
