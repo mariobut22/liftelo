@@ -3,6 +3,18 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-11-30 – Superadmin dijalog: vidljiv brojač znakova razloga
+· glavna sesija · polje Razlog: placeholder i uputa pokazuju "najmanje 5 znakova" i brojač (n/5, žuto dok nije dovoljno). Ključevi `superadmin:companyDetail.fields.reasonPlaceholder|reasonHint` (en/hr). Bez promjena baze.
+
+## 2026-11-30 – Superadmin dijalog: cijeli dijalog se skrola, gumbi u jednom redu
+· glavna sesija · `CompanyActionDialog`: zaglavlje, polja i gumbi su u jednom području koje se skrola (prije su zaglavlje i podnožje zauzimali većinu ekrana kad je otvorena tipkovnica); gumbi Odustani/Potvrdi u istom redu. Bez promjena baze.
+
+## 2026-11-30 – Dijalozi na mobitelu: tipkovnica + razlog onemogućenog gumba (superadmin)
+· glavna sesija · `components/ui/dialog.tsx`: dijalog se na mobitelu drži pri vrhu vidljivog dijela ekrana i visina prati `visualViewport` (CSS varijable `--app-vvh/--app-vvt`), pa polje lozinke ostaje vidljivo kad se otvori tipkovnica (iOS). `CompanyActionDialog`: kad je gumb onemogućen, ispod forme piše zašto (razlog min. 5 znakova + lozinka). Ključ `superadmin:companyDetail.fields.fillRequired` (en/hr). Bez promjena baze.
+
+## 2026-11-30 – Production migrate: opcija release_2026_12b (jamstva)
+· glavna sesija · workflow `production-migrate.yml` dobio izbor `release_2026_12b` (docs/production-migrations-2026-12b.sql, samo tablica `warranties`, CREATE IF NOT EXISTS); isti backup/provjera kao ostali paketi, očekivane cijene 149/299/649. Korištenje: Actions > Production migrate > ref develop > sql release_2026_12b.
+
 ## 2026-12-03 – Jamstva (warranties): evidencija jamstava po dizalu, stanja, podsjetnici, Početna, pretraga, kalendar
 - **Tko:** coder · **Commit:** vidi `git log -- backend/routes/warranties.js`
 - **Mario:** na svakoj lokaciji admin može upisati jamstvo za određeno DIZALO (što je, datum ugradnje, trajanje, dobavljač, br. dokumenta, napomena); aplikacija pokazuje što je aktivno, uskoro istječe i isteklo; obavijest kod popravka da je dio pod jamstvom.

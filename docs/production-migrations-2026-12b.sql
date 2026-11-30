@@ -1,8 +1,8 @@
 -- ==============================================================================================
 -- Liftelo: produkcijske migracije za izdanje 2026-12b (jamstva), develop -> main.
 -- Nadograđuje paket 2026-12 (docs/production-migrations-2026-12.sql). Sadrži SAMO 20261203_warranties.sql.
--- Aditivno i sigurno za ponovno pokretanje (CREATE TABLE IF NOT EXISTS). Pokreće Mario RUČNO nakon backupa baze
--- (workflow "Production migrate" još nema izbor za ovaj paket; ne dodaje se da se ne dira produkcijski workflow).
+-- Aditivno i sigurno za ponovno pokretanje (CREATE TABLE IF NOT EXISTS). Pokreće se workflowom "Production migrate"
+-- (sql = release_2026_12b; backup je automatski) ili ručno nakon backupa baze.
 -- Bez ove migracije aplikacija radi: API jamstava odgovara 503 warranties_unavailable, pretraga/kalendar/Početna ne prikazuju jamstva.
 -- ==============================================================================================
 

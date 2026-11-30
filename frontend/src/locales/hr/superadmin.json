@@ -235,8 +235,9 @@
       "limitsHint": "Prilagodbe vrijede povrh plana. Od 0 do 1000. Postojeći članovi se ne uklanjaju kad se limit snizi.",
       "newRole": "Nova uloga",
       "reason": "Razlog",
-      "reasonPlaceholder": "Zašto to radiš?",
-      "reasonHint": "Obavezno, najmanje 5 znakova. Sprema se u audit log.",
+      "reasonPlaceholder": "Najmanje 5 znakova, npr. \"Partnerski pilot\"",
+      "fillRequired": "Upiši razlog (najmanje 5 znakova) i svoju lozinku da se gumb omogući.",
+      "reasonHint": "Obavezno, najmanje 5 znakova ({{count}}/5). Sprema se u audit log.",
       "password": "Tvoja lozinka",
       "passwordHint": "Za potvrdu ponovno upiši svoju superadmin lozinku. Ne sprema se."
     },

@@ -106,7 +106,7 @@ Stripe cijene i `stripe_price_id` (do tada plaćeni paketi se aktiviraju samo pr
 5. Web: spojiti `website-redesign` u `develop` (automatski deploy na liftelo.app).
 
 ## IZDANJE 2026-12b (jamstva)
-1. Backup baze (isti postupak kao u izdanju 2026-12). Migracija je jedna aditivna `CREATE TABLE IF NOT EXISTS`: `backend/migrations/20261203_warranties.sql`, paket za ručno pokretanje `docs/production-migrations-2026-12b.sql` (workflow "Production migrate" još nema izbor za njega; dodaje se tek ako Mario želi, jer to dira produkcijski workflow).
+1. Backup baze (isti postupak kao u izdanju 2026-12). Migracija je jedna aditivna `CREATE TABLE IF NOT EXISTS`: `backend/migrations/20261203_warranties.sql`, paket `docs/production-migrations-2026-12b.sql`; pokreće se workflowom "Production migrate" (ref `develop`, target production, sql `release_2026_12b`, confirm `MIGRIRAJ PRODUKCIJU`; backup se radi automatski; provjera cijena mora ostati `VERIFIED`).
 2. Bez migracije aplikacija radi (jamstva se samo ne prikazuju; API 503 `warranties_unavailable`), pa redoslijed migracije i PR-a nije kritičan; preporuka: migracija prije spajanja PR-a.
 3. Provjera nakon izdanja: `SELECT COUNT(*) FROM warranties;` (0 na početku), u aplikaciji Lokacija > Jamstva > dodaj jamstvo; kartica na Početnoj.
 
