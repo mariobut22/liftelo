@@ -3,6 +3,11 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-03 – Priprema izdanja 2026-12: paket produkcijskih migracija + workflow
+- **Tko:** Claude · **Mario:** "sve ažurirati i dići: bazu, web".
+- **Novo:** `docs/production-migrations-2026-12.sql` (9 migracija: 20261120 recurrences, 20261122 branding/share links/push, 20261128 users admin + invite columns, 20261129 email verification, 20261201 cijene 149/299/649, 20261202 limit dizala; re-runnable). `production-migrate.yml` ima novu opciju `sql=release_2026_12` (očekivane cijene 14900,29900,64900; provjera cijena sada ovisi o paketu). `website-deploy.yml` više ne objavljuje `website/tools` i `PREVIEW.md`.
+- **Redoslijed izdanja:** (1) `Production migrate` workflow, target=production, sql=release_2026_12, confirm `MIGRIRAJ PRODUKCIJU` (pokreće Mario; backup je u workflowu); (2) PR develop -> main (spaja Mario); (3) web (merge `website-redesign` u develop objavljuje liftelo.app).
+
 ## 2026-12-02 – Prijevod koda `elevator_limit_exceeded` (provjera grešaka)
 - **Tko:** Claude · dodan prijevod en/hr u `common.json` `apiErrors.codes` (kod iz pregleda uvoza već je imao prijevod u `import.json`); `backend/scripts/i18n-check.js` opet 0 neprevedenih kodova.
 

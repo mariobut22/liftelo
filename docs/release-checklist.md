@@ -98,6 +98,13 @@ SELECT cs.company_id, sp.code, cs.status, cs.trial_ends_at, cs.admin_limit_overr
 ## 8. Otvoreno (ne blokira izdanje, ali treba odluku)
 Stripe cijene i `stripe_price_id` (do tada plaćeni paketi se aktiviraju samo preko superadmina), rotacija Slack/Google ključeva, "pregled kao tvrtka", 2FA superadmina, popis u `docs/project-status.md`.
 
+## IZDANJE 2026-12 (kratko)
+1. Workflow **Production migrate**: target=production, sql=`release_2026_12`, confirm `MIGRIRAJ PRODUKCIJU` (pokreće Mario; prije toga provjerena rehearsal na stagingu). Paket: `docs/production-migrations-2026-12.sql`.
+2. Provjera: log kaže `VERIFIED: prices 14900,29900,64900`.
+3. Spajanje PR-a `develop` -> `main` (Mario). Nakon deploya jednom se svi moraju ponovo prijaviti (sesije su prvi put u bazi).
+4. Smoke test: login, Postavke -> Pretplata (dizala x/y), Korisnici, Kalendar, nova lokacija s dizalom.
+5. Web: spojiti `website-redesign` u `develop` (automatski deploy na liftelo.app).
+
 ## 9. Public launch checklist (javna registracija -> probni rok -> plaćanje; dodano 2026-11-29)
 Cilj: stranac otvori `app.liftelo.app/register`, dobije 14 dana, plati karticom. Redoslijed; svaki korak označi kad je gotov. Imena env varijabli (vrijednosti NIKAD u git/dokumente):
 1. **Stripe cijene (Mario):** u Stripeu (račun AS GROUP ADRIA) napraviti 3 mjesečne cijene (iznosi = `subscription_plans.price_cents`, trenutno 149 / 299 / 649 EUR bez PDV-a prema odluci 2026-12-01; provjeriti u bazi) i upisati njihove ID-eve u `subscription_plans.stripe_price_id` (`starter`, `pro`, `corporate`) – SQL ručno na produkciji nakon backupa ili superadmin/ops. Dok nisu upisani, UI pokazuje "Online plaćanje još nije dostupno" (nema greške, ali nitko ne može platiti).
