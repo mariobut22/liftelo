@@ -87,5 +87,8 @@ Kad Mario pita "što imamo nerješeno", odgovori iz ovog popisa (kratko, po prio
 - Mobilni raspored cijele aplikacije (header, razmaci, prozori) popravljen na `develop`/stagingu, čeka test na mobitelu.
 - Marketing agent isproban na zadatku (logo prijedlozi), web-designer na "Coming soon" stranici, business na analizi cijena, coder na mobilnom rasporedu.
 
+## Gotovo (2026-11-30, superadmin UI)
+- Superadmin panel dobio izgled glavne aplikacije (KPI kartice, skeleti, EmptyState, čipovi statusa, avatari, kopiranje, sticky tabovi, tamni način) i zajednički "X" na svim dijalozima. Provjera `superadmin-ui-check.cjs` prolazi; nije testirano na pravom telefonu (iOS tipkovnica/visualViewport), Mario neka isproba na staging.liftelo.app/superadmin.
+
 ## U tijeku
 - Ništa aktivno.
