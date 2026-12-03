@@ -5,7 +5,7 @@
  * focused input + "type at least 2 characters" hint, Ctrl+K opens / toggles and Escape closes, debounce (fast typing = few requests),
  * loading, results grouped by type with translated group titles, empty state with the query, error state, arrow-key navigation with
  * ARIA (combobox / listbox / group / option, aria-activedescendant, aria-selected), Enter and tap navigate to the real detail routes
- * (location, elevator -> its location, RMS, intervention, work order, vehicle), dialog closes and resets, vehicles only for admins. */
+ * (location, elevator -> its service logbook, RMS, intervention, work order, vehicle), dialog closes and resets, vehicles only for admins. */
 const { chromium, devices } = require('playwright')
 const fs = require('fs')
 const path = require('path')
@@ -149,7 +149,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
       await target.click()
       await page.waitForURL(urlRe, { timeout: 5000 }).then(() => check(`${role}: ${label} -> ${urlRe}`, true)).catch(() => check(`${role}: ${label} -> ${urlRe}`, false, page.url()))
     }
-    await goTo('SN-12345', 'Lift A', /\/dashboard\/locations\/\d+$/, 'elevator (opens its location)')
+    await goTo('SN-12345', 'Lift A', /\/dashboard\/elevators\/\d+\/logbook$/, 'elevator (opens its service logbook)')
     await goTo('Lokacija 2', fill(CP.rmsVisit, { id: 2 }), /\/dashboard\/rms\/2$/, 'RMS visit')
     await goTo('Lokacija 2', fill(CP.intervention, { id: 2 }), /\/dashboard\/interventions\/2$/, 'intervention')
     await goTo('Lokacija 2', fill(CP.workOrder, { id: 2 }), /\/dashboard\/work-orders\/2$/, 'work order')

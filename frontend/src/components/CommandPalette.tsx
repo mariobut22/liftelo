@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import {
+  BookOpen,
   AlertCircle,
   Car,
   ClipboardList,
@@ -18,6 +19,7 @@ import { useTranslation } from 'react-i18next'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
 import useGlobalSearch, { SEARCH_MIN_LENGTH } from '../hooks/queries/useGlobalSearch'
 import { useFormat } from '../lib/format'
+import { recordName } from '../lib/elevatorRecords'
 
 const DEBOUNCE_MS = 250
 
@@ -91,7 +93,7 @@ function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           key: `e${row.id}`,
           title: row.label,
           subtitle: [row.serial_number, row.location_name].filter(Boolean).join(' · '),
-          href: `/dashboard/locations/${row.location_id}`,
+          href: `/dashboard/elevators/${row.id}/logbook`,
         })),
       },
       {
@@ -142,6 +144,17 @@ function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           title: row.title,
           subtitle: [row.elevator_label, row.location_name, t('nav:commandPalette.warrantyUntil', { date: formatDate(row.end_date) })].filter(Boolean).join(' · '),
           href: `/dashboard/locations/${row.location_id}#warranties`,
+        })),
+      },
+      {
+        id: 'records',
+        titleKey: 'logbook:search.group',
+        icon: BookOpen,
+        items: (data.records ?? []).map((row) => ({
+          key: `rc${row.id}`,
+          title: recordName(t, row),
+          subtitle: [row.elevator_label, row.location_name, row.valid_until ? t('logbook:search.until', { date: formatDate(row.valid_until) }) : null].filter(Boolean).join(' · '),
+          href: `/dashboard/elevators/${row.elevator_id}/logbook?record=${row.id}`,
         })),
       },
     ]

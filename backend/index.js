@@ -521,6 +521,9 @@ app.use('/api/findings', requireCompanyContext, requireSubscriptionAccess, requi
 app.use('/api/warranties', requireCompanyContext, requireSubscriptionAccess, require('./routes/warranties'));
 app.use('/api/stats', requireCompanyContext, requireSubscriptionAccess, statsRouter);
 app.use('/api/home', requireCompanyContext, requireSubscriptionAccess, homeRouter);
+app.use('/api/elevator-records', requireCompanyContext, requireSubscriptionAccess, require('./routes/elevator-records'));
+// logbook (GET only) before the elevators router: /api/elevators/:id/logbook[/pdf]
+app.use('/api/elevators', requireCompanyContext, requireSubscriptionAccess, require('./routes/elevator-logbook'));
 app.use('/api/elevators', requireCompanyContext, requireSubscriptionAccess, elevatorsRouter);
 app.use('/api/rms-pdf', requireCompanyContext, rmsPdfRouter);
 app.use('/api/records', requireCompanyContext, requireSubscriptionAccess, recordsRoutes);

@@ -24,9 +24,12 @@
     { "file": "rms-pdf.json", "key": "values.notAvailable", "reason": "N/A is used in both languages" },
     { "file": "statuses.json", "key": "rms.ok", "reason": "O.K. is a value used in both languages" },
     { "file": "work-order-pdf.json", "key": "labels.status", "reason": "same word in both languages" },
-    { "file": "work-order-pdf.json", "key": "values.notAvailable", "reason": "N/A is used in both languages" }
+    { "file": "work-order-pdf.json", "key": "values.notAvailable", "reason": "N/A is used in both languages" },
+    { "file": "elevator-logbook-pdf.json", "key": "values.none", "reason": "dash" },
+    { "file": "elevator-logbook-pdf.json", "key": "columns.status", "reason": "same word in both languages" }
   ],
   "source": [
+    { "file": "utils/pdfFilename.js", "contains": "Servisna-knjizica", "reason": "Croatian file-name label of the logbook PDF (hr file names are Croatian, like Radni-nalog); not shown in the UI" },
     { "file": "utils/locationImport.js", "reason": "Import column header ALIASES (Croatian + English words that users write in their Excel/CSV headers, matched case/diacritics-insensitively); never shown to users" },
     { "file": "utils/slack.js", "reason": "Slack channel is one global Croatian-language channel (Mario's decision 2026-11-05); webhooks are a separate known issue" },
     { "file": "routes/filters.js", "contains": "intervencija", "reason": "'intervencija' is an API value of the legacy `type` parameter, not shown to users" },

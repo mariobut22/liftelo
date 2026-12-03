@@ -12,6 +12,7 @@ import { CardSkeleton, KpiSkeleton } from '../components/ui/skeletons'
 import FindingsHomeCard from '../components/findings/FindingsHomeCard'
 import RmsDeadlinesCard from '../components/home/RmsDeadlinesCard'
 import WarrantiesCard from '../components/home/WarrantiesCard'
+import ElevatorRecordsCard from '../components/home/ElevatorRecordsCard'
 import useHomeSummary from '../hooks/queries/useHomeSummary'
 import { cn } from '../lib/utils'
 import useAuthStore from '../store/authStore'
@@ -324,6 +325,7 @@ function Home() {
 
       <RmsDeadlinesCard />
       <WarrantiesCard />
+      <ElevatorRecordsCard />
 
       <FindingsHomeCard />
 

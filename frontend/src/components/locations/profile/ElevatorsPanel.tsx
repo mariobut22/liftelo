@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { ClipboardList, MoreHorizontal, Pencil, Plus, QrCode, Trash2, Wrench } from 'lucide-react'
+import { BookOpen, ClipboardList, MoreHorizontal, Pencil, Plus, QrCode, Trash2, Wrench } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '../../ui/badge'
@@ -140,6 +141,14 @@ function ElevatorsPanel({
                         </Badge>
                       </button>
                     ) : null}
+                    <Link
+                      to={`/dashboard/elevators/${elevator.id}/logbook`}
+                      className="inline-flex min-h-11 items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 text-xs font-medium text-zinc-700 hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
+                      data-testid="elevator-logbook-link"
+                    >
+                      <BookOpen className="h-3.5 w-3.5" aria-hidden />
+                      {t('logbook:links.logbook')}
+                    </Link>
                   </div>
                 </div>
                 {isAdmin ? (

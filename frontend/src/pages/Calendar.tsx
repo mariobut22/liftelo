@@ -9,6 +9,7 @@ import { getCalendar, type CalendarData } from '../services/api'
 import useAuthStore from '../store/authStore'
 import { useFormat } from '../lib/format'
 import { statusLabel } from '../lib/statusLabels'
+import { recordName } from '../lib/elevatorRecords'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -34,10 +35,12 @@ type CalItem =
   | { kind: 'workOrder'; key: string; date: string; id: number; title: string; status: string; location: string | null; assignees: string | null; overdue: boolean }
   | { kind: 'rms'; key: string; date: string; month: string; missing: number; expected: number; locations: string[] }
   | { kind: 'warranty'; key: string; date: string; locationId: number; title: string; location: string | null; elevator: string | null }
+  | { kind: 'record'; key: string; date: string; elevatorId: number; recordId: number; title: string; location: string | null; elevator: string | null }
   | { kind: 'recurrence'; key: string; date: string; id: number; title: string; location: string | null }
 
 function Calendar() {
   const { t } = useTranslation('calendar')
+  const { t: tl } = useTranslation('logbook')
   const { t: tc } = useTranslation()
   const format = useFormat()
   const wide = useIsWide()
@@ -80,11 +83,14 @@ function Calendar() {
     for (const w of data?.warranties ?? []) {
       push({ kind: 'warranty', key: `war-${w.id}`, date: w.date, locationId: w.location_id, title: w.title, location: w.location_name, elevator: w.elevator_label })
     }
+    for (const rec of data?.elevator_records ?? []) {
+      push({ kind: 'record', key: `rec-el-${rec.id}`, date: rec.date, elevatorId: rec.elevator_id, recordId: rec.id, title: recordName(tl, rec), location: rec.location_name, elevator: rec.elevator_label })
+    }
     for (const r of data?.recurrences ?? []) {
       push({ kind: 'recurrence', key: `rec-${r.recurrence_id}-${r.date}`, date: r.date, id: r.recurrence_id, title: r.title, location: r.location_name })
     }
     return map
-  }, [data, todayStr])
+  }, [data, todayStr, tl])
 
   const days = useMemo(() => {
     const list: Date[] = []
@@ -151,6 +157,20 @@ function Calendar() {
         </Link>
       )
     }
+    if (item.kind === 'record') {
+      return (
+        <Link
+          key={item.key}
+          to={`/dashboard/elevators/${item.elevatorId}/logbook?record=${item.recordId}`}
+          data-testid="cal-item"
+          data-kind="record"
+          className={`${base} border-teal-200 bg-teal-50 text-teal-800`}
+        >
+          <span className="block truncate font-medium">{tl('calendar.item', { title: item.title })}</span>
+          {!compact ? <span className="block truncate opacity-80">{[item.elevator, item.location].filter(Boolean).join(' · ')}</span> : null}
+        </Link>
+      )
+    }
     const tone = 'border-dashed border-zinc-300 bg-white text-zinc-700'
     const content = (
       <>
@@ -195,6 +215,7 @@ function Calendar() {
         <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded border border-amber-200 bg-amber-50" />{t('legend.rms')}</span>
         <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded border border-dashed border-zinc-300 bg-white" />{t('legend.recurring')}</span>
         <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded border border-violet-200 bg-violet-50" />{t('legend.warranty')}</span>
+        <span className="inline-flex items-center gap-1"><span className="h-3 w-3 rounded border border-teal-200 bg-teal-50" />{t('legend.record')}</span>
       </div>
 
       {error ? <p data-testid="cal-error" className="text-sm text-rose-600">{error instanceof Error && error.message ? error.message : t('loadFailed')}</p> : null}

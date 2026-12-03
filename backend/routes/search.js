@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require('../db');
 const { isCompanyAdmin } = require('../utils/membership');
 const { hasWarrantiesTable, todayYmd, SELECT_SQL, serialize } = require('../utils/warranties');
+const { hasElevatorRecordsTable, SELECT_SQL: RECORD_SELECT_SQL, serialize: serializeRecord } = require('../utils/elevatorRecords');
 
 const MIN_LENGTH = 2;
 const MAX_LENGTH = 100;
@@ -17,7 +18,7 @@ router.get('/', async (req, res) => {
   try {
     const companyId = req.companyId;
     const raw = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, MAX_LENGTH) : '';
-    const empty = { locations: [], elevators: [], vehicles: [], rms: [], interventions: [], work_orders: [], warranties: [] };
+    const empty = { locations: [], elevators: [], vehicles: [], rms: [], interventions: [], work_orders: [], warranties: [], records: [] };
     if (raw.length < MIN_LENGTH) {
       return res.json({ query: raw, ...empty });
     }
@@ -110,6 +111,27 @@ router.get('/', async (req, res) => {
       });
     }
 
+    // Elevator records of the service logbook (title / identifier / inspector / document no.; all roles; removed ones are hidden)
+    let records = [];
+    if (await hasElevatorRecordsTable()) {
+      const today = todayYmd();
+      const [recordRows] = await db.query(
+        `${RECORD_SELECT_SQL}
+         WHERE r.company_id = ? AND r.voided_at IS NULL
+           AND (r.title LIKE ? ESCAPE '!' OR r.identifier LIKE ? ESCAPE '!' OR r.performed_by LIKE ? ESCAPE '!' OR r.document_ref LIKE ? ESCAPE '!')
+         ORDER BY r.created_at DESC, r.id DESC
+         LIMIT ${LIMIT}`,
+        [companyId, like, like, like, like]
+      );
+      records = recordRows.map((row) => {
+        const r = serializeRecord(row, today);
+        return {
+          id: r.id, record_type: r.record_type, title: r.title, identifier: r.identifier, elevator_id: r.elevator_id, elevator_label: r.elevator_label,
+          location_id: r.location_id, location_name: r.location_name, valid_until: r.valid_until, state: r.state, superseded: r.superseded
+        };
+      });
+    }
+
     return res.json({
       query: raw,
       locations,
@@ -118,7 +140,8 @@ router.get('/', async (req, res) => {
       rms,
       interventions,
       work_orders: workOrders,
-      warranties
+      warranties,
+      records
     });
   } catch (err) {
     console.error('Search error:', err);

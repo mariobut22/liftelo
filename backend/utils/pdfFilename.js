@@ -8,8 +8,8 @@ const db = require('../db');
  */
 
 const LABELS = {
-  hr: { rms: 'RMS', intervention: 'Intervencija', workOrder: 'Radni-nalog' },
-  en: { rms: 'RMS', intervention: 'Intervention', workOrder: 'Work-order' },
+  hr: { rms: 'RMS', intervention: 'Intervencija', workOrder: 'Radni-nalog', logbook: 'Servisna-knjizica' },
+  en: { rms: 'RMS', intervention: 'Intervention', workOrder: 'Work-order', logbook: 'Service-logbook' },
 };
 
 const slug = (value, max = 40) =>
@@ -36,11 +36,16 @@ const QUERIES = {
         FROM work_orders w
         LEFT JOIN locations l ON l.id = w.location_id AND l.company_id = w.company_id
         WHERE w.id = ? AND w.company_id = ? LIMIT 1`,
+  // service logbook of one elevator: file name carries the location, the elevator label and today's date
+  logbook: `SELECT l.name AS location_name, e.label AS extra, DATE_FORMAT(CURDATE(), '%Y-%m-%d') AS doc_date
+        FROM elevators e
+        LEFT JOIN locations l ON l.id = e.location_id AND l.company_id = e.company_id
+        WHERE e.id = ? AND e.company_id = ? LIMIT 1`,
 };
 
-function buildPdfFilename({ kind, language, locationName, date, id }) {
+function buildPdfFilename({ kind, language, locationName, date, id, extra }) {
   const labels = LABELS[language] || LABELS.hr;
-  const parts = [labels[kind] || 'Dokument', slug(locationName), /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : '', String(id).replace(/[^0-9]/g, '')];
+  const parts = [labels[kind] || 'Dokument', slug(locationName), slug(extra, 20), /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : '', String(id).replace(/[^0-9]/g, '')];
   return `${parts.filter(Boolean).join('_')}.pdf`;
 }
 
@@ -57,13 +62,13 @@ async function resolvePdfName(req, res, { kind, id, companyId }) {
   } catch (err) {
     console.error('[pdfFilename] lookup failed:', err.message);
   }
-  const filename = buildPdfFilename({ kind, language, locationName: row?.location_name, date: row?.doc_date, id });
+  const filename = buildPdfFilename({ kind, language, locationName: row?.location_name, date: row?.doc_date, id, extra: row?.extra });
 
   if (!req.params.name) {
     const queryStart = req.originalUrl.indexOf('?');
     const query = queryStart >= 0 ? req.originalUrl.slice(queryStart) : '';
     res.setHeader('Cache-Control', 'no-store');
-    res.redirect(302, `${req.baseUrl}/${encodeURIComponent(String(id))}/pdf/${encodeURIComponent(filename)}${query}`);
+    res.redirect(302, `${req.baseUrl}/${encodeURIComponent(String(id))}/${kind === 'logbook' ? 'logbook/' : ''}pdf/${encodeURIComponent(filename)}${query}`);
     return null;
   }
   return filename;

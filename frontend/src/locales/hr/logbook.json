@@ -1,0 +1,239 @@
+{
+  "page": {
+    "title": "Servisna knjižica",
+    "subtitle": "Sve o ovom dizalu na jednom mjestu: rokovi, pregledi, vatrogasni aparati, zamijenjeni dijelovi, RMS i intervencije.",
+    "backToLocation": "Natrag na {{location}}",
+    "loadFailed": "Servisna knjižica se nije mogla učitati.",
+    "notFound": "Ovo dizalo nije pronađeno.",
+    "retry": "Pokušaj ponovno",
+    "elevator": "Dizalo {{label}}"
+  },
+  "meta": {
+    "serial": "Serijski br.",
+    "control": "Upravljački sklop",
+    "door": "Vrata kabine",
+    "lock": "Tip brave",
+    "rms": "RMS",
+    "rmsEvery1": "svaki mjesec",
+    "rmsEvery2": "svaki 2. mjesec",
+    "rmsEvery3": "svaki 3. mjesec"
+  },
+  "actions": {
+    "exportPdf": "Izvezi PDF",
+    "addRecord": "Dodaj zapis",
+    "pdfOffline": "PDF traži internetsku vezu. Pokušajte ponovno kad budete online.",
+    "showAll": "Prikaži sve ({{total}})",
+    "showRemoved": "Prikaži uklonjene",
+    "showSuperseded": "Prikaži zamijenjene zapise",
+    "remove": "Ukloni",
+    "removeConfirm": "Ukloniti ovaj zapis? Ostaje u povijesti, ali se više ne računa. Za ispravak pogreške uklonite ga i dodajte novi.",
+    "menu": "Radnje za {{title}}"
+  },
+  "banner": {
+    "ok": "Svi evidentirani rokovi vrijede",
+    "okHint": "Ništa ne istječe u sljedećih 60 dana.",
+    "expiring": "Rok se približava",
+    "expiringHint": "{{what}} - vrijedi do {{date}}.",
+    "expired": "Rok je istekao",
+    "expiredHint": "{{what}} - isteklo {{date}}.",
+    "none": "Još nema evidentiranih rokova",
+    "noneHint": "Dodajte godišnji pregled i vatrogasne aparate da pratite kad istječu."
+  },
+  "deadlines": {
+    "title": "Sljedeći rokovi",
+    "nextRms": "Sljedeći RMS",
+    "annual": "Godišnji pregled",
+    "extinguishers": "Vatrogasni aparati",
+    "other": "Ostali zapisi",
+    "warranties": "Jamstva",
+    "findings": "Otvoreni kvarovi",
+    "rmsDue": "rok {{date}}",
+    "rmsOverdue": "kasni od {{month}}",
+    "rmsLast": "zadnji RMS {{date}}",
+    "rmsNever": "još nema RMS-a",
+    "rmsState": {
+      "ok": "U roku",
+      "due_soon": "Uskoro dospijeva",
+      "overdue": "Kasni"
+    },
+    "annualValidUntil": "vrijedi do {{date}}",
+    "annualDone": "obavljen {{date}}",
+    "annualNone": "Nije evidentirano",
+    "extinguishersCount_one": "{{count}} aktivan",
+    "extinguishersCount_few": "{{count}} aktivna",
+    "extinguishersCount_other": "{{count}} aktivnih",
+    "extinguishersNone": "Nema zapisa",
+    "nearest": "najbliži: {{what}}, {{date}}",
+    "otherNone": "Nema zapisa s rokom",
+    "warrantiesInForce": "važećih: {{count}}",
+    "warrantiesNone": "Nema važećih",
+    "warrantiesExpiring": "uskoro istječe: {{count}}",
+    "findingsOpen": "otvoreno: {{count}}",
+    "findingsUrgent": "izvan funkcije: {{count}}",
+    "findingsNone": "Nema otvorenih",
+    "open": "Otvori popis"
+  },
+  "state": {
+    "valid": "Vrijedi",
+    "expiring": "Uskoro istječe",
+    "expired": "Isteklo",
+    "no_expiry": "Bez roka",
+    "superseded": "Zamijenjeno novijim zapisom",
+    "removed": "Uklonjeno"
+  },
+  "days": {
+    "left": "preostalo {{count}} d",
+    "today": "zadnji dan",
+    "ago": "isteklo prije {{count}} d"
+  },
+  "result": {
+    "passed": "Zadovoljava",
+    "passed_with_remarks": "Zadovoljava uz primjedbe",
+    "failed": "Ne zadovoljava"
+  },
+  "types": {
+    "annual_inspection": "Godišnji redovni pregled",
+    "extraordinary_inspection": "Izvanredni pregled",
+    "fire_extinguisher": "Vatrogasni aparat",
+    "replaced_part": "Zamijenjeni dio",
+    "other": "Ostalo"
+  },
+  "typeHints": {
+    "annual_inspection": "Redoviti godišnji pregled. Vrijedi 12 mjeseci.",
+    "extraordinary_inspection": "Pregled nakon preinake, incidenta ili na zahtjev.",
+    "fire_extinguisher": "Vatrogasni aparat sa zadnjim servisom i rokom isteka.",
+    "replaced_part": "Dio zamijenjen na ovom dizalu.",
+    "other": "Bilo koji drugi zapis s datumom, po želji s rokom isteka."
+  },
+  "tabs": {
+    "label": "Dijelovi knjižice",
+    "inspections": "Pregledi",
+    "fire_extinguishers": "Aparati",
+    "replaced_parts": "Zamijenjeni dijelovi",
+    "other": "Ostalo",
+    "rms": "Povijest RMS-a",
+    "interventions": "Intervencije",
+    "findings": "Kvarovi",
+    "work_orders": "Radni nalozi",
+    "warranties": "Jamstva"
+  },
+  "empty": {
+    "inspections": "Nema evidentiranih pregleda",
+    "inspectionsHint": "Upišite godišnji pregled da vidite kad je sljedeći.",
+    "fire_extinguishers": "Nema evidentiranih vatrogasnih aparata",
+    "fire_extinguishersHint": "Dodajte svaki aparat sa zadnjim servisom i rokom isteka.",
+    "replaced_parts": "Nema evidentiranih zamijenjenih dijelova",
+    "replaced_partsHint": "Upisujte dijelove koje zamijenite da povijest dizala bude potpuna.",
+    "other": "Nema ostalih zapisa",
+    "otherHint": "Koristite za sve ostalo što treba čuvati uz dizalo, npr. odobrenje ili certifikat.",
+    "rms": "Za ovo dizalo još nema RMS posjeta",
+    "interventions": "Za ovo dizalo još nema intervencija",
+    "findings": "Za ovo dizalo nema evidentiranih kvarova",
+    "work_orders": "Za ovo dizalo nema radnih naloga",
+    "warranties": "Za ovo dizalo nema evidentiranih jamstava",
+    "readOnly": "Još ništa nije evidentirano.",
+    "recordsUnavailable": "Zapisi još nisu dostupni na ovom poslužitelju."
+  },
+  "row": {
+    "performed": "Obavljeno {{date}}",
+    "renewed": "Zadnji servis {{date}}",
+    "replaced": "Zamijenjeno {{date}}",
+    "until": "vrijedi do {{date}}",
+    "by": "Obavio: {{value}}",
+    "document": "Dokument: {{value}}",
+    "serial": "Oznaka: {{value}}",
+    "addedBy": "Dodao {{name}}",
+    "rmsBy": "Serviser: {{name}}",
+    "interventionBy": "Serviser: {{name}}",
+    "openDetails": "Otvori",
+    "workOrder": "Radni nalog #{{id}}",
+    "due": "Rok {{date}}",
+    "issued": "Izdan {{date}}",
+    "findingOpenDays": "otvoreno {{count}} d",
+    "removedRow": "Uklonjeno",
+    "installed": "Ugrađeno {{date}}",
+    "warrantyUntil": "do {{date}}",
+    "supplier": "Dobavljač: {{value}}"
+  },
+  "findingState": {
+    "open": "Otvoreno",
+    "waiting_part": "Čeka dio",
+    "in_progress": "U tijeku",
+    "resolved": "Riješeno"
+  },
+  "severity": {
+    "out_of_service": "Izvan funkcije",
+    "in_service": "U funkciji",
+    "recommendation": "Preporuka"
+  },
+  "interventionType": {
+    "POZIV": "Poziv",
+    "INICIJATIVA": "Inicijativa"
+  },
+  "form": {
+    "addTitle": "Dodaj zapis",
+    "description": "Zapisi se čuvaju kao povijest. Za ispravak pogreške uklonite zapis i dodajte novi.",
+    "type": "Što želite upisati?",
+    "technicianOnly": "Možete upisati zamijenjene dijelove. Ostale zapise dodaje administrator.",
+    "title": "Naziv",
+    "titlePart": "Dio",
+    "titleExtinguisher": "Aparat",
+    "titleOther": "Naslov",
+    "titlePlaceholderPart": "npr. Kontaktor vrata",
+    "titlePlaceholderExtinguisher": "npr. Aparat na prah 9 kg",
+    "titlePlaceholderOther": "npr. Certifikat o odobrenju",
+    "identifier": "Oznaka / serijski br. / položaj",
+    "identifierPlaceholder": "npr. serijski broj ili gdje visi",
+    "performedOnInspection": "Datum pregleda",
+    "performedOnExtinguisher": "Datum zadnjeg servisa / obnove",
+    "performedOnPart": "Datum zamjene",
+    "performedOnOther": "Datum",
+    "validUntil": "Vrijedi do",
+    "validUntilOptional": "Vrijedi do (nije obavezno)",
+    "previewAnnual": "Vrijedi do {{date}} (12 mjeseci nakon pregleda).",
+    "previewEmpty": "Unesite datum pregleda da vidite do kad vrijedi.",
+    "performedByInspection": "Ustanova / inspektor",
+    "performedByExtinguisher": "Servisna tvrtka",
+    "performedByPart": "Serviser / dobavljač",
+    "performedByOther": "Obavio",
+    "result": "Rezultat",
+    "resultNone": "Nije navedeno",
+    "documentRef": "Dokument / br. zapisnika",
+    "notes": "Napomena",
+    "save": "Spremi zapis",
+    "saved": "Zapis je spremljen.",
+    "removed": "Zapis je uklonjen.",
+    "saveFailed": "Zapis se nije mogao spremiti.",
+    "errors": {
+      "title": "Unesite naziv.",
+      "date": "Unesite ispravan datum (ne u budućnosti).",
+      "validUntil": "Unesite datum isteka.",
+      "validUntilOrder": "Datum isteka ne može biti prije datuma obavljanja."
+    }
+  },
+  "home": {
+    "title": "Rokovi dizala",
+    "expiring_one": "{{count}} rok uskoro istječe",
+    "expiring_few": "{{count}} roka uskoro istječu",
+    "expiring_other": "{{count}} rokova uskoro istječe",
+    "expired_one": "{{count}} rok je istekao",
+    "expired_few": "{{count}} roka su istekla",
+    "expired_other": "{{count}} rokova je isteklo",
+    "allValid": "Svi evidentirani rokovi vrijede",
+    "summary": "važećih: {{valid}}, uskoro istječe: {{expiring}}, isteklo: {{expired}}",
+    "until": "do {{date}}",
+    "open": "Otvori servisnu knjižicu"
+  },
+  "calendar": {
+    "item": "Istječe: {{title}}"
+  },
+  "search": {
+    "group": "Servisna knjižica",
+    "until": "vrijedi do {{date}}",
+    "openLogbook": "Servisna knjižica"
+  },
+  "links": {
+    "logbook": "Servisna knjižica",
+    "logbookFor": "Servisna knjižica za {{label}}"
+  }
+}

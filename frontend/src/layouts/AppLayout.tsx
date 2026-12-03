@@ -121,6 +121,7 @@ const pageTitleKeys: Record<string, string> = {
   '/dashboard/interventions': 'nav:items.interventions',
   '/dashboard/findings': 'nav:items.findings',
   '/dashboard/warranties': 'nav:items.warranties',
+  '/dashboard/elevators': 'nav:items.logbook',
   '/dashboard/work-orders': 'nav:items.workOrders',
   '/dashboard/calendar': 'nav:items.calendar',
   '/dashboard/projects': 'nav:items.projects',

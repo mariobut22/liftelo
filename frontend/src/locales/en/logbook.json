@@ -1,0 +1,236 @@
+{
+  "page": {
+    "title": "Service logbook",
+    "subtitle": "Everything about this elevator in one place: deadlines, inspections, fire extinguishers, replaced parts, RMS and interventions.",
+    "backToLocation": "Back to {{location}}",
+    "loadFailed": "Could not load the service logbook.",
+    "notFound": "This elevator was not found.",
+    "retry": "Try again",
+    "elevator": "Elevator {{label}}"
+  },
+  "meta": {
+    "serial": "Serial no.",
+    "control": "Control group",
+    "door": "Cabin door",
+    "lock": "Lock type",
+    "rms": "RMS",
+    "rmsEvery1": "every month",
+    "rmsEvery2": "every 2nd month",
+    "rmsEvery3": "every 3rd month"
+  },
+  "actions": {
+    "exportPdf": "Export PDF",
+    "addRecord": "Add record",
+    "pdfOffline": "The PDF needs an internet connection. Try again when you are online.",
+    "showAll": "Show all ({{total}})",
+    "showRemoved": "Show removed",
+    "showSuperseded": "Show replaced records",
+    "remove": "Remove",
+    "removeConfirm": "Remove this record? It stays in the history but is no longer counted. To correct a mistake, remove it and add a new one.",
+    "menu": "Actions for {{title}}"
+  },
+  "banner": {
+    "ok": "All recorded deadlines are valid",
+    "okHint": "Nothing expires within the next 60 days.",
+    "expiring": "A deadline is approaching",
+    "expiringHint": "{{what}} - valid until {{date}}.",
+    "expired": "A deadline has expired",
+    "expiredHint": "{{what}} - expired on {{date}}.",
+    "none": "No deadlines recorded yet",
+    "noneHint": "Add the annual inspection and the fire extinguishers to track when they expire."
+  },
+  "deadlines": {
+    "title": "Next deadlines",
+    "nextRms": "Next RMS",
+    "annual": "Annual inspection",
+    "extinguishers": "Fire extinguishers",
+    "other": "Other records",
+    "warranties": "Warranties",
+    "findings": "Open faults",
+    "rmsDue": "due by {{date}}",
+    "rmsOverdue": "overdue since {{month}}",
+    "rmsLast": "last RMS {{date}}",
+    "rmsNever": "no RMS recorded yet",
+    "rmsState": {
+      "ok": "On schedule",
+      "due_soon": "Due soon",
+      "overdue": "Overdue"
+    },
+    "annualValidUntil": "valid until {{date}}",
+    "annualDone": "done {{date}}",
+    "annualNone": "Not recorded",
+    "extinguishersCount_one": "{{count}} active",
+    "extinguishersCount_other": "{{count}} active",
+    "extinguishersNone": "None recorded",
+    "nearest": "nearest: {{what}}, {{date}}",
+    "otherNone": "None with an expiry",
+    "warrantiesInForce": "{{count}} in force",
+    "warrantiesNone": "None in force",
+    "warrantiesExpiring": "{{count}} expiring",
+    "findingsOpen": "{{count}} open",
+    "findingsUrgent": "{{count}} out of service",
+    "findingsNone": "None open",
+    "open": "Open the list"
+  },
+  "state": {
+    "valid": "Valid",
+    "expiring": "Expiring soon",
+    "expired": "Expired",
+    "no_expiry": "No expiry",
+    "superseded": "Replaced by a newer record",
+    "removed": "Removed"
+  },
+  "days": {
+    "left": "{{count}} d left",
+    "today": "last day",
+    "ago": "expired {{count}} d ago"
+  },
+  "result": {
+    "passed": "Passed",
+    "passed_with_remarks": "Passed with remarks",
+    "failed": "Failed"
+  },
+  "types": {
+    "annual_inspection": "Annual inspection",
+    "extraordinary_inspection": "Extraordinary inspection",
+    "fire_extinguisher": "Fire extinguisher",
+    "replaced_part": "Replaced part",
+    "other": "Other"
+  },
+  "typeHints": {
+    "annual_inspection": "Regular yearly inspection. Valid for 12 months.",
+    "extraordinary_inspection": "Inspection after a change, an incident or on request.",
+    "fire_extinguisher": "A fire extinguisher with its last service and expiry.",
+    "replaced_part": "A part replaced on this elevator.",
+    "other": "Any other dated record, optionally with an expiry."
+  },
+  "tabs": {
+    "label": "Logbook sections",
+    "inspections": "Inspections",
+    "fire_extinguishers": "Extinguishers",
+    "replaced_parts": "Replaced parts",
+    "other": "Other",
+    "rms": "RMS history",
+    "interventions": "Interventions",
+    "findings": "Faults",
+    "work_orders": "Work orders",
+    "warranties": "Warranties"
+  },
+  "empty": {
+    "inspections": "No inspections recorded",
+    "inspectionsHint": "Record the annual inspection to see when the next one is due.",
+    "fire_extinguishers": "No fire extinguishers recorded",
+    "fire_extinguishersHint": "Add each extinguisher with its last service and expiry date.",
+    "replaced_parts": "No replaced parts recorded",
+    "replaced_partsHint": "Record parts you replace so the history of this elevator is complete.",
+    "other": "No other records",
+    "otherHint": "Use this for anything else that should be kept with the elevator, for example an approval or a certificate.",
+    "rms": "No RMS visits for this elevator yet",
+    "interventions": "No interventions for this elevator yet",
+    "findings": "No faults recorded for this elevator",
+    "work_orders": "No work orders for this elevator",
+    "warranties": "No warranties recorded for this elevator",
+    "readOnly": "Nothing has been recorded yet.",
+    "recordsUnavailable": "Records are not available yet on this server."
+  },
+  "row": {
+    "performed": "Done {{date}}",
+    "renewed": "Last service {{date}}",
+    "replaced": "Replaced {{date}}",
+    "until": "valid until {{date}}",
+    "by": "By: {{value}}",
+    "document": "Document: {{value}}",
+    "serial": "ID: {{value}}",
+    "addedBy": "Added by {{name}}",
+    "rmsBy": "Technician: {{name}}",
+    "interventionBy": "Technician: {{name}}",
+    "openDetails": "Open",
+    "workOrder": "Work order #{{id}}",
+    "due": "Due {{date}}",
+    "issued": "Issued {{date}}",
+    "findingOpenDays": "open {{count}} d",
+    "removedRow": "Removed",
+    "installed": "Installed {{date}}",
+    "warrantyUntil": "until {{date}}",
+    "supplier": "Supplier: {{value}}"
+  },
+  "findingState": {
+    "open": "Open",
+    "waiting_part": "Waiting for part",
+    "in_progress": "In progress",
+    "resolved": "Resolved"
+  },
+  "severity": {
+    "out_of_service": "Out of service",
+    "in_service": "In service",
+    "recommendation": "Recommendation"
+  },
+  "interventionType": {
+    "POZIV": "Call-out",
+    "INICIJATIVA": "Own initiative"
+  },
+  "form": {
+    "addTitle": "Add record",
+    "description": "Records are kept as history. To correct a mistake, remove the record and add a new one.",
+    "type": "What do you want to record?",
+    "technicianOnly": "You can record replaced parts. Other records are added by an administrator.",
+    "title": "Name",
+    "titlePart": "Part",
+    "titleExtinguisher": "Extinguisher",
+    "titleOther": "Title",
+    "titlePlaceholderPart": "e.g. Door contactor",
+    "titlePlaceholderExtinguisher": "e.g. Powder extinguisher 9 kg",
+    "titlePlaceholderOther": "e.g. Approval certificate",
+    "identifier": "ID / serial no. / position",
+    "identifierPlaceholder": "e.g. serial number or where it hangs",
+    "performedOnInspection": "Inspection date",
+    "performedOnExtinguisher": "Last service / renewal date",
+    "performedOnPart": "Replacement date",
+    "performedOnOther": "Date",
+    "validUntil": "Valid until",
+    "validUntilOptional": "Valid until (optional)",
+    "previewAnnual": "Valid until {{date}} (12 months after the inspection).",
+    "previewEmpty": "Enter the inspection date to see how long it is valid.",
+    "performedByInspection": "Inspection body / inspector",
+    "performedByExtinguisher": "Service company",
+    "performedByPart": "Technician / supplier",
+    "performedByOther": "Performed by",
+    "result": "Result",
+    "resultNone": "Not stated",
+    "documentRef": "Document / report no.",
+    "notes": "Notes",
+    "save": "Save record",
+    "saved": "Record saved.",
+    "removed": "Record removed.",
+    "saveFailed": "The record could not be saved.",
+    "errors": {
+      "title": "Enter a name.",
+      "date": "Enter a valid date (not in the future).",
+      "validUntil": "Enter the expiry date.",
+      "validUntilOrder": "The expiry date cannot be before the date performed."
+    }
+  },
+  "home": {
+    "title": "Elevator deadlines",
+    "expiring_one": "{{count}} deadline expires soon",
+    "expiring_other": "{{count}} deadlines expire soon",
+    "expired_one": "{{count}} deadline has expired",
+    "expired_other": "{{count}} deadlines have expired",
+    "allValid": "All recorded deadlines are valid",
+    "summary": "{{valid}} valid, {{expiring}} expiring, {{expired}} expired",
+    "until": "until {{date}}",
+    "open": "Open the service logbook"
+  },
+  "calendar": {
+    "item": "Expires: {{title}}"
+  },
+  "search": {
+    "group": "Service logbook",
+    "until": "valid until {{date}}",
+    "openLogbook": "Service logbook"
+  },
+  "links": {
+    "logbook": "Service logbook",
+    "logbookFor": "Service logbook for {{label}}"
+  }
+}
