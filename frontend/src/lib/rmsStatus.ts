@@ -14,6 +14,14 @@ export const RMS_STATUS = {
 /** Earlier stored value of the same status (before it was renamed). History rows are never rewritten, so it is still read. */
 export const LEGACY_ISOLATED_CASE = 'Izolirani slučaj'
 
+/** Overall status of a report derived from its per-elevator statuses: the worst one wins (out of service > in service > isolated case > O.K.). */
+export const overallStatus = (statuses: Array<string | null | undefined>): string => {
+  if (statuses.includes(RMS_STATUS.repairOutOfService)) return RMS_STATUS.repairOutOfService
+  if (statuses.includes(RMS_STATUS.repairInService)) return RMS_STATUS.repairInService
+  if (statuses.some((status) => status === RMS_STATUS.isolatedCase || status === LEGACY_ISOLATED_CASE)) return RMS_STATUS.isolatedCase
+  return RMS_STATUS.ok
+}
+
 export const isIsolatedCase = (status: string | null | undefined): boolean =>
   status === RMS_STATUS.isolatedCase || status === LEGACY_ISOLATED_CASE
 

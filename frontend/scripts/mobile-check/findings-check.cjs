@@ -287,7 +287,7 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await page.fill('#int-location', 'Lokacija 2')
     await page.locator('li', { hasText: 'Lokacija 2' }).first().click().catch(() => {})
     await page.locator('#int-location').blur()
-    await page.waitForFunction(() => document.querySelectorAll(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').length >= 3)
+    await page.waitForFunction(() => document.querySelectorAll(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').length >= 2)
     await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').nth(1).selectOption(OOS)
     await page.waitForSelector('[data-testid=finding-fields]')
     await sign()

@@ -57,12 +57,8 @@
         "description_mixed": "Status and comment per unit."
       },
       "notes": {
-        "title": "Note and status",
-        "description": "General note and status."
-      },
-      "documents": {
-        "title": "Documents",
-        "description": "Attach photos / documents (not sent)."
+        "title": "Note",
+        "description": "General comment."
       },
       "date": {
         "title": "Date",
@@ -81,7 +77,6 @@
       "comment": "Comment",
       "optionalComment": "Comment (optional)",
       "generalNote": "General note",
-      "status": "Status",
       "date": "Date",
       "signatureTechnician": "Technician signature",
       "signatureClient": "Client signature"

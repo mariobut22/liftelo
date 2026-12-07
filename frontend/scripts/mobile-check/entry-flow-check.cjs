@@ -200,7 +200,7 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     // ============================== 1b. intervention prefill + fixed
     await page.goto(BASE + '/dashboard/home', { waitUntil: 'networkidle' })
     check(`${role}: intervention dialog opens`, await h.openFab('#int-location'))
-    await h.pickLocation('#int-location', null, 3)
+    await h.pickLocation('#int-location', null, 2)
     await page.waitForSelector('[data-testid=prefill-intervention]')
     check(`${role}: one prefill button per elevator row, labelled`, await page.locator('[data-testid=prefill-intervention]').count() === 2 && (await page.locator('[data-testid=prefill-intervention]').first().innerText()) === INT.interventionCreateModal.prefill.button)
     check(`${role}: work lines empty before`, (await page.locator('[data-testid=work-lines-summary]').innerText()) === require(`../../src/locales/${lang}/workLines.json`).field.empty)
@@ -255,7 +255,7 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
 
     // an intervention too (will be refused by the server: needs attention)
     check('intervention dialog opens (offline test)', await h.openFab('#int-location'))
-    await h.pickLocation('#int-location', null, 3)
+    await h.pickLocation('#int-location', null, 2)
     await h.sign()
     await h.submit()
     await page.waitForFunction(() => !document.querySelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])'), null, { timeout: 8000 }).catch(() => {})

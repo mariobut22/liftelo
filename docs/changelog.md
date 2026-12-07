@@ -3,6 +3,12 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Forme RMS i intervencije: izbačena nepotrebna polja
+- **Tko:** project lead · **Mario:** "napravi kao u RMS-u, izbaci nepotrebno".
+- **Intervencija:** blok "Datum i status" je sada samo "Datum" (kao u RMS-u). Opći status je maknut iz obrasca; šalje se izveden iz statusa dizala/uređaja, najgori pobjeđuje (nije u funkciji > u funkciji uz popravak > Intervencija > O.K.), funkcija `overallStatus` u `frontend/src/lib/rmsStatus.ts`. Popis intervencija, filtri, PDF i boja lokacije rade kao prije jer koriste isti spremljeni status.
+- **RMS:** maknut opći status iz "Napomena i status" (nikad se nije slao na server, mrtvo polje) pa je sekcija samo "Napomena"; maknut i mrtvi unos "Dokumenti" ("ne šalje se"). Stanje komponenti ostaje (podsjetnik serviserima).
+- i18n: `interventions:interventionCreateModal.dateTitle/dateDescription` umjesto `dateStatus/interventionDateStatus`; maknuti `rms:create.labels.status` i `create.sections.documents`. Testovi (mobile-check entry-flow, findings) prilagođeni novom broju selecta.
+
 ## 2026-12-07 – Forme RMS i intervencije: padajući status po dizalu ne prelazi rub kartice
 - **Tko:** project lead · **Mario:** screenshot s mobitela (tamni način): izbornik statusa pod dizalom bio je širi od kartice. `RmsForm.tsx` i `InterventionForm.tsx`: select statusa po dizalu je `w-full min-w-0 max-w-full` (dugi nazivi kao "Potreban popravak - dizalo nije u funkciji" se skraćuju unutar kartice). Samo CSS.
 

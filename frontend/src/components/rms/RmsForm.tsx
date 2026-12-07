@@ -65,7 +65,6 @@ type RmsFormValues = {
   address: string
   rms_period: string
   notes: string
-  status: string
   date: string
   items: Array<
     {
@@ -157,7 +156,6 @@ function RmsForm({ draft, presetLocationId: presetLocationProp, presetElevatorId
       address: '',
       rms_period: '',
       notes: '',
-      status: 'O.K.',
       date: getToday(),
       items: [],
     },
@@ -290,7 +288,6 @@ function RmsForm({ draft, presetLocationId: presetLocationProp, presetElevatorId
       values.secondTechnician?.trim() ||
         values.notes?.trim() ||
         values.rms_period?.trim() ||
-        values.status !== 'O.K.' ||
         values.items?.some(
           (item) =>
             item.status !== 'O.K.' ||
@@ -660,7 +657,7 @@ function RmsForm({ draft, presetLocationId: presetLocationProp, presetElevatorId
               </FormSection>
 
               <FormSection title={t('create.sections.notes.title')} description={t('create.sections.notes.description')}>
-                <FormGrid columns={2}>
+                <FormGrid columns={1}>
                   <div className="space-y-2">
                     <FormLabel htmlFor="rms-notes" optional>
                       {t('create.labels.generalNote')}
@@ -673,25 +670,7 @@ function RmsForm({ draft, presetLocationId: presetLocationProp, presetElevatorId
                     />
                     <FormError>{errors.notes?.message}</FormError>
                   </div>
-                  <div className="space-y-2">
-                    <FormLabel htmlFor="rms-status">{t('create.labels.status')}</FormLabel>
-                    <select
-                      id="rms-status"
-                      {...register('status')}
-                      className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
-                    >
-                      {statusOptions.map((option) => (
-                        <option key={option.value} value={option.value}>
-                          {t(option.labelKey)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
                 </FormGrid>
-              </FormSection>
-
-              <FormSection title={t('create.sections.documents.title')} description={t('create.sections.documents.description')}>
-                <Input type="file" multiple />
               </FormSection>
 
             <FormSection title={t('create.sections.date.title')} description={t('create.sections.date.description')}>

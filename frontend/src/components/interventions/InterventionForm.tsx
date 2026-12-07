@@ -30,7 +30,7 @@ import ClientSignatureBlock, { type ClientSignatureBlockHandle, type ClientSigna
 import i18n from '../../i18n'
 import { evaluateClientSignature } from '../../lib/reportSignatures'
 import { canQueueOffline, enqueueItem, isNetworkFailure, isOffline, newRecordId, signatureBlob } from '../../lib/offline/enqueue'
-import { INTERVENTION_STATUS_VALUES, rmsStatusLabel } from '../../lib/rmsStatus'
+import { INTERVENTION_STATUS_VALUES, overallStatus, rmsStatusLabel } from '../../lib/rmsStatus'
 import { useTranslation } from 'react-i18next'
 import FindingFields from '../findings/FindingFields'
 import ResolveFaultsChecklist from '../findings/ResolveFaultsChecklist'
@@ -47,7 +47,6 @@ interface InterventionFormValues {
   location: string
   notes: string
   date: string
-  status: string
   elevator_items: Array<{ elevator_label: string; elevator_id?: number; status: string; comment: string } & FindingDraft>
 }
 
@@ -130,7 +129,6 @@ function InterventionForm({ draft, presetLocationId: presetLocationProp, presetE
       location: '',
       notes: '',
       date: today(),
-      status: 'O.K.',
       elevator_items: [],
     },
   })
@@ -281,7 +279,6 @@ function InterventionForm({ draft, presetLocationId: presetLocationProp, presetE
     Boolean(
       values.second_technician?.trim() ||
         values.notes?.trim() ||
-        values.status !== 'O.K.' ||
         values.elevator_items?.some(
           (item) =>
             item.status !== 'O.K.' ||
@@ -406,7 +403,8 @@ function InterventionForm({ draft, presetLocationId: presetLocationProp, presetE
       location: location.name,
       notes: values.notes || undefined,
       date: values.date,
-      status: values.status || undefined,
+      // the overall status is derived from the per-elevator statuses (worst wins)
+      status: overallStatus(values.elevator_items.map((item) => item.status)),
       elevator_items: values.elevator_items.map((item) => ({
         elevator_label: item.elevator_label,
         ...(item.elevator_id ? { elevator_id: item.elevator_id } : {}),
@@ -689,27 +687,11 @@ function InterventionForm({ draft, presetLocationId: presetLocationProp, presetE
             <PhotoPicker queue={photos} disabled={isSigned || isSigning || createIntervention.isPending} onRetry={retryPhotos} />
           </FormSection>
 
-            <FormSection title={t('interventions:interventionCreateModal.dateStatus')} description={t('interventions:interventionCreateModal.interventionDateStatus')}>
-              <FormGrid columns={2}>
-                <div className="space-y-2">
-                  <FormLabel htmlFor="int-date">{t('common:labels.date')}</FormLabel>
-                  <Input id="int-date" type="date" {...register('date')} />
-                </div>
+            <FormSection title={t('interventions:interventionCreateModal.dateTitle')} description={t('interventions:interventionCreateModal.dateDescription')}>
               <div className="space-y-2">
-                <FormLabel htmlFor="int-status">{t('common:labels.status')}</FormLabel>
-                <select
-                  id="int-status"
-                  {...register('status')}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
-                >
-                  {statusOptions.map((option) => (
-                    <option key={option} value={option}>
-                      {rmsStatusLabel(t, option)}
-                    </option>
-                  ))}
-                </select>
+                <FormLabel htmlFor="int-date">{t('common:labels.date')}</FormLabel>
+                <Input id="int-date" type="date" {...register('date')} />
               </div>
-              </FormGrid>
             </FormSection>
 
             <FormSection title={t('common:labels.signatures')} description={t('interventions:interventionCreateModal.technicianClientSignaturesBeforeLocking')}>

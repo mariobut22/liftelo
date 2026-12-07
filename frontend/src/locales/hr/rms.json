@@ -57,12 +57,8 @@
         "description_mixed": "Status i komentar po uređaju."
       },
       "notes": {
-        "title": "Napomena i status",
-        "description": "Opći komentar i status."
-      },
-      "documents": {
-        "title": "Dokumenti",
-        "description": "Priloži fotografije / dokumente (ne šalje se)."
+        "title": "Napomena",
+        "description": "Opći komentar."
       },
       "date": {
         "title": "Datum",
@@ -81,7 +77,6 @@
       "comment": "Komentar",
       "optionalComment": "Komentar (opcionalno)",
       "generalNote": "Opći komentar",
-      "status": "Status",
       "date": "Datum",
       "signatureTechnician": "Potpis servisera",
       "signatureClient": "Potpis klijenta"
