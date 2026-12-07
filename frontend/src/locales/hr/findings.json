@@ -73,7 +73,10 @@
     "descriptionRequired": "Prije spremanja opišite što nije u redu s dizalom {{elevator}}.",
     "toastMissing": "Opišite kvar za svako dizalo kojem treba popravak.",
     "duplicateWarning": "{{elevator}} već ima otvoreni kvar u kategoriji \"{{category}}\": {{description}} Novi dodajte samo ako je to drugi kvar.",
-    "skipNew": "To je isti kvar kao otvoreni - ne dodaj novi kvar"
+    "skipNew": "To je isti kvar kao otvoreni - ne dodaj novi kvar",
+    "addAnother": "Dodaj još jedan kvar",
+    "extraTitle": "Kvar {{n}}",
+    "removeExtra": "Ukloni kvar {{n}}"
   },
   "detail": {
     "title": "Kvar",

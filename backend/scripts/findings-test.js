@@ -187,8 +187,12 @@ async function main() {
   check('empty description -> 400 finding_description_required', r.status === 400 && r.body?.code === 'finding_description_required', JSON.stringify(r));
   r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), [{ elevator_label: 'EL-1', description: 'x', category: 'nope' }]) });
   check('unknown category -> 400', r.status === 400 && r.body?.code === 'invalid_request');
-  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), [{ elevator_label: 'EL-1', description: 'a' }, { elevator_label: 'EL-1', description: 'b' }]) });
-  check('two findings for the same elevator in one request -> 400', r.status === 400);
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), Array.from({ length: 51 }, (_, i) => ({ elevator_label: 'EL-1', description: `f${i}` }))) });
+  check('more than 50 findings in one request (even for one elevator) -> 400', r.status === 400, JSON.stringify(r));
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), [{ elevator_label: 'EL-1', description: 'a' }, { elevator_label: 'EL-1', description: '  ' }]) });
+  check('a second finding of the same elevator still needs a description -> 400', r.status === 400 && r.body?.code === 'finding_description_required', JSON.stringify(r));
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), [{ elevator_label: 'EL-1', description: 'a' }, { elevator_label: 'EL-3', description: 'b' }]) });
+  check('second finding for an elevator WITHOUT repair status -> 400 finding_requires_repair_status', r.status === 400 && r.body?.code === 'finding_requires_repair_status', JSON.stringify(r));
   r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), 'not-an-array') });
   check('findings not an array -> 400', r.status === 400);
   r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locB, uuid(), [f1]) });
@@ -584,6 +588,52 @@ async function main() {
   r = await api('POST', '/api/interventions', { cookie: c.viewerA, form: upForm(uuid(), [{ finding_id: tIns, action: 'fixed' }]) });
   check('viewer cannot create an intervention (and so cannot report fixed) -> 403', r.status === 403 && r.body?.code === 'viewer_read_only');
   check('append-only: events of T finding were only inserted (ids ascending, none removed)', (await eventsOf(tOos)).length >= 3);
+
+  console.log('\n[several findings for one elevator in one request]');
+  const mRid = uuid();
+  const mItems = [{ elevator_label: 'EL-1', status: OOS }, { elevator_label: 'EL-2', status: INS }];
+  const mFind = [
+    { elevator_label: 'EL-1', description: 'M door one', category: 'doors' },
+    { elevator_label: 'EL-2', description: 'M drive', category: 'drive_machine' },
+    { elevator_label: 'EL-1', description: 'M car two', category: 'car', needs_part: true, part_note: 'panel' },
+    { elevator_label: 'EL-1', description: 'M ropes three', category: 'ropes_suspension' }
+  ];
+  const mBefore = await count('SELECT COUNT(*) c FROM findings WHERE company_id = ?', [A]);
+  const mr1 = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, mRid, mFind, mItems) });
+  check('RMS with 3 findings on EL-1 and 1 on EL-2 -> 201', mr1.status === 201, JSON.stringify(mr1));
+  await sleep(600);
+  const mRows = await q("SELECT * FROM findings WHERE company_id = ? AND description LIKE 'M %' ORDER BY id ASC", [A]);
+  check('4 findings stored, 3 for EL-1 (all out_of_service, same elevator_id) and 1 for EL-2',
+    mRows.length === 4 && mRows.filter((x) => x.elevator_label === 'EL-1').length === 3 && mRows.filter((x) => x.elevator_label === 'EL-1').every((x) => x.severity === 'out_of_service' && x.elevator_id === el1)
+    && mRows.filter((x) => x.elevator_label === 'EL-2').length === 1, JSON.stringify(mRows.map((x) => x.description)));
+  check('each has its own opened event and a distinct client_request_id', await count("SELECT COUNT(*) c FROM finding_events WHERE company_id = ? AND event_type = 'opened' AND finding_id IN (?)", [A, mRows.map((x) => x.id)]) === 4
+    && new Set(mRows.map((x) => x.client_request_id)).size === 4);
+  const crypto = require('crypto');
+  const legacyKey = (i) => `f-${crypto.createHash('sha1').update(`${mRid}:${i}`).digest('hex')}`;
+  check('derived keys are f-sha1(<request id>:<position in findings array>) - unchanged scheme, first finding keeps the old key',
+    mRows.map((x) => x.client_request_id).sort().join() === [0, 1, 2, 3].map(legacyKey).sort().join());
+  const mr2 = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, mRid, mFind, mItems) });
+  await sleep(300);
+  check('replay -> duplicate, still 4 findings (no duplicates)', mr2.status === 200 && mr2.body?.duplicate === true
+    && await count("SELECT COUNT(*) c FROM findings WHERE company_id = ? AND description LIKE 'M %'", [A]) === 4);
+  const oRid = uuid();
+  const oRes = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, oRid, [{ elevator_label: 'EL-1', description: 'Old single' }], [{ elevator_label: 'EL-1', status: OOS }]) });
+  await sleep(300);
+  const oRow = (await q("SELECT client_request_id FROM findings WHERE company_id = ? AND description = 'Old single'", [A]))[0];
+  check('old payload with one finding per elevator still works and keeps the old key', oRes.status === 201 && oRow?.client_request_id === `f-${crypto.createHash('sha1').update(`${oRid}:0`).digest('hex')}`);
+  const bigRid = uuid();
+  const bigRes = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, bigRid, Array.from({ length: 50 }, (_, i) => ({ elevator_label: 'EL-1', description: `Big ${i}` })), [{ elevator_label: 'EL-1', status: OOS }]) });
+  await sleep(1500);
+  check('exactly 50 findings for one elevator are accepted', bigRes.status === 201 && await count("SELECT COUNT(*) c FROM findings WHERE company_id = ? AND description LIKE 'Big %'", [A]) === 50, JSON.stringify(bigRes));
+  const mIid = uuid();
+  const mi = await api('POST', '/api/interventions', { cookie: c.techA, form: intForm(mIid, [{ elevator_label: 'EL-4', status: OOS, comment: '' }], [{ elevator_label: 'EL-4', description: 'MI one' }, { elevator_label: 'EL-4', description: 'MI two', category: 'car' }]) });
+  await api('POST', '/api/interventions', { cookie: c.techA, form: intForm(mIid, [{ elevator_label: 'EL-4', status: OOS, comment: '' }], [{ elevator_label: 'EL-4', description: 'MI one' }, { elevator_label: 'EL-4', description: 'MI two', category: 'car' }]) });
+  await sleep(600);
+  check('intervention with 2 findings for EL-4 (+ replay) stores exactly 2', mi.status === 200 && await count("SELECT COUNT(*) c FROM findings WHERE company_id = ? AND source_type = 'intervention' AND description LIKE 'MI %'", [A]) === 2);
+  check('tenant isolation: company B sees none of these findings and B has no new rows',
+    (await api('GET', '/api/findings?state=all&limit=200', { cookie: c.adminB })).body.items.every((x) => !/^(M |Big |Old single|MI )/.test(x.description))
+    && await count("SELECT COUNT(*) c FROM findings WHERE company_id = ? AND (description LIKE 'M %' OR description LIKE 'Big %' OR description LIKE 'MI %')", [B]) === 0);
+  check('details: total new findings = 4 + 1 + 50 + 2', await count('SELECT COUNT(*) c FROM findings WHERE company_id = ?', [A]) - mBefore === 57);
 
   console.log('\n[subscription lock]');
   await q("UPDATE company_subscriptions SET status = 'past_due' WHERE company_id = ?", [A]);

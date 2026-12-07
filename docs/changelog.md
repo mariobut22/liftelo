@@ -3,6 +3,14 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Više kvarova po dizalu u jednom RMS-u / intervenciji
+- **Tko:** coder · **Mario:** "neka može staviti više stavki a ne samo jednu ... plusić 'još jedan kvar dodaj'".
+- **Novo:** pod dizalom sa statusom popravka forma RMS-a i intervencije ima gumb "+ Dodaj još jedan kvar" (en: "Add another fault"); svaki dodatni kvar ima vlastiti opis (obavezan), kategoriju, "potreban dio" i gumb X za uklanjanje; kvar 1 se ne uklanja. Najviše 10 dodatnih po dizalu u formi, 50 ukupno po zahtjevu.
+- **Backend:** `prepareRequestFindings` više ne odbija više nalaza za isto dizalo (uklonjeno "Only one finding per elevator"); i dalje: svaki nalaz traži stavku istog dizala sa statusom popravka (400 `finding_requires_repair_status`), opis obavezan, max 50. Idempotencija nepromijenjena: ključ `f-sha1(<client_request_id>:<pozicija u nizu findings>)`, pa prvi nalaz ima isti ključ kao prije, a ponovno slanje (offline) ne duplicira. Bez migracije, bez novih kodova grešaka.
+- **Frontend:** `FindingDraft.finding_extra[]` (`lib/findings.ts`: `buildFindingEntries` šalje kvar 1 pa dodatne, `missingFindingDescriptions` provjerava sve); `FindingFields.tsx`; prijevodi `findings:form.addAnother|extraTitle|removeExtra` (en/hr). Stari payloadi u offline redu (jedan nalaz po dizalu) rade bez promjene.
+- **Testovi:** `findings-test.js` 170 prolazi (više po dizalu, 50 limit, 51 odbijeno, replay, stari payload/ključ, intervencija, izolacija firmi), `entry-flow-test` 48, `tenant-isolation-test` 182; `mobile-check/findings-check.cjs` 52 prolazi na 375 i 1280, en i hr.
+- **Commit:** vidi git log (develop).
+
 ## 2026-12-07 – RMS forma: oznake stupaca u "Stanje komponenti"
 - **Tko:** project lead · **Mario:** točkice nemaju oznaku što znače. Dodano zaglavlje stupaca "Ispravno" / "Neispravno" (en: Working / Faulty) i `aria-label` na svaku točkicu. Napomena: te točkice se trenutno NE spremaju u RMS (nisu u payloadu); odluka Mario čeka (spremati ili ukloniti).
 

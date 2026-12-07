@@ -70,6 +70,8 @@ const derivedRequestId = (clientRequestId, index) =>
 /**
  * Validates the `findings` array of an RMS / intervention request against the request's items.
  * items: [{ elevator_label, status }]. Each finding names an elevator_label whose item has a repair status.
+ * Several findings per elevator are allowed (max 50 per request in total). The idempotency key of a finding uses its
+ * position in the request's findings array (see derivedRequestId), so it is stable on replay and unchanged for old payloads.
  * Returns { findings: [{ elevator_label, severity, ...normalized }] } or { error }.
  */
 const prepareRequestFindings = (rawFindings, items) => {
@@ -84,7 +86,6 @@ const prepareRequestFindings = (rawFindings, items) => {
   for (const item of items || []) {
     if (item?.elevator_label && REPAIR_SEVERITY[item.status]) severityByLabel.set(item.elevator_label, REPAIR_SEVERITY[item.status]);
   }
-  const seen = new Set();
   const out = [];
   for (const raw of rawFindings) {
     const label = typeof raw?.elevator_label === 'string' ? raw.elevator_label : '';
@@ -92,10 +93,6 @@ const prepareRequestFindings = (rawFindings, items) => {
     if (!label || !severity) {
       return { error: { status: 400, code: 'finding_requires_repair_status', error: 'A finding needs an item with a repair status for the same elevator' } };
     }
-    if (seen.has(label)) {
-      return { error: { status: 400, code: 'invalid_request', error: 'Only one finding per elevator and request' } };
-    }
-    seen.add(label);
     const normalized = normalizeFinding(raw, severity);
     if (normalized.error) return normalized;
     out.push({ elevator_label: label, ...normalized.value });

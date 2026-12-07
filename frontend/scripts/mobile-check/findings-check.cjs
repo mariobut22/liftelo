@@ -234,13 +234,33 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await selects.nth(2).selectOption(INS)
     await page.waitForFunction(() => document.querySelectorAll('[data-testid=finding-fields]').length === 2)
     await page.fill('#rms-finding-1-desc', 'Svjetlo trepće')
+    // several faults per elevator: "+ Add another fault"
+    const addBtn = page.locator('[data-testid=finding-fields] >> nth=0').locator('[data-testid=finding-add-another]')
+    check('"Add another fault" button is shown with the translated label and a 44px touch target', (await addBtn.innerText()).trim() === F.form.addAnother && (await addBtn.boundingBox()).height >= 44)
+    check('fault #1 has no remove button', await page.locator('[data-testid=finding-extra-remove]').count() === 0)
+    await addBtn.click()
+    await page.waitForSelector('[data-testid=finding-extra]')
+    check('fault 2 block appears with its title and own fields', (await text(page, '[data-testid=finding-extra]')).includes(fmt(F.form.extraTitle, { n: 2 })) && await page.locator('#rms-finding-0-x0-desc').count() === 1)
+    await addBtn.click()
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid=finding-extra]').length === 2)
+    await page.locator('[data-testid=finding-extra-remove]').nth(1).click()
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid=finding-extra]').length === 1)
+    check('the extra fault can be removed (X)', true)
+    await shot('rms_extra')
+    await overflow('RMS dialog with an extra fault')
+    await submit()
+    await sleep(500)
+    check('empty description of the extra fault blocks submit (no request)', await page.locator('[data-testid=finding-extra] [role=alert]').count() === 1 && requests.length === 0)
+    await page.fill('#rms-finding-0-x0-desc', 'Kabina vibrira')
+    await page.selectOption('#rms-finding-0-x0-cat', 'car')
     await submit()
     await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
     const rmsReq = requests.find((r) => r.url === '/api/rms-visits')
     const body = rmsReq ? JSON.parse(rmsReq.body) : {}
-    check('RMS request carries 2 findings, each for its own elevator, with category / part', Array.isArray(body.findings) && body.findings.length === 2
+    check('RMS request carries 3 findings (Lift A fault 1 + extra fault, then Lift B), with category / part', Array.isArray(body.findings) && body.findings.length === 3
       && body.findings[0].elevator_label === 'Lift A' && body.findings[0].category === 'doors' && body.findings[0].needs_part === true && body.findings[0].part_note === 'kotačići vrata'
-      && body.findings[1].elevator_label === 'Lift B' && body.findings[1].needs_part === false && !('part_note' in body.findings[1]), JSON.stringify(body.findings))
+      && body.findings[1].elevator_label === 'Lift A' && body.findings[1].description === 'Kabina vibrira' && body.findings[1].category === 'car' && body.findings[1].needs_part === false
+      && body.findings[2].elevator_label === 'Lift B' && body.findings[2].needs_part === false && !('part_note' in body.findings[2]), JSON.stringify(body.findings))
     check('item statuses are still the untranslated DB strings', body.items?.[0]?.status === OOS && body.items?.[1]?.status === INS)
     check('the request still has its client_request_id (idempotency)', typeof body.client_request_id === 'string' && body.client_request_id.length >= 8)
 
@@ -259,12 +279,20 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     check('intervention: blocked without description (translated message)', await page.locator('[data-testid=finding-fields] [role=alert]').count() === 1 && requests.filter((r) => r.url === '/api/interventions').length === 0)
     await shot('intervention_validation')
     await page.fill('#int-finding-1-desc', 'Motor se pregrijava')
+    await page.locator('[data-testid=finding-add-another]').click()
+    await page.waitForSelector('[data-testid=finding-extra]')
+    await shot('intervention_extra')
+    await overflow('intervention dialog with an extra fault')
+    await submit()
+    await sleep(500)
+    check('intervention: empty extra fault blocks submit (no request)', await page.locator('[data-testid=finding-extra] [role=alert]').count() === 1 && requests.filter((r) => r.url === '/api/interventions').length === 0)
+    await page.fill('#int-finding-1-x0-desc', 'Buka u šahtu')
     await submit()
     await sleep(1200)
     const intReq = requests.find((r) => r.url === '/api/interventions')
     const m = intReq ? /name="findings"\r\n\r\n([^\r]*)/.exec(intReq.body) : null
     const intFindings = m ? JSON.parse(m[1]) : null
-    check('intervention request carries the finding as a JSON field for that elevator', Array.isArray(intFindings) && intFindings.length === 1 && intFindings[0].elevator_label === 'Lift B' && intFindings[0].description === 'Motor se pregrijava', m ? m[1] : 'no findings field')
+    check('intervention request carries both faults of that elevator as a JSON field', Array.isArray(intFindings) && intFindings.length === 2 && intFindings[0].elevator_label === 'Lift B' && intFindings[0].description === 'Motor se pregrijava' && intFindings[1].elevator_label === 'Lift B' && intFindings[1].description === 'Buka u šahtu', m ? m[1] : 'no findings field')
     await ctx.close()
   }
 

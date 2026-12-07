@@ -70,7 +70,10 @@
     "descriptionRequired": "Describe what is wrong with {{elevator}} before saving.",
     "toastMissing": "Describe the fault for every elevator that needs repair.",
     "duplicateWarning": "{{elevator}} already has an open fault in the category \"{{category}}\": {{description}} Add a new one only if it is a different fault.",
-    "skipNew": "It is the same fault as the open one - do not add a new fault"
+    "skipNew": "It is the same fault as the open one - do not add a new fault",
+    "addAnother": "Add another fault",
+    "extraTitle": "Fault {{n}}",
+    "removeExtra": "Remove fault {{n}}"
   },
   "detail": {
     "title": "Fault",
