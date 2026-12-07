@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import SignatureCanvas from 'react-signature-canvas'
 import trimCanvas from '../lib/trimCanvas'
 import { useTranslation } from 'react-i18next'
@@ -42,6 +42,37 @@ import { useTranslation } from 'react-i18next'
     copy.getContext('2d')?.drawImage(live, 0, 0)
     return trimCanvas(copy).toDataURL('image/png')
   }
+
+  // react-signature-canvas clears the pad on EVERY window "resize" (clearOnResize). Mobile browsers fire resize when the toolbar
+  // collapses/expands, the keyboard opens or the page scrolls, which wiped the signature right after it was drawn. So the library
+  // option is off and the pad is only re-fitted when its WIDTH really changed (rotation), keeping what was drawn.
+  useEffect(() => {
+    let lastWidth = canvasRef.current?.getCanvas().offsetWidth ?? 0
+    const onResize = () => {
+      const canvas = canvasRef.current?.getCanvas()
+      if (!canvas) return
+      const width = canvas.offsetWidth
+      if (!width || width === lastWidth) return
+      lastWidth = width
+      const copy = document.createElement('canvas')
+      copy.width = canvas.width
+      copy.height = canvas.height
+      copy.getContext('2d')?.drawImage(canvas, 0, 0)
+      const ratio = Math.max(window.devicePixelRatio ?? 1, 1)
+      canvas.width = width * ratio
+      canvas.height = canvas.offsetHeight * ratio
+      const ctx = canvas.getContext('2d')
+      ctx?.scale(ratio, ratio)
+      canvasRef.current?.clear()
+      // redraw the old content fitted into the new size (the drawing is kept, never cleared)
+      ctx?.save()
+      ctx?.setTransform(1, 0, 0, 1, 0, 0)
+      if (copy.width > 0 && copy.height > 0) ctx?.drawImage(copy, 0, 0, copy.width, copy.height, 0, 0, canvas.width, canvas.height)
+      ctx?.restore()
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
 
   useImperativeHandle(ref, () => ({
     clear: () => {
@@ -104,6 +135,7 @@ import { useTranslation } from 'react-i18next'
             className: 'h-32 w-full rounded-lg',
           }}
           backgroundColor="white"
+          clearOnResize={false}
           throttle={8}
           minWidth={1.2}
           maxWidth={2.4}

@@ -3,6 +3,11 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Popravak: potpisi nestajali nakon potpisivanja (mobitel)
+- **Tko:** project lead · **Mario:** screenshot, potpisi su nestali čim se potpiše.
+- **Uzrok:** biblioteka `react-signature-canvas` briše platno na SVAKI `resize` događaj prozora (`clearOnResize` je zadano uključen). Mobilni preglednici šalju `resize` kad se traka preglednika sklopi/otvori, kad se otvori tipkovnica (npr. dok se upisuje ime klijenta) ili pri skrolanju, pa se potpis izbrisao odmah nakon crtanja. Reproducirano: bez popravka 5161 → 0 točkica nakon običnog `resize` događaja.
+- **Popravak:** `components/SignaturePad.tsx`: `clearOnResize={false}`; platno se prilagođava samo kad se mijenja ŠIRINA (rotacija telefona), uz zadržavanje crteža. Novi test `frontend/scripts/mobile-check/signature-resize-check.cjs` (obični resize, promjena visine, promjena širine). `signature-check`, `drafts-check` (67), `entry-flow-check` (88) prolaze. Vrijedi za sve obrasce s potpisom (RMS, intervencija, potpis izvještaja).
+
 ## 2026-12-07 – Forme RMS i intervencije: izbačena nepotrebna polja
 - **Tko:** project lead · **Mario:** "napravi kao u RMS-u, izbaci nepotrebno".
 - **Intervencija:** blok "Datum i status" je sada samo "Datum" (kao u RMS-u). Opći status je maknut iz obrasca; šalje se izveden iz statusa dizala/uređaja, najgori pobjeđuje (nije u funkciji > u funkciji uz popravak > Intervencija > O.K.), funkcija `overallStatus` u `frontend/src/lib/rmsStatus.ts`. Popis intervencija, filtri, PDF i boja lokacije rade kao prije jer koriste isti spremljeni status.
