@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – RMS forma: oznake stupaca u "Stanje komponenti"
+- **Tko:** project lead · **Mario:** točkice nemaju oznaku što znače. Dodano zaglavlje stupaca "Ispravno" / "Neispravno" (en: Working / Faulty) i `aria-label` na svaku točkicu. Napomena: te točkice se trenutno NE spremaju u RMS (nisu u payloadu); odluka Mario čeka (spremati ili ukloniti).
+
 ## 2026-12-07 – RMS forma: jedno polje "RMS period (MM/GG)"
 - **Tko:** project lead · **Mario:** "zašto imamo ova dva polja ... stavimo samo RMS period (MM/GG) koji se ručno upisuje".
 - U formi za novi RMS (`RmsCreateModal.tsx`) uklonjeno polje "Ovaj RMS pokriva mjesec (MM/GGGG)". Staro polje "RMS period" nije se nikamo slalo; mjesec je dolazio samo iz uklonjenog polja. Sada polje "RMS period (MM/GG)" (prihvaća i MM/GGGG) određuje `rms_month` (prvi dan tog mjeseca; to koristi RMS pregled, rokovi i oznaka "RMS 08/26"). Prazno ili nevaljano = kao prije (mjesec se uzima iz datuma posjeta). Bez promjena backenda i baze.

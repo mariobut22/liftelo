@@ -106,6 +106,10 @@
       "dateRequired": "Datum je obavezan.",
       "noteOrElevatorsRequired_mixed": "Unesite napomenu ili dodajte uređaje."
     },
+    "componentStatus": {
+      "ok": "Ispravno",
+      "faulty": "Neispravno"
+    },
     "componentChecks": {
       "locks": "Brave",
       "governors": "Ograničivači brzine",

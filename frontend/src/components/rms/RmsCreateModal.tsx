@@ -465,11 +465,17 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
 
               <FormSection title={t('create.sections.components.title')} description={t('create.sections.components.description')}>
                 <div className="space-y-2">
+                  <div className="grid grid-cols-[2fr_1fr_1fr_2fr] items-end gap-2 text-xs font-semibold text-zinc-600" data-testid="component-checks-header">
+                    <div />
+                    <div>{t('create.componentStatus.ok')}</div>
+                    <div>{t('create.componentStatus.faulty')}</div>
+                    <div />
+                  </div>
                   {componentChecks.map((check) => (
                     <div key={check.key} className="grid grid-cols-[2fr_1fr_1fr_2fr] items-center gap-2">
                       <div className="text-sm font-medium text-zinc-700">{t(check.labelKey)}</div>
-                      <input type="radio" name={`${check.key}_status`} value="radi" />
-                      <input type="radio" name={`${check.key}_status`} value="ne_radi" />
+                      <input type="radio" name={`${check.key}_status`} value="radi" aria-label={`${t(check.labelKey)}: ${t('create.componentStatus.ok')}`} />
+                      <input type="radio" name={`${check.key}_status`} value="ne_radi" aria-label={`${t(check.labelKey)}: ${t('create.componentStatus.faulty')}`} />
                       <Input name={`${check.key}_comment`} placeholder={t('create.placeholders.comment')} />
                     </div>
                   ))}

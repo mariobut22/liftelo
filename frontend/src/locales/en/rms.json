@@ -106,6 +106,10 @@
       "dateRequired": "Date is required.",
       "noteOrElevatorsRequired_mixed": "Enter a note or add units."
     },
+    "componentStatus": {
+      "ok": "Working",
+      "faulty": "Faulty"
+    },
     "componentChecks": {
       "locks": "Locks",
       "governors": "Governors",
