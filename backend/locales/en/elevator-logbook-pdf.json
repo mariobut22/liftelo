@@ -1,0 +1,147 @@
+{
+  "title": "ELEVATOR SERVICE LOGBOOK",
+  "generatedAt": "Generated",
+  "page": "Page {{page}} / {{pages}}",
+  "values": {
+    "none": "-",
+    "empty": "No entries."
+  },
+  "shownOf": "Showing the latest {{shown}} of {{total}}.",
+  "sections": {
+    "elevator": "ELEVATOR",
+    "deadlines": "DEADLINES OVERVIEW",
+    "inspections": "INSPECTIONS",
+    "fire_extinguishers": "FIRE EXTINGUISHERS",
+    "replaced_parts": "REPLACED PARTS",
+    "other": "OTHER RECORDS",
+    "rms": "RMS HISTORY",
+    "interventions": "INTERVENTIONS",
+    "findings": "FINDINGS / FAULTS",
+    "work_orders": "WORK ORDERS",
+    "warranties": "WARRANTIES",
+    "escalator": "ESCALATOR"
+  },
+  "labels": {
+    "location": "Location",
+    "address": "Address",
+    "elevator": "Elevator",
+    "serial": "Serial number",
+    "elevatorId": "Elevator ID",
+    "controlGroup": "Control group",
+    "cabinDoor": "Cabin door",
+    "lock": "Lock type",
+    "rmsFrequency": "RMS frequency",
+    "company": "Company",
+    "escalator": "Escalator",
+    "unitId": "Unit ID"
+  },
+  "rmsFrequency": {
+    "1": "every month",
+    "2": "every 2nd month",
+    "3": "every 3rd month"
+  },
+  "deadlines": {
+    "item": "Item",
+    "dueDate": "Date / valid until",
+    "state": "State",
+    "nextRms": "Next RMS",
+    "annual": "Annual inspection",
+    "extinguishers": "Fire extinguishers",
+    "other": "Other records",
+    "warranties": "Warranties",
+    "findings": "Open findings",
+    "noAnnual": "No annual inspection recorded",
+    "extinguishersInfo": "{{count}} active, nearest: {{name}}",
+    "noExtinguishers": "None recorded",
+    "otherInfo": "{{count}} with expiry, nearest: {{name}}",
+    "noOther": "None with expiry",
+    "warrantiesInfo": "{{count}} in force",
+    "noWarranties": "None in force",
+    "findingsInfo": "{{count}} open ({{urgent}} out of service)",
+    "noFindings": "None open",
+    "rmsInfo": "overdue since {{label}}",
+    "lastRms": "last {{label}} · {{date}}"
+  },
+  "columns": {
+    "date": "Date",
+    "type": "Type",
+    "result": "Result",
+    "validUntil": "Valid until",
+    "state": "State",
+    "by": "Performed by",
+    "document": "Document / notes",
+    "name": "Name / ID",
+    "lastService": "Last service / renewal",
+    "part": "Part",
+    "serial": "ID / serial",
+    "notes": "Notes",
+    "title": "Title",
+    "technician": "Technician",
+    "status": "Status",
+    "comment": "Comment",
+    "description": "Description",
+    "severity": "Severity",
+    "category": "Category",
+    "number": "No.",
+    "dueDate": "Due",
+    "installed": "Installed",
+    "supplier": "Supplier",
+    "duration": "Duration"
+  },
+  "types": {
+    "annual_inspection": "Annual inspection",
+    "extraordinary_inspection": "Extraordinary inspection",
+    "fire_extinguisher": "Fire extinguisher",
+    "replaced_part": "Replaced part",
+    "other": "Other"
+  },
+  "results": {
+    "passed": "Passed",
+    "passed_with_remarks": "Passed with remarks",
+    "failed": "Failed"
+  },
+  "states": {
+    "valid": "Valid",
+    "expiring": "Expiring soon",
+    "expired": "Expired",
+    "no_expiry": "No expiry",
+    "superseded": "Superseded by a newer record",
+    "ok": "On schedule",
+    "due_soon": "Due soon",
+    "overdue": "Overdue",
+    "none": "No data",
+    "active": "Active",
+    "expiring_soon": "Expiring soon",
+    "daysLeft": "{{count}} days left",
+    "daysAgo": "expired {{count}} days ago",
+    "today": "last day"
+  },
+  "findingStates": {
+    "open": "Open",
+    "waiting_part": "Waiting for part",
+    "in_progress": "In progress",
+    "resolved": "Resolved"
+  },
+  "severities": {
+    "out_of_service": "Out of service",
+    "in_service": "In service",
+    "recommendation": "Recommendation"
+  },
+  "categories": {
+    "doors": "Doors",
+    "car": "Car",
+    "ropes_suspension": "Ropes / suspension",
+    "drive_machine": "Drive / machine",
+    "controller": "Controller",
+    "safety_devices": "Safety devices",
+    "shaft_pit": "Shaft / pit",
+    "intercom_emergency": "Intercom / emergency",
+    "other": "Other"
+  },
+  "interventionTypes": {
+    "POZIV": "Call-out",
+    "INICIJATIVA": "Own initiative"
+  },
+  "months": "{{count}} months",
+  "titleEscalator": "ESCALATOR SERVICE LOGBOOK"
+}

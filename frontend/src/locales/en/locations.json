@@ -76,6 +76,8 @@
     "elevatorUpdated": "Elevator updated.",
     "failedUpdateElevator": "Failed to update the elevator.",
     "editElevator": "Edit elevator",
+    "elevatorIdLabel": "Elevator ID",
+    "elevatorIdHint": "This internal ID never changes, so renaming the elevator never loses its history.",
     "updateElevatorDetails": "Update the elevator details.",
     "statusPerElevator": "Status per elevator",
     "noRmsVisits": "No RMS visits.",
@@ -95,7 +97,8 @@
       "faults": "Faults",
       "history": "History",
       "info": "Info",
-      "warranties": "Warranties"
+      "warranties": "Warranties",
+      "elevators_mixed": "Units"
     },
     "actions": {
       "newRms": "New RMS",
@@ -119,7 +122,9 @@
       "elevators_one": "{{count}} elevator",
       "elevators_other": "{{count}} elevators",
       "warranties_one": "{{count}} warranty",
-      "warranties_other": "{{count}} warranties"
+      "warranties_other": "{{count}} warranties",
+      "elevators_mixed_one": "{{count}} unit",
+      "elevators_mixed_other": "{{count}} units"
     },
     "overview": {
       "faults": "Open faults",
@@ -145,10 +150,12 @@
       "warrantiesBadge_other": "{{count}} warranties",
       "warrantyExpiringBadge": "{{count}} expiring",
       "lastStatus": "Last RMS status",
-      "emptyText": "Add the first elevator to start recording RMS and interventions."
+      "emptyText": "Add the first elevator or escalator to start recording RMS and interventions.",
+      "noMatch_mixed": "No units match your search."
     },
     "faultsPanel": {
-      "title": "Open faults per elevator"
+      "title": "Open faults per elevator",
+      "title_mixed": "Open faults per unit"
     },
     "historyPanel": {
       "rmsMonths": "RMS by month",
@@ -159,7 +166,22 @@
     "infoPanel": {
       "details": "Details",
       "sharing": "Sharing"
-    }
+    },
+    "addElevator_escalator": "Add escalator",
+    "enterElevatorDetails_escalator": "Enter the escalator details.",
+    "elevatorAdded_escalator": "Escalator added.",
+    "failedAddElevator_escalator": "Failed to add the escalator.",
+    "editElevator_escalator": "Edit escalator",
+    "updateElevatorDetails_escalator": "Update the escalator details.",
+    "elevatorUpdated_escalator": "Escalator updated.",
+    "failedUpdateElevator_escalator": "Failed to update the escalator.",
+    "deleteElevator_escalator": "Delete the escalator?",
+    "elevatorIdLabel_escalator": "Unit ID",
+    "elevatorIdHint_escalator": "This internal ID never changes, so renaming the escalator never loses its history.",
+    "labelPlaceholder": "e.g. D1",
+    "labelPlaceholder_escalator": "e.g. E1",
+    "searchElevators_mixed": "Search units",
+    "statusPerElevator_mixed": "Status per unit"
   },
   "locations": {
     "weCanTLoadLocations": "We can't load locations right now.",
@@ -196,12 +218,19 @@
       "count_one": "{{count}} label",
       "count_other": "{{count}} labels",
       "preview": "Preview",
-      "forSelection": "Selected locations ({{count}})"
+      "forSelection": "Selected locations ({{count}})",
+      "forElevator_escalator": "Escalator: {{name}}",
+      "forAll_mixed": "All units",
+      "intro_mixed": "Print the sticker and attach it to the elevator or escalator. Anyone in your company who scans it with the phone camera opens this unit in Liftelo after signing in.",
+      "intro_escalator": "Print the sticker and attach it to the escalator. Anyone in your company who scans it with the phone camera opens this escalator in Liftelo after signing in.",
+      "regenerateConfirm_escalator": "Create a new code for this escalator? The printed sticker will stop working and must be replaced.",
+      "empty_mixed": "There are no units to print labels for."
     },
     "action": {
       "qrLabels": "QR labels",
       "qrLabel": "QR label",
-      "allLabels": "QR labels for all elevators"
+      "allLabels": "QR labels for all elevators",
+      "allLabels_mixed": "QR labels for all units"
     },
     "landing": {
       "loading": "Opening elevator...",
@@ -219,7 +248,10 @@
       "interventionEntry": "Intervention",
       "viewRms": "Open RMS",
       "readOnly": "You have read-only access.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "loading_escalator": "Opening escalator...",
+      "elevator_escalator": "Escalator",
+      "noHistory_escalator": "No records for this escalator yet."
     },
     "scan": {
       "title": "Scan QR code",
@@ -262,7 +294,11 @@
           "title": "Camera could not be started",
           "text": "Something went wrong while starting the camera."
         }
-      }
+      },
+      "hint_mixed": "Point the camera at the QR sticker on the elevator or escalator.",
+      "lookingUp_escalator": "Opening escalator...",
+      "found_escalator": "Escalator found",
+      "viewElevator_escalator": "View escalator"
     }
   },
   "bulk": {
@@ -274,6 +310,7 @@
     "exportCsv": "Export CSV",
     "clear": "Clear selection",
     "csvElevators": "Elevators",
-    "csvFile": "locations"
+    "csvFile": "locations",
+    "csvElevators_mixed": "Units"
   }
 }

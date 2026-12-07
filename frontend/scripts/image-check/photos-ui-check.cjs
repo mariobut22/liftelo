@@ -132,7 +132,7 @@ const GALLERY = [
   for (let k = 0; k < count && !opened; k++) {
     if (k > 0) await page.click('div.fixed.bottom-4 button')
     await items.nth(k).click()
-    try { await page.waitForSelector('[data-testid=photo-picker]', { timeout: 2500 }); opened = true } catch { await page.keyboard.press('Escape').catch(() => {}) }
+    try { await page.waitForSelector('[data-testid=photo-picker]', { timeout: 2500 }); opened = true } catch { await page.keyboard.press('Escape').catch(() => {}); if (/\/(rms|interventions)\/new/.test(page.url())) { await page.goBack().catch(() => {}); await page.waitForTimeout(400) } }
   }
   check('intervention dialog with photo picker opened', opened)
   if (!opened) { await browser.close(); process.exit(1) }
@@ -169,15 +169,15 @@ const GALLERY = [
   await first.locator('input[type=text]').fill('Vrata kabine')
 
   // signatures
-  const canvases = page.locator('[role=dialog] canvas')
+  const canvases = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) canvas')
   for (let c = 0; c < (await canvases.count()); c++) {
     await canvases.nth(c).scrollIntoViewIfNeeded()
     const b = await canvases.nth(c).boundingBox()
     await page.mouse.move(b.x + 20, b.y + 20); await page.mouse.down()
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); await page.mouse.move(b.x + b.width - 20, b.y + 30, { steps: 6 }); await page.mouse.up()
   }
-  await page.locator('[role=dialog] button[type=submit]').scrollIntoViewIfNeeded()
-  await page.locator('[role=dialog] button[type=submit]').click()
+  await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) button[type=submit]').scrollIntoViewIfNeeded()
+  await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) button[type=submit]').click()
   await page.waitForSelector('[data-testid=photo-list] li[data-status=error]', { timeout: 10000 })
   await page.waitForTimeout(300)
   check('intervention was created exactly once, WITHOUT images in the create request', order.filter((o) => o === 'create').length === 1 && requests.find((r) => r.createContentType)?.hasImages === false)
@@ -185,10 +185,10 @@ const GALLERY = [
   const failedLi = page.locator('[data-testid=photo-list] li[data-status=error]')
   check('exactly the failed photo shows an error + retry button', (await failedLi.count()) === 1 && (await failedLi.locator('button', { hasText: lang === 'hr' ? 'Pokušaj ponovno' : 'Try again' }).count()) === 1)
   check('the other photo is marked uploaded', (await page.locator('[data-testid=photo-list] li[data-status=uploaded]').count()) === 1)
-  await page.locator('[role=dialog] [data-testid=photo-picker]').scrollIntoViewIfNeeded()
+  await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=photo-picker]').scrollIntoViewIfNeeded()
   await page.screenshot({ path: path.join(outDir, `${tag}_5_failed.png`) })
   await failedLi.locator('button', { hasText: lang === 'hr' ? 'Pokušaj ponovno' : 'Try again' }).click()
-  await page.waitForSelector('[role=dialog]', { state: 'detached', timeout: 10000 }).catch(async (e) => { await page.screenshot({ path: path.join(outDir, tag + '_dbg.png') }); console.log('TOASTS', await page.locator('[data-sonner-toast]').allInnerTexts(), 'order', order.join()); throw e })
+  await page.waitForSelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])', { state: 'detached', timeout: 10000 }).catch(async (e) => { await page.screenshot({ path: path.join(outDir, tag + '_dbg.png') }); console.log('TOASTS', await page.locator('[data-sonner-toast]').allInnerTexts(), 'order', order.join()); throw e })
   const posts = requests.filter((r) => r.requestId)
   const ids = [...new Set(posts.map((r) => r.requestId))]
   check('3 photo POSTs (ok, failed, retried) for 2 distinct client_request_ids', posts.length === 3 && ids.length === 2, `${posts.length} posts, ${ids.length} ids`)

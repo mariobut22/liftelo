@@ -12,11 +12,13 @@ import { CardSkeleton, KpiSkeleton } from '../components/ui/skeletons'
 import FindingsHomeCard from '../components/findings/FindingsHomeCard'
 import RmsDeadlinesCard from '../components/home/RmsDeadlinesCard'
 import WarrantiesCard from '../components/home/WarrantiesCard'
+import ElevatorRecordsCard from '../components/home/ElevatorRecordsCard'
 import useHomeSummary from '../hooks/queries/useHomeSummary'
 import { cn } from '../lib/utils'
 import useAuthStore from '../store/authStore'
 import { getLocale } from '../i18n'
 import TodayCard from '../components/home/TodayCard'
+import DraftsCard from '../components/home/DraftsCard'
 import AwaitingClientCard from '../components/signature/AwaitingClientCard'
 import GetStartedCard from '../components/import/GetStartedCard'
 import SignupWelcomeCard from '../components/onboarding/SignupWelcomeCard'
@@ -322,8 +324,11 @@ function Home() {
 
       <TodayCard summary={summary} language={i18n.language} />
 
+      <DraftsCard />
+
       <RmsDeadlinesCard />
       <WarrantiesCard />
+      <ElevatorRecordsCard />
 
       <FindingsHomeCard />
 

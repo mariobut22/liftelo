@@ -1,4 +1,5 @@
 const express = require('express');
+const { hasUnitTypeColumn, unitTypeSql } = require('../utils/unitType');
 const { resolvePdfName } = require('../utils/pdfFilename');
 const { uploadErrorBody } = require('../utils/uploadErrors');
 const { sniffFileType } = require('../utils/uploadValidation');
@@ -396,7 +397,7 @@ router.get('/:id', async (req, res) => {
     );
 
     const [elevators] = await db.query(
-      `SELECT e.id, e.label AS name
+      `SELECT e.id, e.label AS name, ${unitTypeSql('e', await hasUnitTypeColumn())} AS unit_type
        FROM work_order_elevators woe
        INNER JOIN elevators e ON woe.elevator_id = e.id
        WHERE woe.work_order_id = ?
@@ -418,7 +419,7 @@ router.get('/:id', async (req, res) => {
     let findings = [];
     if (await hasFindingsTables()) {
       const [rows] = await db.query(
-        `SELECT DISTINCT f.id, f.elevator_label, f.severity, LEFT(f.description, 200) AS description
+        `SELECT DISTINCT f.id, COALESCE((SELECT el.label FROM elevators el WHERE el.id = f.elevator_id AND el.company_id = f.company_id), f.elevator_label) AS elevator_label, f.severity, LEFT(f.description, 200) AS description
          FROM finding_events e
          INNER JOIN findings f ON f.id = e.finding_id AND f.company_id = e.company_id
          WHERE e.company_id = ? AND e.work_order_id = ? AND e.event_type = 'work_order_created'
@@ -785,7 +786,7 @@ router.put('/:id', ensureAdmin, async (req, res) => {
     );
 
     const [detailElevators] = await db.query(
-      `SELECT e.id, e.label AS name
+      `SELECT e.id, e.label AS name, ${unitTypeSql('e', await hasUnitTypeColumn())} AS unit_type
        FROM work_order_elevators woe
        INNER JOIN elevators e ON woe.elevator_id = e.id
        WHERE woe.work_order_id = ?

@@ -14,8 +14,8 @@
     "statusPerElevator": "Status po dizalu.",
     "attachImagesOptional": "Priložite slike (opcionalno).",
     "preview": "Pregled",
-    "dateStatus": "Datum i status",
-    "interventionDateStatus": "Datum intervencije i status.",
+    "dateTitle": "Datum",
+    "dateDescription": "Datum intervencije.",
     "technicianClientSignaturesBeforeLocking": "Potpis servisera i klijenta prije zaključavanja.",
     "signLock": "Potpiši i zaključaj",
     "addOtherElevators": "Dodaj ostala dizala na lokaciji ({{n}})",
@@ -24,8 +24,13 @@
       "hint": "Kopira opis, komentar i radove zadnje intervencije na ovom dizalu. Popunjava samo prazna polja. Potpisi, fotografije, datumi i kvarovi se ne kopiraju.",
       "done": "Predispunjeno iz zadnje intervencije na ovom dizalu. Provjerite i uredite prije spremanja.",
       "nothing": "Nema ranije intervencije za ovo dizalo.",
-      "failed": "Zadnju intervenciju nije moguće učitati. Provjerite vezu."
-    }
+      "failed": "Zadnju intervenciju nije moguće učitati. Provjerite vezu.",
+      "hint_escalator": "Kopira opis, komentar i radove zadnje intervencije na ovom eskalatoru. Popunjava samo prazna polja. Potpisi, fotografije, datumi i kvarovi se ne kopiraju.",
+      "done_escalator": "Predispunjeno iz zadnje intervencije na ovom eskalatoru. Provjerite i uredite prije spremanja.",
+      "nothing_escalator": "Nema ranije intervencije za ovaj eskalator."
+    },
+    "statusPerElevator_mixed": "Status po uređaju.",
+    "addOtherElevators_mixed": "Dodaj ostale uređaje na lokaciji ({{n}})"
   },
   "interventions": {
     "interventionStatusUpdated": "Status intervencije je ažuriran.",
@@ -108,6 +113,7 @@
     },
     "empty": {
       "noData": "Nema podataka."
-    }
+    },
+    "elevatorsTitle_mixed": "Stavke po uređajima"
   }
 }

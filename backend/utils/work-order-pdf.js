@@ -3,6 +3,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
 const db = require('../db');
+const { hasUnitTypeColumn, unitTypeSql } = require('./unitType');
 const { generateInitials, documentNameToFilename } = require('./document-naming');
 const { getResolvedLanguage, getLocaleForLanguage } = require('./i18n/getResolvedLanguage');
 const { workOrderStatusLabel } = require('./i18n/statusLabels');
@@ -76,7 +77,7 @@ async function generatePdfForWorkOrder(workOrderId, companyId, options = {}) {
   const workLines = (await loadWorkLines(db, 'work_order', companyId, workOrderId)).map(serializeWorkLine);
 
   const [elevatorRows] = await db.query(
-    `SELECT e.label
+    `SELECT e.label, ${unitTypeSql('e', await hasUnitTypeColumn())} AS unit_type
      FROM work_order_elevators woe
      INNER JOIN elevators e ON woe.elevator_id = e.id
      WHERE woe.work_order_id = ?
@@ -201,7 +202,7 @@ async function generatePdfForWorkOrder(workOrderId, companyId, options = {}) {
     doc.fontSize(14)
       .fillColor(headingColor)
       .font(fs.existsSync(fontBoldPath) ? 'DejaVu-Bold' : 'Helvetica-Bold')
-      .text(t.sections.elevators);
+      .text(elevatorRows.length === 0 || elevatorRows.every((u) => u.unit_type !== 'escalator') ? t.sections.elevators : elevatorRows.every((u) => u.unit_type === 'escalator') ? t.sections.elevatorsEscalators : t.sections.elevatorsUnits);
 
     doc.fontSize(11)
       .fillColor('#000000')

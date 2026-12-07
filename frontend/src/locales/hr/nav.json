@@ -64,6 +64,7 @@
     "findings": "Kvarovi",
     "workOrders": "Radni nalozi",
     "warranties": "Jamstva",
+    "logbook": "Servisna knjižica",
     "projects": "Projekti",
     "vehicles": "Vozila",
     "users": "Korisnici",
@@ -73,7 +74,8 @@
     "stats": "Statistika",
     "superadminDashboard": "Nadzorna ploča",
     "companies": "Tvrtke",
-    "calendar": "Kalendar"
+    "calendar": "Kalendar",
+    "drafts": "Nacrti"
   },
   "breadcrumb": {
     "superadmin": "Superadmin",

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { cn } from '../../lib/utils'
 import { Badge } from '../ui/badge'
+import { UnitTypeBadge } from '../units/UnitTypeBadge'
 import { SeverityBadge, StateBadge } from './FindingBadges'
 import { useDaysText } from './useDaysText'
 import type { Finding } from '../../services/api'
@@ -44,6 +45,7 @@ function FindingCard({ finding, onOpen, compact = false }: FindingCardProps) {
         <span className="block min-w-0">
           <span className="block truncate text-sm font-semibold text-zinc-900">
             {finding.elevator_label}
+            <UnitTypeBadge type={finding.elevator_unit_type} className="ml-1.5 align-middle" />
             {finding.location_name ? <span className="font-normal text-zinc-500"> · {finding.location_name}</span> : null}
           </span>
           <span className={cn('mt-1 block text-sm text-zinc-700', compact ? 'line-clamp-1' : 'line-clamp-3')}>

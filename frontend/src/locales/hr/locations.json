@@ -76,6 +76,8 @@
     "elevatorUpdated": "Dizalo je ažurirano.",
     "failedUpdateElevator": "Ažuriranje dizala nije uspjelo.",
     "editElevator": "Uredi dizalo",
+    "elevatorIdLabel": "ID dizala",
+    "elevatorIdHint": "Ovaj interni ID se nikad ne mijenja, pa promjena naziva dizala ne gubi njegovu povijest.",
     "updateElevatorDetails": "Ažurirajte podatke o dizalu.",
     "statusPerElevator": "Status po dizalu",
     "noRmsVisits": "Nema RMS posjeta.",
@@ -95,7 +97,8 @@
       "faults": "Kvarovi",
       "history": "Povijest",
       "info": "Podaci",
-      "warranties": "Jamstva"
+      "warranties": "Jamstva",
+      "elevators_mixed": "Uređaji"
     },
     "actions": {
       "newRms": "Novi RMS",
@@ -122,7 +125,10 @@
       "elevators_other": "{{count}} dizala",
       "warranties_one": "{{count}} jamstvo",
       "warranties_few": "{{count}} jamstva",
-      "warranties_other": "{{count}} jamstava"
+      "warranties_other": "{{count}} jamstava",
+      "elevators_mixed_one": "{{count}} uređaj",
+      "elevators_mixed_other": "{{count}} uređaja",
+      "elevators_mixed_few": "{{count}} uređaja"
     },
     "overview": {
       "faults": "Otvoreni kvarovi",
@@ -150,10 +156,12 @@
       "warrantiesBadge_other": "{{count}} jamstava",
       "warrantyExpiringBadge": "{{count}} istječe",
       "lastStatus": "Status zadnjeg RMS-a",
-      "emptyText": "Dodajte prvo dizalo da biste mogli bilježiti RMS i intervencije."
+      "emptyText": "Dodajte prvo dizalo ili eskalator da biste mogli bilježiti RMS i intervencije.",
+      "noMatch_mixed": "Nijedan uređaj ne odgovara pretrazi."
     },
     "faultsPanel": {
-      "title": "Otvoreni kvarovi po dizalu"
+      "title": "Otvoreni kvarovi po dizalu",
+      "title_mixed": "Otvoreni kvarovi po uređaju"
     },
     "historyPanel": {
       "rmsMonths": "RMS po mjesecima",
@@ -164,7 +172,22 @@
     "infoPanel": {
       "details": "Podaci",
       "sharing": "Dijeljenje"
-    }
+    },
+    "addElevator_escalator": "Dodaj eskalator",
+    "enterElevatorDetails_escalator": "Unesite podatke o eskalatoru.",
+    "elevatorAdded_escalator": "Eskalator je dodan.",
+    "failedAddElevator_escalator": "Dodavanje eskalatora nije uspjelo.",
+    "editElevator_escalator": "Uredi eskalator",
+    "updateElevatorDetails_escalator": "Ažurirajte podatke o eskalatoru.",
+    "elevatorUpdated_escalator": "Eskalator je ažuriran.",
+    "failedUpdateElevator_escalator": "Ažuriranje eskalatora nije uspjelo.",
+    "deleteElevator_escalator": "Obrisati eskalator?",
+    "elevatorIdLabel_escalator": "ID uređaja",
+    "elevatorIdHint_escalator": "Ovaj interni ID se nikad ne mijenja, pa promjena naziva eskalatora ne gubi njegovu povijest.",
+    "labelPlaceholder": "npr. D1",
+    "labelPlaceholder_escalator": "npr. E1",
+    "searchElevators_mixed": "Pretraži uređaje",
+    "statusPerElevator_mixed": "Status po uređaju"
   },
   "locations": {
     "weCanTLoadLocations": "Trenutno ne možemo učitati lokacije.",
@@ -202,12 +225,19 @@
       "count_few": "{{count}} naljepnice",
       "count_other": "{{count}} naljepnica",
       "preview": "Pregled",
-      "forSelection": "Odabrane lokacije ({{count}})"
+      "forSelection": "Odabrane lokacije ({{count}})",
+      "forElevator_escalator": "Eskalator: {{name}}",
+      "forAll_mixed": "Svi uređaji",
+      "intro_mixed": "Ispišite naljepnicu i zalijepite je na dizalo ili eskalator. Svatko iz vaše tvrtke tko je skenira kamerom telefona nakon prijave otvara taj uređaj u Liftelu.",
+      "intro_escalator": "Ispišite naljepnicu i zalijepite je na eskalator. Svatko iz vaše tvrtke tko je skenira kamerom telefona nakon prijave otvara taj eskalator u Liftelu.",
+      "regenerateConfirm_escalator": "Napraviti novi kod za ovaj eskalator? Ispisana naljepnica prestat će raditi i treba je zamijeniti.",
+      "empty_mixed": "Nema uređaja za koje bi se ispisale naljepnice."
     },
     "action": {
       "qrLabels": "QR naljepnice",
       "qrLabel": "QR naljepnica",
-      "allLabels": "QR naljepnice za sva dizala"
+      "allLabels": "QR naljepnice za sva dizala",
+      "allLabels_mixed": "QR naljepnice za sve uređaje"
     },
     "landing": {
       "loading": "Otvaranje dizala...",
@@ -225,7 +255,10 @@
       "interventionEntry": "Intervencija",
       "viewRms": "Otvori RMS",
       "readOnly": "Imate pristup samo za čitanje.",
-      "retry": "Pokušaj ponovno"
+      "retry": "Pokušaj ponovno",
+      "loading_escalator": "Otvaranje eskalatora...",
+      "elevator_escalator": "Eskalator",
+      "noHistory_escalator": "Za ovaj eskalator još nema zapisa."
     },
     "scan": {
       "title": "Skeniraj QR kod",
@@ -268,7 +301,11 @@
           "title": "Kamera se nije mogla pokrenuti",
           "text": "Nešto je pošlo po zlu pri pokretanju kamere."
         }
-      }
+      },
+      "hint_mixed": "Usmjerite kameru na QR naljepnicu na dizalu ili eskalatoru.",
+      "lookingUp_escalator": "Otvaranje eskalatora...",
+      "found_escalator": "Eskalator pronađen",
+      "viewElevator_escalator": "Otvori eskalator"
     }
   },
   "bulk": {
@@ -280,6 +317,7 @@
     "exportCsv": "Izvezi CSV",
     "clear": "Poništi odabir",
     "csvElevators": "Dizala",
-    "csvFile": "lokacije"
+    "csvFile": "lokacije",
+    "csvElevators_mixed": "Uređaji"
   }
 }

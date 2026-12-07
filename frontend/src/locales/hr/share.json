@@ -53,7 +53,13 @@
     "elevatorsChecked_other": "{{count}} dizala pregledano",
     "pdfNote": "Dokumenti (PDF) nisu dostupni na ovoj stranici. Ako trebate kopiju, obratite se tvrtki koja održava dizala.",
     "privacyNote": "Ova stranica prikazuje samo servisne zapise vaše zgrade. Samo je za čitanje i ne indeksiraju je tražilice.",
-    "poweredBy": "Pokreće Liftelo"
+    "poweredBy": "Pokreće Liftelo",
+    "title_mixed": "Pregled servisa uređaja",
+    "elevators_mixed": "Dizala i eskalatori",
+    "noElevators_mixed": "Za ovu zgradu nema upisanih dizala ni eskalatora.",
+    "elevatorsChecked_mixed_one": "{{count}} uređaj pregledan",
+    "elevatorsChecked_mixed_other": "{{count}} uređaja pregledano",
+    "elevatorsChecked_mixed_few": "{{count}} uređaja pregledana"
   },
   "outcome": {
     "other": "Obratite se tvrtki za održavanje"

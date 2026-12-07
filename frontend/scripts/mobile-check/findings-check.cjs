@@ -117,15 +117,29 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await sleep(300)
     check('detail shows the history with the "reported" entry', (await text(page, '[data-testid=finding-history]')).includes(F.detail.event.opened))
     const detailText = await text(page, '[data-testid=finding-detail]')
-    check('admin sees status buttons + resolve', detailText.includes(F.actions.resolve) && detailText.includes(F.actions.partsOrdered) && detailText.includes(F.actions.setInProgress))
+    check('admin sees status buttons + close (remove from list)', detailText.includes(F.actions.closeFault) && detailText.includes(F.actions.partsOrdered) && detailText.includes(F.actions.setInProgress))
     await shot('detail_admin')
     await page.fill('[data-testid=finding-note]', 'Naručeno kod dobavljača')
     await page.click(`button:has-text("${F.actions.partsOrdered}")`)
     await page.waitForFunction((txt) => document.querySelector('[data-testid=finding-history]')?.innerText.includes(txt), F.detail.event.parts_ordered)
     check('"Parts ordered" adds a history entry with the note', (await text(page, '[data-testid=finding-history]')).includes('Naručeno kod dobavljača'))
     check('state badge in the dialog changed to "waiting for part"', (await text(page, '[data-testid=finding-detail]')).includes(F.state.waiting_part))
-    await page.click(`button:has-text("${F.actions.resolve}")`)
-    await page.waitForFunction((txt) => document.querySelector('[data-testid=finding-history]')?.innerText.includes(txt), F.detail.event.resolved)
+    check('no plain "Mark resolved" button any more (closing needs a reason)', !(await text(page, '[data-testid=finding-detail]')).includes(F.actions.resolve))
+    await page.click('[data-testid=finding-close]')
+    await page.waitForSelector('[data-testid=finding-close-panel]')
+    const panelText = await text(page, '[data-testid=finding-close-panel]')
+    check('close panel asks for a reason (min 5 characters hint + counter 0/5)', panelText.includes(F.actions.closeHint) && panelText.includes(F.actions.closeCounter.replace('{{min}}', '5').replace('{{n}}', '0').replace('{{min}}', '5')), panelText)
+    check('confirm is disabled without a reason', await page.locator('[data-testid=finding-close-confirm]').isDisabled())
+    await page.fill('[data-testid=finding-close-reason]', 'abc')
+    check('confirm stays disabled with 3 characters', await page.locator('[data-testid=finding-close-confirm]').isDisabled())
+    await page.fill('[data-testid=finding-close-reason]', 'Duplikat drugog kvara')
+    check('confirm enabled with a reason of 5+ characters', await page.locator('[data-testid=finding-close-confirm]').isEnabled())
+    await shot('close_panel')
+    await overflow('close panel')
+    await page.click('[data-testid=finding-close-confirm]')
+    const closedTitle = F.detail.event.closedByAdmin.replace('{{reason}}', 'Duplikat drugog kvara')
+    await page.waitForFunction((txt) => document.querySelector('[data-testid=finding-history]')?.innerText.includes(txt), closedTitle)
+    check('history shows "Closed by admin: <reason>" and the fault is not deleted', (await text(page, '[data-testid=finding-history]')).includes(closedTitle))
     check('resolved -> "Reopen" offered', (await text(page, '[data-testid=finding-detail]')).includes(F.actions.reopen))
     await page.click(`button:has-text("${F.detail.close}") >> nth=-1`)
     await page.waitForFunction(() => !document.querySelector('[data-testid=finding-detail]'))
@@ -159,7 +173,7 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await page.goto(BASE + '/dashboard/findings?id=1', { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-testid=finding-detail]')
     const d = await text(page, '[data-testid=finding-detail]')
-    check('technician: comment only (no status / resolve / parts buttons), hint shown', !d.includes(F.actions.resolve) && !d.includes(F.actions.partsOrdered) && d.includes(F.actions.addNote) && d.includes(F.actions.adminOnly))
+    check('technician: comment only (no status / resolve / parts buttons), hint shown', !d.includes(F.actions.closeFault) && !d.includes(F.actions.partsOrdered) && d.includes(F.actions.addNote) && d.includes(F.actions.adminOnly))
     await shot('detail')
     await page.fill('[data-testid=finding-note]', 'Fotografirao sam dio')
     await page.click(`button:has-text("${F.actions.addNote}")`)
@@ -189,13 +203,13 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
       for (let k = 0; k < n; k++) {
         if (k > 0) await page.click('div.fixed.bottom-4 button')
         await items.nth(k).click()
-        try { await page.waitForSelector(selector, { timeout: 2500 }); return true } catch { await page.keyboard.press('Escape').catch(() => {}) }
+        try { await page.waitForSelector(selector, { timeout: 2500 }); return true } catch { await page.keyboard.press('Escape').catch(() => {}); if (/\/(rms|interventions)\/new/.test(page.url())) { await page.goBack().catch(() => {}); await page.waitForTimeout(400) } }
       }
       return false
     }
     const sign = async () => {
-      await page.locator('[role=dialog] [data-testid=client-absent]').check() // the client signs later (name + role are required for a drawn client signature)
-      const canvases = page.locator('[role=dialog] canvas')
+      await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=client-absent]').check() // the client signs later (name + role are required for a drawn client signature)
+      const canvases = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) canvas')
       for (let c = 0; c < (await canvases.count()); c++) {
         if (!(await canvases.nth(c).isVisible())) continue
         await canvases.nth(c).scrollIntoViewIfNeeded()
@@ -204,16 +218,16 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
         await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); await page.mouse.move(b.x + b.width - 20, b.y + 30, { steps: 6 }); await page.mouse.up()
       }
     }
-    const submit = async () => { const b = page.locator('[role=dialog] button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
+    const submit = async () => { const b = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
 
     await page.goto(BASE + '/dashboard/home', { waitUntil: 'networkidle' })
     check('RMS dialog opens', await openFab('#rms-address'))
     await page.fill('#rms-address', 'Lokacija 2')
     await page.locator('li', { hasText: 'Lokacija 2' }).first().click().catch(() => {})
     await page.locator('#rms-address').blur()
-    await page.waitForFunction(() => document.querySelectorAll('[role=dialog] select').length >= 2)
+    await page.waitForFunction(() => document.querySelectorAll(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) select').length >= 2)
     check('no finding form while every elevator is O.K.', await page.locator('[data-testid=finding-fields]').count() === 0)
-    const selects = page.locator('[role=dialog] form select')
+    const selects = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select')
     await selects.nth(0).selectOption(OOS)
     await page.waitForSelector('[data-testid=finding-fields]')
     check('repair status shows the "What is wrong?" form for THAT elevator only', await page.locator('[data-testid=finding-fields]').count() === 1)
@@ -234,13 +248,36 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await selects.nth(2).selectOption(INS)
     await page.waitForFunction(() => document.querySelectorAll('[data-testid=finding-fields]').length === 2)
     await page.fill('#rms-finding-1-desc', 'Svjetlo trepće')
+    // several faults per elevator: "+ Add another fault"
+    const addBtn = page.locator('[data-testid=finding-fields] >> nth=0').locator('[data-testid=finding-add-another]')
+    check('"Add another fault" button is shown with the translated label and a 44px touch target', (await addBtn.innerText()).trim() === F.form.addAnother && (await addBtn.boundingBox()).height >= 44)
+    check('fault #1 has no remove button', await page.locator('[data-testid=finding-extra-remove]').count() === 0)
+    await addBtn.click()
+    await page.waitForSelector('[data-testid=finding-extra]')
+    check('fault 2 block appears with its title and own fields', (await text(page, '[data-testid=finding-extra]')).includes(fmt(F.form.extraTitle, { n: 2 })) && await page.locator('#rms-finding-0-x0-desc').count() === 1)
+    await addBtn.click()
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid=finding-extra]').length === 2)
+    await page.locator('[data-testid=finding-extra-remove]').nth(1).click()
+    await page.waitForFunction(() => document.querySelectorAll('[data-testid=finding-extra]').length === 1)
+    check('the extra fault can be removed (X)', true)
+    await shot('rms_extra')
+    await overflow('RMS dialog with an extra fault')
+    // Lokacija 1 has open faults: every one needs an answer before the RMS can be saved
+    const answerBlocks = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=rms-fault-answers]')
+    for (let k = 0; k < (await answerBlocks.count()); k++) await answerBlocks.nth(k).locator('[data-testid=fault-answer-still_present]').check()
     await submit()
-    await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
+    await sleep(500)
+    check('empty description of the extra fault blocks submit (no request)', await page.locator('[data-testid=finding-extra] [role=alert]').count() === 1 && requests.length === 0)
+    await page.fill('#rms-finding-0-x0-desc', 'Kabina vibrira')
+    await page.selectOption('#rms-finding-0-x0-cat', 'car')
+    await submit()
+    await page.waitForFunction(() => !document.querySelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])'), null, { timeout: 8000 }).catch(() => {})
     const rmsReq = requests.find((r) => r.url === '/api/rms-visits')
     const body = rmsReq ? JSON.parse(rmsReq.body) : {}
-    check('RMS request carries 2 findings, each for its own elevator, with category / part', Array.isArray(body.findings) && body.findings.length === 2
+    check('RMS request carries 3 findings (Lift A fault 1 + extra fault, then Lift B), with category / part', Array.isArray(body.findings) && body.findings.length === 3
       && body.findings[0].elevator_label === 'Lift A' && body.findings[0].category === 'doors' && body.findings[0].needs_part === true && body.findings[0].part_note === 'kotačići vrata'
-      && body.findings[1].elevator_label === 'Lift B' && body.findings[1].needs_part === false && !('part_note' in body.findings[1]), JSON.stringify(body.findings))
+      && body.findings[1].elevator_label === 'Lift A' && body.findings[1].description === 'Kabina vibrira' && body.findings[1].category === 'car' && body.findings[1].needs_part === false
+      && body.findings[2].elevator_label === 'Lift B' && body.findings[2].needs_part === false && !('part_note' in body.findings[2]), JSON.stringify(body.findings))
     check('item statuses are still the untranslated DB strings', body.items?.[0]?.status === OOS && body.items?.[1]?.status === INS)
     check('the request still has its client_request_id (idempotency)', typeof body.client_request_id === 'string' && body.client_request_id.length >= 8)
 
@@ -250,8 +287,8 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await page.fill('#int-location', 'Lokacija 2')
     await page.locator('li', { hasText: 'Lokacija 2' }).first().click().catch(() => {})
     await page.locator('#int-location').blur()
-    await page.waitForFunction(() => document.querySelectorAll('[role=dialog] form select').length >= 3)
-    await page.locator('[role=dialog] form select').nth(1).selectOption(OOS)
+    await page.waitForFunction(() => document.querySelectorAll(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').length >= 2)
+    await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').nth(1).selectOption(OOS)
     await page.waitForSelector('[data-testid=finding-fields]')
     await sign()
     await submit()
@@ -259,12 +296,20 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     check('intervention: blocked without description (translated message)', await page.locator('[data-testid=finding-fields] [role=alert]').count() === 1 && requests.filter((r) => r.url === '/api/interventions').length === 0)
     await shot('intervention_validation')
     await page.fill('#int-finding-1-desc', 'Motor se pregrijava')
+    await page.locator('[data-testid=finding-add-another]').click()
+    await page.waitForSelector('[data-testid=finding-extra]')
+    await shot('intervention_extra')
+    await overflow('intervention dialog with an extra fault')
+    await submit()
+    await sleep(500)
+    check('intervention: empty extra fault blocks submit (no request)', await page.locator('[data-testid=finding-extra] [role=alert]').count() === 1 && requests.filter((r) => r.url === '/api/interventions').length === 0)
+    await page.fill('#int-finding-1-x0-desc', 'Buka u šahtu')
     await submit()
     await sleep(1200)
     const intReq = requests.find((r) => r.url === '/api/interventions')
     const m = intReq ? /name="findings"\r\n\r\n([^\r]*)/.exec(intReq.body) : null
     const intFindings = m ? JSON.parse(m[1]) : null
-    check('intervention request carries the finding as a JSON field for that elevator', Array.isArray(intFindings) && intFindings.length === 1 && intFindings[0].elevator_label === 'Lift B' && intFindings[0].description === 'Motor se pregrijava', m ? m[1] : 'no findings field')
+    check('intervention request carries both faults of that elevator as a JSON field', Array.isArray(intFindings) && intFindings.length === 2 && intFindings[0].elevator_label === 'Lift B' && intFindings[0].description === 'Motor se pregrijava' && intFindings[1].elevator_label === 'Lift B' && intFindings[1].description === 'Buka u šahtu', m ? m[1] : 'no findings field')
     await ctx.close()
   }
 

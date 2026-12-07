@@ -4,9 +4,11 @@ const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
 const db = require('../db');
+const { hasItemElevatorId, itemIdSql, itemsByCurrentLabel } = require('./elevatorLink');
 const { generateRMSDocumentName, documentNameToFilename } = require('./document-naming');
 const { getResolvedLanguage, getLocaleForLanguage } = require('./i18n/getResolvedLanguage');
 const { rmsStatusLabel } = require('./i18n/statusLabels');
+const { hasUnitTypeColumn, unitTypeSql } = require('./unitType');
 const { loadTranslations } = require('./i18n/loadTranslations');
 const { loadSignatureInfo } = require('./reportSignatures');
 const { loadBranding, drawCompanyLogo } = require('./pdfBranding');
@@ -65,19 +67,18 @@ async function generatePdfForRms(rmsId, companyId, options = {}) {
 
   if (rms.location_id) {
     const [elevatorRows] = await db.query(
-      'SELECT label FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC',
+      `SELECT id, label, ${unitTypeSql('elevators', await hasUnitTypeColumn())} AS unit_type FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC`,
       [rms.location_id, companyId]
     );
     elevators = elevatorRows || [];
 
     const [itemRows] = await db.query(
-      'SELECT elevator_label, status, comment FROM rms_visit_items WHERE visit_id = ? AND company_id = ?',
+      `SELECT elevator_label, ${itemIdSql('rms_visit_items', await hasItemElevatorId('rms_visit_items'))} AS elevator_id, status, comment
+       FROM rms_visit_items WHERE visit_id = ? AND company_id = ?`,
       [rms.id, companyId]
     );
-    latestVisitItemsByLabel = (itemRows || []).reduce((acc, item) => {
-      acc[item.elevator_label] = item;
-      return acc;
-    }, {});
+    // matched to the CURRENT elevators by id (survives renames); rows without an id by their label
+    latestVisitItemsByLabel = itemsByCurrentLabel(itemRows || [], elevators);
   }
 
   // Generiraj naziv dokumenta (s "/")
@@ -254,7 +255,8 @@ async function generatePdfForRms(rmsId, companyId, options = {}) {
     }
 
     // Stavke po dizalima
-    drawSectionTitle(t.sections.items);
+    // a location with an escalator lists "units" (generic wording); elevator-only locations keep the old title
+    drawSectionTitle(elevators.some((u) => u.unit_type === 'escalator') ? t.sections.itemsUnits : t.sections.items);
     doc.moveDown(0.2);
 
     if (elevators.length === 0) {
@@ -262,7 +264,7 @@ async function generatePdfForRms(rmsId, companyId, options = {}) {
     } else {
       elevators.forEach((elevator) => {
         const item = latestVisitItemsByLabel[elevator.label] || {};
-        const statusText = rmsStatusLabel(item.status, companyLanguage) || t.values.notAvailable;
+        const statusText = rmsStatusLabel(item.status, companyLanguage, elevator.unit_type) || t.values.notAvailable;
         const commentText = item.comment ? ` - ${item.comment}` : '';
         doc.text(`• ${elevator.label}: ${statusText}${commentText}`);
       });

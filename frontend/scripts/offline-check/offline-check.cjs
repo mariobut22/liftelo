@@ -149,13 +149,13 @@ const count = (kind) => server.log.filter((e) => e.kind === kind).length
     for (let k = 0; k < n; k++) {
       if (k > 0) await page.click('div.fixed.bottom-4 button')
       await items.nth(k).click()
-      try { await page.waitForSelector(testSelector, { timeout: 2500 }); return true } catch { await page.keyboard.press('Escape').catch(() => {}) }
+      try { await page.waitForSelector(testSelector, { timeout: 2500 }); return true } catch { await page.keyboard.press('Escape').catch(() => {}); if (/\/(rms|interventions)\/new/.test(page.url())) { await page.goBack().catch(() => {}); await page.waitForTimeout(400) } }
     }
     return false
   }
   async function sign({ absent = false } = {}) {
-    const canvases = page.locator('[role=dialog] canvas')
-    if (absent) await page.locator('[role=dialog] [data-testid=client-absent]').check()
+    const canvases = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) canvas')
+    if (absent) await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=client-absent]').check()
     for (let c = 0; c < (absent ? 1 : await canvases.count()); c++) {
       await canvases.nth(c).scrollIntoViewIfNeeded()
       const b = await canvases.nth(c).boundingBox()
@@ -163,16 +163,23 @@ const count = (kind) => server.log.filter((e) => e.kind === kind).length
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); await page.mouse.move(b.x + b.width - 20, b.y + 30, { steps: 6 }); await page.mouse.up()
     }
     if (!absent) {
-      await page.locator('[role=dialog] input[id$="signer-name"]').fill('Ivo Ivic')
-      await page.locator('[role=dialog] input[id$="signer-role"]').fill('Building manager')
+      await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) input[id$="signer-name"]').fill('Ivo Ivic')
+      await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) input[id$="signer-role"]').fill('Building manager')
     }
   }
-  const submit = async () => { const b = page.locator('[role=dialog] button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
+  // open faults (also the ones cached for offline use) need an answer before an RMS can be saved: answer "still the same" for each
+  const answerFaults = async () => {
+    const faults = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=rms-fault-answers] [data-testid=open-fault]')
+    for (let k = 0; k < (await faults.count()); k++) {
+      if ((await faults.nth(k).locator('input[type=radio]:checked').count()) === 0) await faults.nth(k).locator('[data-testid=fault-answer-still_present]').check()
+    }
+  }
+  const submit = async () => { await answerFaults(); const b = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
   async function fillRms(locationName) {
     await page.fill('#rms-address', locationName)
     await page.locator('li', { hasText: locationName }).first().click().catch(() => {})
     await page.locator('#rms-address').blur()
-    await page.waitForFunction(() => document.querySelectorAll('[role=dialog] select').length >= 2, null, { timeout: 8000 }) // elevators loaded (from the cache when offline)
+    await page.waitForFunction(() => document.querySelectorAll(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) select').length >= 2, null, { timeout: 8000 }) // elevators loaded (from the cache when offline)
   }
   async function fillIntervention(locationName) {
     await page.fill('#int-location', locationName)
@@ -213,15 +220,15 @@ const count = (kind) => server.log.filter((e) => e.kind === kind).length
   await page.waitForSelector('div.fixed.bottom-4 button', { timeout: 10000 })
   await hideDevtools()
   check('RMS dialog opens offline', await openFab('#rms-address'))
-  const noticeIn = async () => ((await page.locator('[role=dialog] [data-testid=offline-notice]').count()) ? (await page.locator('[role=dialog] [data-testid=offline-notice]').first().innerText()).replace(/\s+/g, ' ') : '')
+  const noticeIn = async () => ((await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=offline-notice]').count()) ? (await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=offline-notice]').first().innerText()).replace(/\s+/g, ' ') : '')
   check('RMS dialog shows the offline notice INSIDE the dialog (the strip under the header is covered by the overlay)', (await noticeIn()).includes(L.banner.offline.slice(0, 25)), await noticeIn())
   await fillRms('Lokacija 2')
-  check('elevators of the chosen location come from the offline read cache', (await page.locator('[role=dialog] select').count()) >= 2)
+  check('elevators of the chosen location come from the offline read cache', (await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) select').count()) >= 2)
   await sign()
   await shot(page, '2_rms_form_offline')
   await submit()
   check('"saved on this device" message is shown (not an error)', await waitFor(async () => (await toasts()).includes(L.toast.saved.slice(0, 20)), 6000), await toasts())
-  await page.waitForSelector('[role=dialog]', { state: 'detached', timeout: 5000 }).catch(() => {})
+  await page.waitForSelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])', { state: 'detached', timeout: 5000 }).catch(() => {})
   await shot(page, '3_rms_saved_pill')
   let items = await idbItems()
   check('exactly 1 item in the outbox (kind rms, pending, unsigned, not on the server)', items.length === 1 && items[0].kind === 'rms' && items[0].status === 'pending' && items[0].serverId == null && server.rms.size === 0, JSON.stringify(items))
@@ -234,7 +241,7 @@ const count = (kind) => server.log.filter((e) => e.kind === kind).length
   await openFab('#rms-address')
   check('RMS dialog (offline, 1 waiting) shows the offline text AND "Waiting to send (1)"', (await noticeIn()).includes(L.banner.offline.slice(0, 25)) && (await noticeIn()).includes(fill(L.banner.waiting, { n: 1 })), await noticeIn())
   await page.keyboard.press('Escape')
-  await page.waitForSelector('[role=dialog]', { state: 'detached', timeout: 5000 }).catch(() => {})
+  await page.waitForSelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])', { state: 'detached', timeout: 5000 }).catch(() => {})
   await page.click('a[href="/dashboard/outbox"]')
   await page.waitForSelector('[data-testid=outbox-page]')
   check('list screen shows the item and the storage warning', (await page.locator('[data-testid=outbox-item]').count()) === 1 && (await page.locator('[data-testid=outbox-page]').innerText()).includes(L.outbox.storage.warningTitle))
@@ -267,7 +274,7 @@ const count = (kind) => server.log.filter((e) => e.kind === kind).length
   await ctx.setOffline(true)
   check('RMS dialog opens offline (finding test)', await openFab('#rms-address'))
   await fillRms('Lokacija 2')
-  await page.locator('[role=dialog] form select').nth(0).selectOption('Potreban popravak - Dizalo nije u funkciji')
+  await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').nth(0).selectOption('Potreban popravak - Dizalo nije u funkciji')
   await page.waitForSelector('[data-testid=finding-fields]')
   check('finding form shows offline too (repair status)', (await page.locator('[data-testid=finding-fields]').count()) === 1)
   await sign()
@@ -305,7 +312,7 @@ const count = (kind) => server.log.filter((e) => e.kind === kind).length
   await hideDevtools()
   await ctx.setOffline(true)
   check('intervention dialog opens offline', await openFab('[data-testid=photo-picker]'))
-  check('intervention dialog shows the offline notice inside the dialog', (await page.locator('[role=dialog] [data-testid=offline-notice]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').includes(L.banner.offline.slice(0, 25)))
+  check('intervention dialog shows the offline notice inside the dialog', (await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=offline-notice]').first().innerText().catch(() => '')).replace(/\s+/g, ' ').includes(L.banner.offline.slice(0, 25)))
   await fillIntervention('Lokacija 2')
   await page.locator('[data-testid=photo-input-gallery]').setInputFiles([fx('o6-portrait-1200x900.jpg'), fx('o8-portrait-1200x900.jpg')])
   await page.waitForFunction(() => document.querySelectorAll('[data-testid=photo-list] li[data-status=ready]').length === 2, null, { timeout: 15000 })
@@ -409,6 +416,7 @@ const count = (kind) => server.log.filter((e) => e.kind === kind).length
   await sign()
   await submit()
   await waitFor(async () => (await idbItems()).length === 1, 6000)
+  await page.waitForSelector(':is([data-testid=rms-form-page],[data-testid=intervention-form-page])', { state: 'detached', timeout: 8000 }).catch(() => {}) // the form page leaves after the save (history back)
   await page.goto(BASE + '/dashboard/outbox', { waitUntil: 'domcontentloaded' })
   await page.waitForSelector('[data-testid=outbox-item]')
   await page.locator('[data-testid=outbox-item] button', { hasText: L.outbox.actions.discard }).click()
@@ -455,13 +463,13 @@ const count = (kind) => server.log.filter((e) => e.kind === kind).length
   await openFab('#rms-address')
   await fillRms('Lokacija 2')
   // without name + role the form refuses to save (client signature drawn)
-  await page.locator('[role=dialog] canvas').nth(0).scrollIntoViewIfNeeded()
+  await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) canvas').nth(0).scrollIntoViewIfNeeded()
   await sign()
-  await page.locator('[role=dialog] input[id$="signer-role"]').fill('')
+  await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) input[id$="signer-role"]').fill('')
   await submit()
   await sleep(700)
   check('client signature without a role is refused (nothing queued)', (await idbItems()).length === 0 && (await toasts()).length > 0, await toasts())
-  await page.locator('[role=dialog] [data-testid=client-absent]').check()
+  await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=client-absent]').check()
   await shot(page, '12_sign_later_checked')
   await submit()
   check('"sign later" saved on the device', await waitFor(async () => (await toasts()).includes(L.toast.saved.slice(0, 20)), 6000), await toasts())

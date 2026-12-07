@@ -5,9 +5,9 @@ const { parseClientRequestId, hasClientRequestColumn, isDuplicateEntry } = requi
 const { syncMonthlyServiceForVisit } = require('../utils/rmsOverviewSync');
 const {
   hasFindingsTables, prepareRequestFindings, insertFindings, notifyNewFindings,
-  prepareFindingUpdates, applyFindingFixedReports, notifyFindingReportedFixed, notifyFindingEvent, getCompanyLanguage
+  prepareFindingUpdates, applyRmsFindingUpdates, FindingUpdateError, getCompanyLanguage
 } = require('../utils/findings');
-const { getCompanyRole } = require('../utils/membership');
+const { hasItemElevatorId, resolveItemElevators, itemElevatorJoin, itemLabelSql, itemCurrentLabelSql, applyCurrentLabel } = require('../utils/elevatorLink');
 
 const allowedStatuses = [
   'O.K.',
@@ -60,8 +60,10 @@ router.post('/', async (req, res) => {
     return res.status(503).json({ error: 'Findings are not available yet', code: 'findings_unavailable' });
   }
 
-  // "Fixed in this visit" for faults already open on these elevators: finding_updates = [{ finding_id, action: 'fixed' }]
-  const preparedUpdates = prepareFindingUpdates(req.body.finding_updates);
+  // Answers for faults already open on these elevators: finding_updates = [{ finding_id, action: 'still_present' | 'waiting_part' | 'in_progress' }].
+  // An RMS never resolves a fault: an old offline payload with action 'fixed' is accepted and ignored (the RMS is still saved).
+  // The "every open fault needs an answer" rule is enforced in the UI only, so old clients / replays never fail here.
+  const preparedUpdates = prepareFindingUpdates(req.body.finding_updates, 'rms');
   if (preparedUpdates.error) {
     return res.status(preparedUpdates.error.status).json({ error: preparedUpdates.error.error, code: preparedUpdates.error.code });
   }
@@ -71,7 +73,6 @@ router.post('/', async (req, res) => {
 
   const connection = await db.getConnection();
   let createdFindings = [];
-  let appliedUpdates = { resolved: [], reported: [] };
   try {
     // Tenant isolation: location_id and user_id come from the request body and must belong to the caller's company
     const [[ownedLocation]] = await connection.query(
@@ -117,6 +118,11 @@ router.post('/', async (req, res) => {
       if (existing) return res.status(200).json({ id: existing.id, duplicate: true });
     }
 
+    // Stable elevator id of every item (verified against company + location; label-only requests are resolved by label). Nothing is written on error.
+    const linked = await resolveItemElevators(connection, companyId, location_id, items, 'rms_visit_items');
+    if (linked.error) return res.status(linked.error.status).json({ error: linked.error.error, code: linked.error.code });
+    const withElevatorId = await hasItemElevatorId('rms_visit_items');
+
     await connection.beginTransaction();
 
     // The visit belongs to the logged-in technician unless the caller names another member (needed so the technician can sign it)
@@ -147,13 +153,22 @@ router.post('/', async (req, res) => {
     const visitId = visitResult.insertId;
 
     const itemIds = new Map();
-    for (const item of items) {
-      const [itemResult] = await connection.query(
-        `INSERT INTO rms_visit_items (visit_id, elevator_label, status, comment, company_id)
-         VALUES (?, ?, ?, ?, ?)` ,
-        [visitId, item.elevator_label, item.status, item.comment || null, companyId]
-      );
+    const elevatorIdByLabel = new Map();
+    for (const [index, item] of items.entries()) {
+      const link = linked.resolved[index];
+      const [itemResult] = withElevatorId
+        ? await connection.query(
+          `INSERT INTO rms_visit_items (visit_id, elevator_label, elevator_id, status, comment, company_id)
+           VALUES (?, ?, ?, ?, ?, ?)` ,
+          [visitId, link.elevator_label, link.elevator_id, item.status, item.comment || null, companyId]
+        )
+        : await connection.query(
+          `INSERT INTO rms_visit_items (visit_id, elevator_label, status, comment, company_id)
+           VALUES (?, ?, ?, ?, ?)` ,
+          [visitId, item.elevator_label, item.status, item.comment || null, companyId]
+        );
       itemIds.set(item.elevator_label, itemResult.insertId);
+      if (link.elevator_id) elevatorIdByLabel.set(item.elevator_label, link.elevator_id);
     }
 
     if (prepared.findings.length > 0) {
@@ -164,15 +179,13 @@ router.post('/', async (req, res) => {
         locationName: ownedLocation.name,
         sourceType: 'rms_visit_item',
         clientRequestId,
-        entries: prepared.findings.map((f) => ({ ...f, source_id: itemIds.get(f.elevator_label) ?? null }))
+        entries: prepared.findings.map((f) => ({ ...f, elevator_id: elevatorIdByLabel.get(f.elevator_label) ?? null, source_id: itemIds.get(f.elevator_label) ?? null }))
       });
     }
 
     if (preparedUpdates.updates.length > 0) {
-      const userId = req.session?.user_id ?? null;
-      const role = req.session?.global_role === 'superadmin' ? 'admin' : await getCompanyRole(userId, companyId);
-      appliedUpdates = await applyFindingFixedReports(connection, {
-        companyId, userId, role: role === 'admin' ? 'admin' : 'technician', locationId: location_id, rmsVisitId: visitId,
+      await applyRmsFindingUpdates(connection, {
+        companyId, userId: req.session?.user_id ?? null, locationId: location_id, rmsVisitId: visitId,
         updates: preparedUpdates.updates, noteLanguage: await getCompanyLanguage(companyId)
       });
     }
@@ -182,15 +195,6 @@ router.post('/', async (req, res) => {
 
     await connection.commit();
 
-    for (const finding of appliedUpdates.resolved) {
-      notifyFindingEvent({ companyId, actorUserId: req.session?.user_id ?? null, eventType: 'resolved', finding })
-        .catch((notifyErr) => console.error('Finding notification failed:', notifyErr));
-    }
-    if (appliedUpdates.reported.length > 0) {
-      notifyFindingReportedFixed({ companyId, actorUserId: req.session?.user_id ?? null, findings: appliedUpdates.reported, rmsVisitId: visitId })
-        .catch((notifyErr) => console.error('Finding notification failed:', notifyErr));
-    }
-
     if (createdFindings.length > 0) {
       notifyNewFindings({ companyId, actorUserId: req.session?.user_id ?? null, findings: createdFindings })
         .catch((notifyErr) => console.error('Finding notification failed:', notifyErr));
@@ -199,50 +203,11 @@ router.post('/', async (req, res) => {
     res.status(201).json({ id: visitId });
   } catch (err) {
     await connection.rollback();
+    if (err instanceof FindingUpdateError) return res.status(404).json({ error: 'Finding not found', code: 'finding_not_found' });
     console.error('Greška pri spremanju RMS posjeta:', err);
     res.status(500).json({ error: 'Failed to save RMS visit' });
   } finally {
     connection.release();
-  }
-});
-
-// GET /api/rms-visits/prefill/location/:id - template for "Prefill from last RMS" (read-only, company scoped).
-// Per elevator label the comment of its most recent visit (created_at order), plus the general note of the latest visit.
-// Never returns signatures, photos, dates or findings; the form only copies text into its fields, a new visit is created on save.
-router.get('/prefill/location/:id', async (req, res) => {
-  const locationId = Number(req.params.id);
-  if (!Number.isInteger(locationId) || locationId <= 0) {
-    return res.status(400).json({ error: 'Invalid location', code: 'invalid_request' });
-  }
-  try {
-    const companyId = req.companyId;
-    const [[latest]] = await db.query(
-      `SELECT id, visit_date, notes_general FROM rms_visits
-       WHERE location_id = ? AND company_id = ?
-       ORDER BY created_at DESC, id DESC LIMIT 1`,
-      [locationId, companyId]
-    );
-    if (!latest) return res.json({ found: false });
-    const [rows] = await db.query(
-      `SELECT i.elevator_label, i.comment, v.id AS visit_id
-       FROM rms_visit_items i
-       INNER JOIN rms_visits v ON v.id = i.visit_id AND v.company_id = i.company_id
-       WHERE v.location_id = ? AND v.company_id = ?
-       ORDER BY v.created_at DESC, v.id DESC, i.id DESC
-       LIMIT 500`,
-      [locationId, companyId]
-    );
-    const seen = new Set();
-    const items = [];
-    for (const row of rows) {
-      if (seen.has(row.elevator_label)) continue;
-      seen.add(row.elevator_label);
-      items.push({ elevator_label: row.elevator_label, comment: row.comment || '', visit_id: row.visit_id });
-    }
-    res.json({ found: true, visit_id: latest.id, visit_date: latest.visit_date, notes_general: latest.notes_general || '', items });
-  } catch (err) {
-    console.error('Greška pri dohvaćanju predloška RMS posjeta:', err);
-    res.status(500).json({ error: 'Failed to load RMS prefill' });
   }
 });
 
@@ -261,12 +226,15 @@ router.get('/location/:id', async (req, res) => {
     }
 
     const visitIds = visits.map(visit => visit.id);
-    const [items] = await db.query(
-      `SELECT * FROM rms_visit_items
-       WHERE visit_id IN (${visitIds.map(() => '?').join(',')})
-         AND company_id = ?`,
+    const linkPresent = await hasItemElevatorId('rms_visit_items');
+    const [itemRows] = await db.query(
+      `SELECT i.*, ${itemCurrentLabelSql('ce', linkPresent)} FROM rms_visit_items i
+       ${itemElevatorJoin('i', 'ce', linkPresent)}
+       WHERE i.visit_id IN (${visitIds.map(() => '?').join(',')})
+         AND i.company_id = ?`,
       [...visitIds, companyId]
     );
+    const items = itemRows.map(applyCurrentLabel);
 
     const itemsByVisit = items.reduce((acc, item) => {
       acc[item.visit_id] = acc[item.visit_id] || [];
@@ -301,10 +269,14 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'RMS visit not found', code: 'rms_not_found' });
     }
 
-    const [items] = await db.query(
-      'SELECT * FROM rms_visit_items WHERE visit_id = ? AND company_id = ?',
+    const linkPresent = await hasItemElevatorId('rms_visit_items');
+    const [itemRows] = await db.query(
+      `SELECT i.*, ${itemCurrentLabelSql('ce', linkPresent)} FROM rms_visit_items i
+       ${itemElevatorJoin('i', 'ce', linkPresent)}
+       WHERE i.visit_id = ? AND i.company_id = ?`,
       [visitId, companyId]
     );
+    const items = itemRows.map(applyCurrentLabel);
     res.json({
       ...visits[0],
       items

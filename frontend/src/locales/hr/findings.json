@@ -73,7 +73,10 @@
     "descriptionRequired": "Prije spremanja opišite što nije u redu s dizalom {{elevator}}.",
     "toastMissing": "Opišite kvar za svako dizalo kojem treba popravak.",
     "duplicateWarning": "{{elevator}} već ima otvoreni kvar u kategoriji \"{{category}}\": {{description}} Novi dodajte samo ako je to drugi kvar.",
-    "skipNew": "To je isti kvar kao otvoreni - ne dodaj novi kvar"
+    "skipNew": "To je isti kvar kao otvoreni - ne dodaj novi kvar",
+    "addAnother": "Dodaj još jedan kvar",
+    "extraTitle": "Kvar {{n}}",
+    "removeExtra": "Ukloni kvar {{n}}"
   },
   "detail": {
     "title": "Kvar",
@@ -100,11 +103,14 @@
       "parts_ordered": "Dijelovi naručeni",
       "resolved": "Označeno kao riješeno",
       "reopened": "Ponovno otvoreno",
-      "work_order_created": "Radni nalog #{{id}} kreiran"
+      "work_order_created": "Radni nalog #{{id}} kreiran",
+      "resolvedByIntervention": "Riješeno intervencijom #{{id}}",
+      "closedByAdmin": "Zatvorio admin: {{reason}}"
     },
     "byUser": "{{name}}",
     "openLocation": "Otvori lokaciju",
-    "viewElevatorHistory": "Svi kvarovi ovog dizala"
+    "viewElevatorHistory": "Svi kvarovi ovog dizala",
+    "viewElevatorHistory_escalator": "Svi kvarovi ovog eskalatora"
   },
   "actions": {
     "title": "Ažuriraj",
@@ -118,7 +124,14 @@
     "resolve": "Označi riješenim",
     "reopen": "Ponovno otvori",
     "saved": "Spremljeno.",
-    "adminOnly": "Status može mijenjati samo administrator. Možete dodavati bilješke."
+    "adminOnly": "Status može mijenjati samo administrator. Možete dodavati bilješke.",
+    "closeFault": "Zatvori kvar (ukloni s popisa)",
+    "closeReasonLabel": "Razlog zatvaranja",
+    "closeHint": "Kvar ostaje u povijesti. Potreban je razlog od najmanje 5 znakova.",
+    "closeReasonPlaceholder": "Zašto se kvar zatvara?",
+    "closeCounter": "Najmanje {{min}} znakova ({{n}}/{{min}})",
+    "closeConfirm": "Zatvori kvar",
+    "closeCancel": "Odustani"
   },
   "toOrder": {
     "title": "Dijelovi za naručiti",
@@ -175,22 +188,10 @@
     "sheetTitle_one": "{{count}} otvoreni kvar",
     "sheetTitle_few": "{{count}} otvorena kvara",
     "sheetTitle_other": "{{count}} otvorenih kvarova",
-    "sheetMore": "+{{count}} još na stranici dizala"
-  },
-  "notice": {
-    "title_one": "Otvoreni kvar na ovom dizalu",
-    "title_few": "Otvoreni kvarovi na ovom dizalu",
-    "title_other": "Otvoreni kvarovi na ovom dizalu",
-    "hintRms": "Novi kvar dodajte ispod samo ako je nešto novo.",
-    "hintIntervention": "Za svaki kvar odaberite: još postoji ili popravljen.",
-    "stillPresent": "Još postoji",
-    "fixed": "Popravljeno u ovom posjetu",
-    "fixedAdminHint": "Bit će označen kao riješen ovom intervencijom.",
-    "fixedTechnicianHint": "Ured će biti obaviješten i potvrđuje prije zatvaranja.",
-    "open": "Otvori",
-    "hintRmsFixed": "Za svaki kvar odaberite: još postoji ili popravljen u ovom posjetu. Novi kvar dodajte ispod samo ako je nešto novo.",
-    "fixedAdminHintRms": "Bit će označen kao riješen ovim RMS posjetom.",
-    "fixedTechnicianHintRms": "Ured će biti obaviješten i potvrđuje prije zatvaranja."
+    "sheetMore": "+{{count}} još na stranici dizala",
+    "title_escalator": "Otvoreni kvarovi na ovom eskalatoru",
+    "none_escalator": "Nema otvorenih kvarova na ovom eskalatoru",
+    "sheetMore_escalator": "+{{count}} još na stranici eskalatora"
   },
   "workOrder": {
     "create": "Napravi radni nalog",
@@ -202,5 +203,37 @@
       "in_service": "uobičajeno (dizalo u funkciji)",
       "recommendation": "nisko (preporuka)"
     }
+  },
+  "rmsSummary": {
+    "title_one": "Na ovoj lokaciji ima {{count}} otvoren kvar",
+    "title_few": "Na ovoj lokaciji ima {{count}} otvorena kvara",
+    "title_other": "Na ovoj lokaciji ima {{count}} otvorenih kvarova",
+    "title_mixed_one": "Na ovoj lokaciji ima {{count}} otvoren kvar",
+    "title_mixed_few": "Na ovoj lokaciji ima {{count}} otvorena kvara",
+    "title_mixed_other": "Na ovoj lokaciji ima {{count}} otvorenih kvarova",
+    "hint": "Ispod svakog dizala odgovorite za svaki otvoreni kvar dizala u ovom RMS-u.",
+    "show": "Prikaži",
+    "hide": "Sakrij",
+    "hint_mixed": "Ispod svakog uređaja odgovorite za svaki otvoreni kvar uređaja u ovom RMS-u."
+  },
+  "answers": {
+    "title_one": "Otvoreni kvar na ovom dizalu - odgovor obavezan",
+    "title_few": "Otvoreni kvarovi na ovom dizalu - odgovor obavezan",
+    "title_other": "Otvoreni kvarovi na ovom dizalu - odgovor obavezan",
+    "title_escalator_one": "Otvoreni kvar na ovom eskalatoru - odgovor obavezan",
+    "title_escalator_few": "Otvoreni kvarovi na ovom eskalatoru - odgovor obavezan",
+    "title_escalator_other": "Otvoreni kvarovi na ovom eskalatoru - odgovor obavezan",
+    "hint": "Za svaki kvar odaberite što ste danas vidjeli. RMS ne može zatvoriti kvar: to se radi intervencijom.",
+    "still_present": "Još isto",
+    "waiting_part": "Čeka dio",
+    "in_progress": "U tijeku",
+    "required": "Odaberite odgovor za ovaj kvar.",
+    "toastMissing_one": "Odgovorite na otvoreni kvar prije spremanja (nedostaje {{count}}).",
+    "toastMissing_few": "Odgovorite na svaki otvoreni kvar prije spremanja (nedostaju {{count}}).",
+    "toastMissing_other": "Odgovorite na svaki otvoreni kvar prije spremanja (nedostaje {{count}})."
+  },
+  "resolveList": {
+    "title": "Ova intervencija rješava:",
+    "hint": "Označite kvarove koje ste popravili. Zatvaraju se kad spremite, s poveznicom na ovu intervenciju."
   }
 }

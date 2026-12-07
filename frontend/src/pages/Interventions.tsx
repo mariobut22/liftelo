@@ -10,7 +10,7 @@ import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
 import DataTable from '../components/table/DataTable'
 import EmptyState from '../components/ui/empty-state'
-import InterventionCreateModal from '../components/interventions/InterventionCreateModal'
+import { interventionNewPath } from '../lib/drafts/draftPaths'
 import usePersistedListState, { useSavedListState } from '../hooks/usePersistedListState'
 import { useFindingsRole } from '../lib/findings'
 import InterventionPhotosDialog from '../components/interventions/InterventionPhotosDialog'
@@ -21,7 +21,7 @@ import useAuthStore from '../store/authStore'
 import { filterRecords, updateInterventionStatus } from '../services/api'
 import { getLocale } from '../i18n'
 import { pdfUrl } from '../lib/pdf'
-import { RMS_STATUS, RMS_STATUS_VALUES, rmsStatusLabel } from '../lib/rmsStatus'
+import { INTERVENTION_STATUS_VALUES, LEGACY_ISOLATED_CASE, RMS_STATUS, rmsStatusLabel } from '../lib/rmsStatus'
 import WaitingToSendList from '../components/offline/WaitingToSendList'
 import SignatureStateBadge from '../components/signature/SignatureStateBadge'
 import ReportSignatureDialog from '../components/signature/ReportSignatureDialog'
@@ -37,6 +37,8 @@ const statusStyles: Record<string, string> = {
   [RMS_STATUS.ok]: 'bg-emerald-100 text-emerald-700',
   [RMS_STATUS.repairInService]: 'bg-amber-100 text-amber-700',
   [RMS_STATUS.repairOutOfService]: 'bg-rose-100 text-rose-700',
+  [RMS_STATUS.isolatedCase]: 'bg-sky-100 text-sky-700',
+  [LEGACY_ISOLATED_CASE]: 'bg-sky-100 text-sky-700',
 }
 
 interface InterventionsListState {
@@ -59,7 +61,6 @@ function Interventions() {
   const [searchParams, setSearchParams] = useSearchParams()
   const initialParams = useMemo(() => searchParams, [searchParams])
   const isViewer = useFindingsRole() === 'viewer'
-  const [createOpen, setCreateOpen] = useState(false)
   // Remembered per user (localStorage); query params in the URL win over the saved state.
   const saved = useSavedListState<InterventionsListState>('interventions', ['date_from', 'date_to', 'technician', 'status', 'signature'])
   const [dateFrom, setDateFrom] = useState(() => initialParams.get('date_from') ?? saved.dateFrom ?? '')
@@ -185,7 +186,7 @@ function Interventions() {
                 className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
               >
                 <option value="">{t('common:labels.notAvailable')}</option>
-                {RMS_STATUS_VALUES.map((value) => (
+                {INTERVENTION_STATUS_VALUES.map((value) => (
                   <option key={value} value={value}>
                     {rmsStatusLabel(t, value)}
                   </option>
@@ -347,7 +348,7 @@ function Interventions() {
               className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
             >
               <option value="">{t('common:labels.all')}</option>
-              {RMS_STATUS_VALUES.map((value) => (
+              {INTERVENTION_STATUS_VALUES.map((value) => (
                 <option key={value} value={value}>
                   {rmsStatusLabel(t, value)}
                 </option>
@@ -420,7 +421,7 @@ function Interventions() {
               description={t('interventions:interventions.emptyHint')}
               action={
                 isViewer ? undefined : (
-                  <Button size="sm" onClick={() => setCreateOpen(true)}>
+                  <Button size="sm" onClick={() => navigate(interventionNewPath())}>
                     {t('interventions:interventions.emptyAction')}
                   </Button>
                 )
@@ -442,16 +443,6 @@ function Interventions() {
               : t('interventions:interventions.weCanTLoadInterventions')}
           </p>
         </Card>
-      ) : null}
-
-      {!isViewer ? (
-        <InterventionCreateModal
-          open={createOpen}
-          onOpenChange={(open) => {
-            setCreateOpen(open)
-            if (!open) handleFilter()
-          }}
-        />
       ) : null}
     </div>
   )

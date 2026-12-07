@@ -31,12 +31,14 @@ export const useFindingsByLocation = (enabled = true) =>
   })
 
 /** Open faults of one location (used for the notice in the RMS / intervention forms). Hidden when unavailable. */
-export const useOpenFindingsForLocation = (locationId: number | null | undefined) =>
+export const useOpenFindingsForLocation = (locationId: number | null | undefined, options?: { fresh?: boolean }) =>
   useQuery({
     queryKey: ['findings', 'open-for-location', locationId],
     queryFn: () => getFindings({ location_id: locationId ?? 0, state: 'open', limit: 200 }),
     enabled: Boolean(locationId),
-    staleTime: 30 * 1000,
+    // fresh: a reopened draft always re-reads the list from the server (a fault may have been closed meanwhile)
+    staleTime: options?.fresh ? 0 : 30 * 1000,
+    refetchOnMount: options?.fresh ? 'always' : true,
     retry: false,
   })
 

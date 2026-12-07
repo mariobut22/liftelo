@@ -44,6 +44,7 @@ function LegalAcceptanceDialog() {
   return (
     <Dialog open>
       <DialogContent
+        hideClose
         className="max-w-md p-6"
         onPointerDownOutside={(event) => event.preventDefault()}
         onInteractOutside={(event) => event.preventDefault()}

@@ -14,6 +14,7 @@ import useLocations from '../hooks/queries/useLocations'
 import { useWarranties } from '../hooks/queries/useWarranties'
 import { downloadWarrantiesCsv, durationText, formatYmd } from '../lib/warranties'
 import type { WarrantiesQuery, WarrantyFilter } from '../services/api'
+import { unitOptionLabel } from '../lib/units'
 
 const STATES: WarrantyFilter[] = ['all', 'active', 'expiring', 'expired']
 const WITHIN: Array<0 | 30 | 60 | 90> = [0, 30, 60, 90]
@@ -156,7 +157,7 @@ function Warranties() {
                   <p className="min-w-0 break-words text-sm font-semibold text-zinc-900">{warranty.title}</p>
                   <WarrantyBadge warranty={warranty} />
                 </div>
-                <p className="break-words text-xs text-zinc-600">{[warranty.location_name, warranty.elevator_label].filter(Boolean).join(' · ')}</p>
+                <p className="break-words text-xs text-zinc-600">{[warranty.location_name, unitOptionLabel(t, { label: warranty.elevator_label, unit_type: warranty.unit_type })].filter(Boolean).join(' · ')}</p>
                 <p className="text-xs text-zinc-500">
                   {t('row.installed', { date: formatYmd(warranty.installed_on, i18n.language) })} · {durationText(t, warranty.duration_months)} ·{' '}
                   {t('row.until', { date: formatYmd(warranty.end_date, i18n.language) })}

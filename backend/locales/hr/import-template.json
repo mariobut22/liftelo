@@ -1,6 +1,12 @@
 {
-  "files": { "xlsx": "liftelo-uvoz-predlozak-hr.xlsx", "csv": "liftelo-uvoz-predlozak-hr.csv" },
-  "sheets": { "data": "Lokacije i dizala", "help": "Upute" },
+  "files": {
+    "xlsx": "liftelo-uvoz-predlozak-hr.xlsx",
+    "csv": "liftelo-uvoz-predlozak-hr.csv"
+  },
+  "sheets": {
+    "data": "Lokacije i dizala",
+    "help": "Upute"
+  },
   "headers": {
     "name": "Naziv",
     "address": "Adresa",
@@ -16,7 +22,8 @@
     "cabin_door_type": "Vrata kabine",
     "lock_type": "Vrsta brave",
     "machine_room_key": "Ključ strojarnice (dizalo)",
-    "comment": "Komentar"
+    "comment": "Komentar",
+    "unit_type": "Vrsta uređaja"
   },
   "example": {
     "name": "Glavna ulica 12",
@@ -43,6 +50,7 @@
     "line6": "Prije učitavanja obrišite primjer-redak.",
     "line7": "Ograničenja: najviše 500 redaka s podacima i 2 MB po datoteci. Formati: .xlsx ili .csv (UTF-8, razdjelnik ; ili ,).",
     "line8": "Zgrade koje već postoje (isti Naziv i Adresa) ne stvaraju se ponovno.",
-    "line9": "Koordinate na karti se ne uvoze; kasnije kod zgrade upotrijebite 'Pronađi na karti'."
+    "line9": "Koordinate na karti se ne uvoze; kasnije kod zgrade upotrijebite 'Pronađi na karti'.",
+    "line10": "Vrsta uređaja (neobavezno): dizalo ili eskalator; prazno = dizalo. Eskalator nema vrstu upravljanja, vrata kabine, vrstu brave ni ključ strojarnice (ti se stupci zanemaruju)."
   }
 }

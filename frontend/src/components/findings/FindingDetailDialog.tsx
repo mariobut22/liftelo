@@ -11,6 +11,8 @@ import WorkOrderCreateModal, { type WorkOrderPrefill } from '../work-orders/Work
 import { useFinding } from '../../hooks/queries/useFindings'
 import { useAddFindingEvent } from '../../hooks/mutations/useFindingMutations'
 import { useFindingsRole } from '../../lib/findings'
+import { unitCtx } from '../../lib/units'
+import { UnitTypeBadge } from '../units/UnitTypeBadge'
 import { useFormat } from '../../lib/format'
 import type { AddFindingEventPayload } from '../../services/api'
 
@@ -20,6 +22,8 @@ const dueDateForSeverity = (severity: string): string => {
   date.setDate(date.getDate() + days)
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
+
+const MIN_CLOSE_REASON = 5
 
 interface FindingDetailDialogProps {
   findingId: number | null
@@ -36,6 +40,10 @@ function FindingDetailDialog({ findingId, onClose }: FindingDetailDialogProps) {
   const addEvent = useAddFindingEvent(findingId ?? 0)
   const [note, setNote] = useState('')
   const [workOrderOpen, setWorkOrderOpen] = useState(false)
+  // admin manual close: a reason (min 5 characters) is mandatory; the fault is never deleted, the history stays
+  const [closing, setClosing] = useState(false)
+  const [closeReason, setCloseReason] = useState('')
+  const closeReasonOk = closeReason.trim().length >= MIN_CLOSE_REASON
 
   const run = async (payload: AddFindingEventPayload) => {
     try {
@@ -99,7 +107,10 @@ function FindingDetailDialog({ findingId, onClose }: FindingDetailDialogProps) {
                 <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
                   <div>
                     <dt className="text-xs font-semibold text-zinc-500">{t('detail.elevator')}</dt>
-                    <dd className="text-zinc-900">{finding.elevator_label}</dd>
+                    <dd className="flex flex-wrap items-center gap-2 text-zinc-900">
+                      {finding.elevator_label}
+                      <UnitTypeBadge type={finding.elevator_unit_type} />
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-xs font-semibold text-zinc-500">{t('detail.location')}</dt>
@@ -152,7 +163,7 @@ function FindingDetailDialog({ findingId, onClose }: FindingDetailDialogProps) {
                     onClick={onClose}
                     className="inline-block text-sm font-medium text-zinc-700 underline underline-offset-2"
                   >
-                    {t('detail.viewElevatorHistory')}
+                    {t('detail.viewElevatorHistory', { context: unitCtx({ unit_type: finding.elevator_unit_type }) })}
                   </Link>
                 ) : null}
 
@@ -190,8 +201,8 @@ function FindingDetailDialog({ findingId, onClose }: FindingDetailDialogProps) {
                               {t('actions.partsOrdered')}
                             </Button>
                           ) : null}
-                          <Button type="button" size="sm" disabled={addEvent.isPending} onClick={() => run(withNote({ event_type: 'resolved' }))}>
-                            {t('actions.resolve')}
+                          <Button type="button" size="sm" data-testid="finding-close" disabled={addEvent.isPending} onClick={() => setClosing(true)}>
+                            {t('actions.closeFault')}
                           </Button>
                         </>
                       ) : null}
@@ -209,6 +220,44 @@ function FindingDetailDialog({ findingId, onClose }: FindingDetailDialogProps) {
                         {t('actions.addNote')}
                       </Button>
                     </div>
+                    {canChange && !resolved && closing ? (
+                      <div data-testid="finding-close-panel" className="space-y-2 rounded-lg border border-rose-200 bg-white p-3">
+                        <label htmlFor="finding-close-reason" className="text-sm font-semibold text-zinc-900">
+                          {t('actions.closeReasonLabel')}
+                        </label>
+                        <p className="text-xs text-zinc-500">{t('actions.closeHint')}</p>
+                        <textarea
+                          id="finding-close-reason"
+                          data-testid="finding-close-reason"
+                          rows={2}
+                          value={closeReason}
+                          onChange={(event) => setCloseReason(event.target.value)}
+                          placeholder={t('actions.closeReasonPlaceholder')}
+                          className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
+                        />
+                        <p className={closeReasonOk ? 'text-xs text-zinc-500' : 'text-xs font-medium text-amber-600'} data-testid="finding-close-counter">
+                          {t('actions.closeCounter', { n: closeReason.trim().length, min: MIN_CLOSE_REASON })}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          <Button
+                            type="button"
+                            size="sm"
+                            data-testid="finding-close-confirm"
+                            disabled={addEvent.isPending || !closeReasonOk}
+                            onClick={async () => {
+                              await run({ event_type: 'resolved', note: closeReason.trim() })
+                              setClosing(false)
+                              setCloseReason('')
+                            }}
+                          >
+                            {t('actions.closeConfirm')}
+                          </Button>
+                          <Button type="button" size="sm" variant="ghost" onClick={() => { setClosing(false); setCloseReason('') }}>
+                            {t('actions.closeCancel')}
+                          </Button>
+                        </div>
+                      </div>
+                    ) : null}
                     {!canChange ? <p className="text-xs text-zinc-500">{t('actions.adminOnly')}</p> : null}
                   </div>
                 ) : null}
@@ -221,10 +270,14 @@ function FindingDetailDialog({ findingId, onClose }: FindingDetailDialogProps) {
                     <ol data-testid="finding-history" className="space-y-2 border-l border-zinc-200 pl-3">
                       {[...finding.events].reverse().map((event) => (
                         <li key={event.id} className="text-sm">
-                          <p className="font-medium text-zinc-900">
-                            {t(`detail.event.${event.event_type}`, { state: event.state ? t(`state.${event.state}`) : '', id: event.work_order_id ?? '' })}
+                          <p className="font-medium text-zinc-900" data-testid="finding-event-title">
+                            {event.event_type === 'resolved' && event.intervention_id
+                              ? t('detail.event.resolvedByIntervention', { id: event.intervention_id })
+                              : event.event_type === 'resolved'
+                                ? t('detail.event.closedByAdmin', { reason: event.note ?? '' })
+                                : t(`detail.event.${event.event_type}`, { state: event.state ? t(`state.${event.state}`) : '', id: event.work_order_id ?? '' })}
                           </p>
-                          {event.note ? <p className="whitespace-pre-wrap break-words text-zinc-700">{event.note}</p> : null}
+                          {event.note && !(event.event_type === 'resolved' && !event.intervention_id) ? <p className="whitespace-pre-wrap break-words text-zinc-700">{event.note}</p> : null}
                           <p className="text-xs text-zinc-500">
                             {format.formatDateTime(event.created_at)}
                             {event.user_name ? ` · ${event.user_name}` : ''}

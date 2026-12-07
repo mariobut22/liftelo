@@ -75,16 +75,16 @@ const hashOf = (page) => new URL(page.url()).hash
           check(`${tag}: New RMS and New intervention are large touch targets`, (await newRms.count()) === 1 && (await newInt.count()) === 1 && (await newRms.boundingBox()).height >= 44 && (await newInt.boundingBox()).height >= 44)
           check(`${tag}: QR labels + overflow menu only for admin`, role === 'admin' ? (await qrBtn.count()) === 1 && (await more.count()) === 1 : (await qrBtn.count()) === 0 && (await more.count()) === 0 && (await page.getByRole('button', { name: /QR/ }).count()) === 0)
           await newRms.click()
-          await page.getByRole('dialog').waitFor({ timeout: 5000 })
-          check(`${tag}: New RMS opens the form dialog`, await page.getByRole('dialog').isVisible())
-          await page.keyboard.press('Escape')
-          await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
+          await page.getByTestId('rms-form-page').waitFor({ timeout: 5000 })
+          check(`${tag}: New RMS opens the form page with the location preset`, new URL(page.url()).pathname === '/dashboard/rms/new' && new URL(page.url()).searchParams.get('location') === '1')
+          await page.goBack()
+          await page.getByTestId('rms-form-page').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
         }
         if (role === 'admin') {
           check(`${tag}: overflow menu button has an aria-label`, (await more.getAttribute('aria-label')) === L.actions.more)
           await more.click()
           const items = await page.getByRole('menuitem').allInnerTexts()
-          check(`${tag}: overflow menu = edit location, add elevator, share link`, items.length === 3 && items[0].includes(L.editLocation) && items[1].includes(L.addElevator) && items[2].includes(L.actions.shareLink), items.join('|'))
+          check(`${tag}: overflow menu = edit location, add elevator, add escalator, share link`, items.length === 4 && items[0].includes(L.editLocation) && items[1].includes(L.addElevator) && items[2].includes(L.addElevator_escalator) && items[3].includes(L.actions.shareLink), items.join('|'))
           await shot('2-menu')
           await page.getByRole('menuitem', { name: L.actions.shareLink }).click()
           await page.waitForTimeout(300)
@@ -101,10 +101,10 @@ const hashOf = (page) => new URL(page.url()).hash
         check(`${tag}: no horizontal overflow (elevators)`, !(await overflow(page)))
         if (role !== 'viewer') {
           await page.getByTestId('elevator-card').first().getByRole('button', { name: L.actions.newRms }).click()
-          await page.getByRole('dialog').waitFor({ timeout: 5000 })
-          check(`${tag}: elevator card New RMS opens the dialog`, true)
-          await page.keyboard.press('Escape')
-          await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
+          await page.getByTestId('rms-form-page').waitFor({ timeout: 5000 })
+          check(`${tag}: elevator card New RMS opens the form page with the elevator preset`, new URL(page.url()).searchParams.get('elevator') !== null)
+          await page.goBack()
+          await page.getByTestId('rms-form-page').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
         } else {
           check(`${tag}: viewer: no New RMS / intervention buttons on elevator cards`, (await page.getByTestId('elevator-card').getByRole('button').filter({ hasText: /RMS|interven/i }).count()) === 0)
         }
@@ -117,6 +117,29 @@ const hashOf = (page) => new URL(page.url()).hash
           check(`${tag}: no elevator admin menu`, (await page.getByRole('button', { name: L.actions.elevatorActions.replace('{{label}}', 'Lift A') }).count()) === 0 && (await page.getByTestId('add-elevator').count()) === 0)
         }
         await shot('3-elevators')
+
+        // ---------- rename: any elevator can be renamed (history is linked by the stable elevator id); the id is shown read-only
+        if (role === 'admin') {
+          const C = require(`../../src/locales/${lang}/common.json`)
+          const openEdit = async (label) => {
+            await page.getByRole('button', { name: L.actions.elevatorActions.replace('{{label}}', label) }).click()
+            await page.getByRole('menuitem', { name: C.actions.edit }).click()
+            await page.getByRole('dialog').waitFor({ timeout: 5000 })
+          }
+          const dlg = () => page.getByRole('dialog')
+          const save = async () => { await dlg().locator('button[type=submit]').click(); await page.waitForTimeout(500) }
+          mock.elevatorPuts.length = 0
+          await openEdit('Lift A')
+          check(`${tag}: rename: the label input is enabled (no lock, no hint)`, !(await dlg().locator('input').first().isDisabled()) && (await dlg().getByTestId('elevator-label-locked').count()) === 0)
+          check(`${tag}: rename: read-only elevator ID line #11 with the translated "never changes" hint`, (await dlg().getByTestId('elevator-id-line').innerText()) === '#11' && (await dlg().innerText()).includes(L.elevatorIdHint) && (await dlg().innerText()).includes(L.elevatorIdLabel))
+          check(`${tag}: rename: dialog fits the viewport (no horizontal overflow)`, !(await overflow(page)))
+          await shot('3-elevators-edit')
+          await dlg().locator('input').first().fill('Dizalo A')
+          await dlg().locator('input').nth(1).fill('SN-NEW-1')
+          await save()
+          check(`${tag}: rename: saving sends the new label with the other fields and closes the dialog`, mock.elevatorPuts.length === 1 && mock.elevatorPuts[0].id === 11 && mock.elevatorPuts[0].body.label === 'Dizalo A' && mock.elevatorPuts[0].body.serial_number === 'SN-NEW-1' && (await page.getByRole('dialog').count()) === 0, JSON.stringify(mock.elevatorPuts))
+          mock.elevatorPuts.length = 0
+        }
 
         // keyboard
         await page.getByRole('tab', { name: new RegExp('^' + tabLabel('overview')) }).focus()
@@ -176,7 +199,7 @@ const hashOf = (page) => new URL(page.url()).hash
     const page = await ctx.newPage()
     await page.goto(`${BASE}/dashboard/locations/1#elevators`)
     await page.getByTestId('elevators-empty').waitFor({ timeout: 15000 })
-    check('empty elevators: shared EmptyState with an add button (admin)', (await page.getByTestId('elevators-empty').getByRole('button').count()) === 1)
+    check('empty elevators: shared EmptyState with the add elevator + add escalator buttons (admin)', (await page.getByTestId('elevators-empty').getByRole('button').count()) === 2)
     await page.screenshot({ path: path.join(outDir, 'empty-elevators.png'), fullPage: true })
     await ctx.close()
   }

@@ -550,7 +550,7 @@ async function main() {
     check('A summary does not count B findings', x.status === 200 && x.body.open === 0);
     x = await api('GET', `/api/findings/${fB}`, { cookie: cAdminA });
     check('A cannot read a B finding -> 404', x.status === 404);
-    x = await api('POST', `/api/findings/${fB}/events`, { cookie: cAdminA, json: { event_type: 'resolved' } });
+    x = await api('POST', `/api/findings/${fB}/events`, { cookie: cAdminA, json: { event_type: 'resolved', note: 'close reason here' } });
     check('A admin cannot resolve a B finding -> 404', x.status === 404);
     x = await api('POST', `/api/findings/${fB}/events`, { cookie: cTechA, json: { event_type: 'comment', note: 'x' } });
     check('A technician cannot comment on a B finding -> 404', x.status === 404);

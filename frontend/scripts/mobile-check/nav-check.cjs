@@ -23,12 +23,13 @@ const check = (name, ok, extra = '') => { if (ok) passes += 1; else failures += 
 const ROUTES = {
   home: '/dashboard/home', locations: '/dashboard/locations', rms: '/dashboard/rms', interventions: '/dashboard/interventions',
   workOrders: '/dashboard/work-orders', findings: '/dashboard/findings', warranties: '/dashboard/warranties', rmsOverview: '/dashboard/rms-overview', stats: '/dashboard/stats', calendar: '/dashboard/calendar',
-  projects: '/dashboard/projects', vehicles: '/dashboard/vehicles', users: '/dashboard/users', settings: '/dashboard/settings',
+  projects: '/dashboard/projects', vehicles: '/dashboard/vehicles', users: '/dashboard/users', settings: '/dashboard/settings', drafts: '/dashboard/drafts',
 }
 const WORK = ['locations', 'rms', 'interventions', 'workOrders', 'findings', 'warranties', 'calendar']
+const WORK_WRITE = [...WORK, 'drafts'] // device-local drafts (viewers never create reports, so they have no Drafts item)
 const EXPECT = {
-  admin: ['home', ...WORK, 'rmsOverview', 'stats', 'projects', 'vehicles', 'users', 'settings'],
-  technician: ['home', ...WORK, 'rmsOverview', 'stats', 'projects', 'vehicles'],
+  admin: ['home', ...WORK_WRITE, 'rmsOverview', 'stats', 'projects', 'vehicles', 'users', 'settings'],
+  technician: ['home', ...WORK_WRITE, 'rmsOverview', 'stats', 'projects', 'vehicles'],
   viewer: ['home', ...WORK, 'rmsOverview', 'stats', 'projects', 'vehicles'],
 }
 const GROUPS = { admin: ['work', 'reports', 'other', 'administration'], technician: ['work', 'reports', 'other'], viewer: ['work', 'reports', 'other'] }

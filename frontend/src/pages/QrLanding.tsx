@@ -1,17 +1,17 @@
-import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ClipboardList, MapPin, QrCode, Wrench } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import QrOpenFaults from '../components/findings/QrOpenFaults'
-import InterventionCreateModal from '../components/interventions/InterventionCreateModal'
-import RmsCreateModal from '../components/rms/RmsCreateModal'
+import { interventionNewPath, rmsNewPath } from '../lib/drafts/draftPaths'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
 import { getLocale } from '../i18n'
 import { rmsStatusLabel } from '../lib/rmsStatus'
+import { isEscalator, unitCtx } from '../lib/units'
+import { UnitIcon } from '../components/units/UnitIcon'
 import { ApiError, getElevatorByQr } from '../services/api'
 import useAuthStore from '../store/authStore'
 
@@ -25,8 +25,6 @@ function QrLanding() {
   const { t } = useTranslation()
   const { token = '' } = useParams()
   const navigate = useNavigate()
-  const [rmsOpen, setRmsOpen] = useState(false)
-  const [interventionOpen, setInterventionOpen] = useState(false)
   const user = useAuthStore((state) => state.user)
   const companies = useAuthStore((state) => state.companies)
   const activeCompanyId = user?.company_id ?? companies[0]?.id
@@ -70,12 +68,18 @@ function QrLanding() {
 
   const { elevator, history } = data
   const openFindings = data.open_findings ?? []
+  const escalator = isEscalator(elevator)
+  const context = unitCtx(elevator)
   const details: Array<[string, string | null]> = [
     [t('locations:locationDetail.serialNumber'), elevator.serial_number],
-    [t('locations:locationDetail.controlType'), elevator.control_group_type],
-    [t('locations:locationDetail.cabinDoors'), elevator.cabin_door_type],
-    [t('locations:locationDetail.lockType'), elevator.lock_type],
-    [t('locations:locationDetail.machineRoomKey'), elevator.machine_room_key],
+    ...(escalator
+      ? []
+      : ([
+          [t('locations:locationDetail.controlType'), elevator.control_group_type],
+          [t('locations:locationDetail.cabinDoors'), elevator.cabin_door_type],
+          [t('locations:locationDetail.lockType'), elevator.lock_type],
+          [t('locations:locationDetail.machineRoomKey'), elevator.machine_room_key],
+        ] as Array<[string, string | null]>)),
     [t('locations:locationDetail.comment'), elevator.comment],
   ]
 
@@ -84,10 +88,10 @@ function QrLanding() {
       <Card className="space-y-4 rounded-xl border border-zinc-200 p-4 shadow-sm sm:p-6">
         <div className="flex items-start gap-3">
           <div className="rounded-lg bg-zinc-100 p-2">
-            <Wrench className="h-5 w-5 text-zinc-600" />
+            {escalator ? <UnitIcon type="escalator" className="h-5 w-5 text-zinc-600" /> : <Wrench className="h-5 w-5 text-zinc-600" />}
           </div>
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-wide text-zinc-500">{t('locations:qr.landing.elevator')}</p>
+            <p className="text-xs uppercase tracking-wide text-zinc-500">{t('locations:qr.landing.elevator', { context })}</p>
             <h1 className="break-words text-xl font-semibold text-zinc-900">{elevator.label}</h1>
             <p className="mt-1 flex items-start gap-1 text-sm text-zinc-600">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
@@ -103,11 +107,11 @@ function QrLanding() {
           <p className="rounded-lg bg-zinc-50 p-3 text-sm text-zinc-600">{t('locations:qr.landing.readOnly')}</p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
-            <Button className="h-12 text-base" onClick={() => setRmsOpen(true)}>
+            <Button className="h-12 text-base" onClick={() => navigate(rmsNewPath({ locationId: elevator.location_id, elevatorId: elevator.id }))}>
               <ClipboardList className="h-5 w-5" />
               {t('locations:qr.landing.newRms')}
             </Button>
-            <Button className="h-12 text-base" variant="secondary" onClick={() => setInterventionOpen(true)}>
+            <Button className="h-12 text-base" variant="secondary" onClick={() => navigate(interventionNewPath({ locationId: elevator.location_id, elevatorId: elevator.id }))}>
               <Wrench className="h-5 w-5" />
               {t('locations:qr.landing.newIntervention')}
             </Button>
@@ -119,7 +123,7 @@ function QrLanding() {
       </Card>
 
       {/* Open faults of THIS elevator, above the details and history */}
-      <QrOpenFaults findings={openFindings} variant="page" />
+      <QrOpenFaults findings={openFindings} variant="page" unit={elevator} />
 
       <Card className="rounded-xl border border-zinc-200 p-4 shadow-sm sm:p-6">
         <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
@@ -135,7 +139,7 @@ function QrLanding() {
       <Card className="space-y-3 rounded-xl border border-zinc-200 p-4 shadow-sm sm:p-6">
         <h2 className="text-sm font-semibold text-zinc-900">{t('locations:qr.landing.recentHistory')}</h2>
         {history.length === 0 ? (
-          <p className="text-sm text-zinc-500">{t('locations:qr.landing.noHistory')}</p>
+          <p className="text-sm text-zinc-500">{t('locations:qr.landing.noHistory', { context })}</p>
         ) : (
           <ul className="divide-y divide-zinc-100">
             {history.map((entry) => (
@@ -149,7 +153,7 @@ function QrLanding() {
                   {entry.comment ? <div className="break-words text-xs text-zinc-500">{entry.comment}</div> : null}
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant="secondary">{rmsStatusLabel(t, entry.status)}</Badge>
+                  <Badge variant="secondary">{rmsStatusLabel(t, entry.status, elevator)}</Badge>
                   {entry.source === 'rms' ? (
                     <Link className="text-xs font-semibold text-zinc-700 underline" to={`/dashboard/rms/${entry.id}`}>
                       {t('locations:qr.landing.viewRms')}
@@ -161,18 +165,6 @@ function QrLanding() {
           </ul>
         )}
       </Card>
-
-      {!isViewer ? (
-        <>
-          <RmsCreateModal open={rmsOpen} onOpenChange={setRmsOpen} presetLocationId={elevator.location_id} presetElevatorId={elevator.id} />
-          <InterventionCreateModal
-            open={interventionOpen}
-            onOpenChange={setInterventionOpen}
-            presetLocationId={elevator.location_id}
-            presetElevatorId={elevator.id}
-          />
-        </>
-      ) : null}
     </div>
   )
 }

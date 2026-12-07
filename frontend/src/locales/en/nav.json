@@ -64,6 +64,7 @@
     "findings": "Faults",
     "workOrders": "Work orders",
     "warranties": "Warranties",
+    "logbook": "Service logbook",
     "projects": "Projects",
     "vehicles": "Vehicles",
     "users": "Users",
@@ -73,7 +74,8 @@
     "stats": "Statistics",
     "superadminDashboard": "Dashboard",
     "companies": "Companies",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "drafts": "Drafts"
   },
   "breadcrumb": {
     "superadmin": "Superadmin",

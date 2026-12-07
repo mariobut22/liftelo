@@ -14,8 +14,8 @@
     "statusPerElevator": "Status per elevator.",
     "attachImagesOptional": "Attach images (optional).",
     "preview": "Preview",
-    "dateStatus": "Date and status",
-    "interventionDateStatus": "Intervention date and status.",
+    "dateTitle": "Date",
+    "dateDescription": "Intervention date.",
     "technicianClientSignaturesBeforeLocking": "Technician and client signatures before locking.",
     "signLock": "Sign and lock",
     "addOtherElevators": "Add other elevators at this location ({{n}})",
@@ -24,8 +24,13 @@
       "hint": "Copies description, comment and work lines of the last intervention of this elevator. Only empty fields are filled. Signatures, photos, dates and faults are not copied.",
       "done": "Prefilled from the last intervention of this elevator. Check and edit before saving.",
       "nothing": "No earlier intervention for this elevator.",
-      "failed": "Could not load the last intervention. Check your connection."
-    }
+      "failed": "Could not load the last intervention. Check your connection.",
+      "hint_escalator": "Copies description, comment and work lines of the last intervention of this escalator. Only empty fields are filled. Signatures, photos, dates and faults are not copied.",
+      "done_escalator": "Prefilled from the last intervention of this escalator. Check and edit before saving.",
+      "nothing_escalator": "No earlier intervention for this escalator."
+    },
+    "statusPerElevator_mixed": "Status per unit.",
+    "addOtherElevators_mixed": "Add other units at this location ({{n}})"
   },
   "interventions": {
     "interventionStatusUpdated": "Intervention status updated.",
@@ -108,6 +113,7 @@
     },
     "empty": {
       "noData": "No data."
-    }
+    },
+    "elevatorsTitle_mixed": "Items by unit"
   }
 }

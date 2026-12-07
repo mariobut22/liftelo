@@ -150,12 +150,12 @@ async function main() {
     const wb = new ExcelJS.Workbook();
     await wb.xlsx.load(r.buffer);
     const ws = wb.worksheets[0];
-    check(`xlsx ${lang}: opens, 2 sheets (data + instructions), 15 headers, one example row`, wb.worksheets.length === 2 && ws.getRow(1).values.filter(Boolean).length === 15 && ws.rowCount === 2 && wb.worksheets[1].rowCount >= 9);
+    check(`xlsx ${lang}: opens, 2 sheets (data + instructions), 16 headers, one example row`, wb.worksheets.length === 2 && ws.getRow(1).values.filter(Boolean).length === 16 && ws.rowCount === 2 && wb.worksheets[1].rowCount >= 10);
     check(`xlsx ${lang}: header language matches`, lang === 'hr' ? ws.getRow(1).getCell(1).value === 'Naziv' && ws.getRow(1).getCell(8).value === 'Učestalost RMS' : ws.getRow(1).getCell(1).value === 'Name');
     const prev = await upload(PREVIEW, cA, { filename: 'template.xlsx', buffer: r.buffer });
     check(`xlsx ${lang}: the template itself imports (preview: 1 row, ok, no errors)`, prev.status === 200 && prev.body.summary.rows === 1 && prev.body.summary.ok === 1 && prev.body.summary.error === 0, JSON.stringify(prev.body?.summary));
     const csv = await request('GET', `/api/import/template.csv?lang=${lang}`, { cookie: cA, raw: true });
-    check(`csv ${lang}: 200, UTF-8 BOM, ";" delimiter`, csv.status === 200 && csv.buffer[0] === 0xef && csv.buffer.toString('utf8').split('\r\n')[0].split(';').length === 15, `${csv.status}`);
+    check(`csv ${lang}: 200, UTF-8 BOM, ";" delimiter`, csv.status === 200 && csv.buffer[0] === 0xef && csv.buffer.toString('utf8').split('\r\n')[0].split(';').length === 16, `${csv.status}`);
     const prevCsv = await upload(PREVIEW, cA, { filename: 'template.csv', buffer: csv.buffer });
     check(`csv ${lang}: the template itself imports (1 row ok)`, prevCsv.status === 200 && prevCsv.body.summary.ok === 1 && prevCsv.body.summary.error === 0, JSON.stringify(prevCsv.body?.summary));
   }

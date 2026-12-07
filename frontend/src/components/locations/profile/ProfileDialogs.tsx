@@ -6,6 +6,7 @@ import { Button } from '../../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../../ui/dialog'
 import { Input } from '../../ui/input'
 import ElevatorLimitNotice from '../../billing/ElevatorLimitNotice'
+import { ESCALATOR_CTX, type UnitType } from '../../../lib/units'
 import type { ElevatorFormValues, LocationFormValues } from './profileUtils'
 
 const labelClass = 'text-xs font-semibold text-zinc-500'
@@ -116,10 +117,16 @@ export function ElevatorFormDialog({
   pending,
   onSubmit,
   limitReached = null,
+  elevatorId,
+  unitType = 'elevator',
 }: {
+  /** elevator (default) or escalator: adapts the title, the hints and hides the elevator-only fields for escalators */
+  unitType?: UnitType
   open: boolean
   onOpenChange: (open: boolean) => void
   mode: 'add' | 'edit'
+  /** edit mode: the stable internal elevator id (read-only; history is linked to it, so renaming never loses history) */
+  elevatorId?: number
   initial: ElevatorFormValues
   /** add mode: the plan's elevator limit is full -> friendly message instead of the form */
   limitReached?: { limit: number; used: number } | null
@@ -128,6 +135,8 @@ export function ElevatorFormDialog({
 }) {
   const { t } = useTranslation()
   const form = useForm<ElevatorFormValues>({ defaultValues: initial })
+  const escalator = unitType === 'escalator'
+  const context = escalator ? ESCALATOR_CTX : undefined
 
   useEffect(() => {
     if (open) form.reset(initial)
@@ -135,12 +144,12 @@ export function ElevatorFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl p-0">
+      <DialogContent className="max-w-2xl p-0" data-unit-type={unitType} data-testid="unit-form-dialog">
         <form onSubmit={form.handleSubmit(onSubmit)} className="flex max-h-[90vh] flex-col">
           <div className="shrink-0 border-b border-zinc-200 px-6 py-4">
-            <DialogTitle>{t(mode === 'add' ? 'locations:locationDetail.addElevator' : 'locations:locationDetail.editElevator')}</DialogTitle>
+            <DialogTitle>{t(mode === 'add' ? 'locations:locationDetail.addElevator' : 'locations:locationDetail.editElevator', { context })}</DialogTitle>
             <DialogDescription>
-              {t(mode === 'add' ? 'locations:locationDetail.enterElevatorDetails' : 'locations:locationDetail.updateElevatorDetails')}
+              {t(mode === 'add' ? 'locations:locationDetail.enterElevatorDetails' : 'locations:locationDetail.updateElevatorDetails', { context })}
             </DialogDescription>
           </div>
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
@@ -150,28 +159,39 @@ export function ElevatorFormDialog({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelClass}>{t('locations:locationDetail.label')}</label>
-                <Input {...form.register('label', { required: true })} />
+                <Input {...form.register('label', { required: true })} placeholder={t('locations:locationDetail.labelPlaceholder', { context })} />
               </div>
+              {mode === 'edit' && elevatorId ? (
+                <div>
+                  <label className={labelClass}>{t('locations:locationDetail.elevatorIdLabel', { context })}</label>
+                  <p data-testid="elevator-id-line" className="py-2 text-sm font-semibold text-zinc-900">#{elevatorId}</p>
+                  <p className="text-xs text-zinc-500">{t('locations:locationDetail.elevatorIdHint', { context })}</p>
+                </div>
+              ) : null}
               <div>
                 <label className={labelClass}>{t('locations:locationDetail.serialNumber2')}</label>
                 <Input {...form.register('serial_number')} />
               </div>
-              <div>
-                <label className={labelClass}>{t('locations:locationDetail.controlType2')}</label>
-                <Input {...form.register('control_group_type')} />
-              </div>
-              <div>
-                <label className={labelClass}>{t('locations:locationDetail.cabinDoors2')}</label>
-                <Input {...form.register('cabin_door_type')} />
-              </div>
-              <div>
-                <label className={labelClass}>{t('locations:locationDetail.lockType2')}</label>
-                <Input {...form.register('lock_type')} />
-              </div>
-              <div>
-                <label className={labelClass}>{t('locations:locationDetail.machineRoomKey2')}</label>
-                <Input {...form.register('machine_room_key')} />
-              </div>
+              {escalator ? null : (
+                <>
+                  <div>
+                    <label className={labelClass}>{t('locations:locationDetail.controlType2')}</label>
+                    <Input {...form.register('control_group_type')} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>{t('locations:locationDetail.cabinDoors2')}</label>
+                    <Input {...form.register('cabin_door_type')} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>{t('locations:locationDetail.lockType2')}</label>
+                    <Input {...form.register('lock_type')} />
+                  </div>
+                  <div>
+                    <label className={labelClass}>{t('locations:locationDetail.machineRoomKey2')}</label>
+                    <Input {...form.register('machine_room_key')} />
+                  </div>
+                </>
+              )}
               <div className="sm:col-span-2">
                 <label className={labelClass}>{t('common:labels.comment')}</label>
                 <Input {...form.register('comment')} />

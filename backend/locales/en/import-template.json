@@ -1,6 +1,12 @@
 {
-  "files": { "xlsx": "liftelo-import-template-en.xlsx", "csv": "liftelo-import-template-en.csv" },
-  "sheets": { "data": "Locations and elevators", "help": "Instructions" },
+  "files": {
+    "xlsx": "liftelo-import-template-en.xlsx",
+    "csv": "liftelo-import-template-en.csv"
+  },
+  "sheets": {
+    "data": "Locations and elevators",
+    "help": "Instructions"
+  },
   "headers": {
     "name": "Name",
     "address": "Address",
@@ -16,7 +22,8 @@
     "cabin_door_type": "Cabin door type",
     "lock_type": "Lock type",
     "machine_room_key": "Elevator machine room key",
-    "comment": "Comment"
+    "comment": "Comment",
+    "unit_type": "Type"
   },
   "example": {
     "name": "Main Street 12",
@@ -43,6 +50,7 @@
     "line6": "Delete the example row before you upload the file.",
     "line7": "Limits: at most 500 data rows and 2 MB per file. Formats: .xlsx or .csv (UTF-8, delimiter ; or ,).",
     "line8": "Buildings that already exist (same Name and Address) are not created again.",
-    "line9": "Map coordinates are not imported; use 'Locate on map' on the building later."
+    "line9": "Map coordinates are not imported; use 'Locate on map' on the building later.",
+    "line10": "Type (optional): elevator or escalator; empty = elevator. An escalator has no control type, cabin doors, lock type or machine room key (those columns are ignored)."
   }
 }

@@ -18,6 +18,7 @@ import type { WorkOrderDetail } from '../../types/work-order-detail'
 import { useTranslation } from 'react-i18next'
 import WorkLinesField from '../work-lines/WorkLinesField'
 import { draftsFromWorkLines, isWorkOrderTableLocked, toWorkLinePayload, validateWorkLines, type WorkLineDraft } from '../../lib/workLines'
+import { setCtx, unitOptionLabel } from '../../lib/units'
 
 interface WorkOrderEditModalProps {
   open: boolean
@@ -199,16 +200,16 @@ function WorkOrderEditModal({ open, onOpenChange, workOrder }: WorkOrderEditModa
 
             <WorkLinesField rows={workLines} onChange={setEditedLines} disabled={tableLocked} idPrefix="wo-edit-wl" />
 
-            <FormSection title={t('common:labels.elevators')} description={t('workOrders:workOrderEditModal.selectElevators')}>
+            <FormSection title={t('common:labels.elevators', { context: setCtx(elevators) })} description={t('workOrders:workOrderEditModal.selectElevators', { context: setCtx(elevators) })}>
               <div className="space-y-2">
                 {(elevators ?? []).length === 0 ? (
-                  <div className="text-sm text-zinc-500">{t('workOrders:workOrderEditModal.noElevatorsLocation')}</div>
+                  <div className="text-sm text-zinc-500">{t('workOrders:workOrderEditModal.noElevatorsLocation', { context: setCtx(elevators) })}</div>
                 ) : (
                   <div className="grid gap-2">
                     {(elevators ?? []).map((elevator) => (
                       <label key={elevator.id} className="flex items-center gap-2 text-sm text-zinc-700">
                         <input type="checkbox" value={String(elevator.id)} {...register('elevatorIds')} />
-                        <span>{elevator.label}</span>
+                        <span>{unitOptionLabel(t, elevator)}</span>
                       </label>
                     ))}
                   </div>

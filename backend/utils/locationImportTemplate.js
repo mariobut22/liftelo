@@ -5,9 +5,9 @@ const { translate } = require('./i18n/translate');
 
 const FIELD_ORDER = [
   'name', 'address', 'contact_person', 'contact_phone', 'upravitelj', 'kljuc_strojarnice', 'notes', 'rms_frequency',
-  'elevator_label', 'serial_number', 'control_group_type', 'cabin_door_type', 'lock_type', 'machine_room_key', 'comment'
+  'elevator_label', 'serial_number', 'control_group_type', 'cabin_door_type', 'lock_type', 'machine_room_key', 'comment', 'unit_type'
 ];
-const HELP_LINES = 9;
+const HELP_LINES = 10;
 // the example row fills these only (the elevator-specific key and the comment stay empty)
 const EXAMPLE_FIELDS = FIELD_ORDER.slice(0, 13);
 

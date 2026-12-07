@@ -8,6 +8,7 @@ const router = express.Router();
 const db = require('../db');
 const { logAudit } = require('../utils/auditLog');
 const { getCompanyRole } = require('../utils/membership');
+const { attachUnitTypes } = require('../utils/unitType');
 const {
   EXPIRING_DAYS, todayYmd, parseYmd, normalizeWarranty, hasWarrantiesTable, END_SQL, SELECT_SQL, serialize, notifyAdminsExpiring
 } = require('../utils/warranties');
@@ -81,7 +82,7 @@ router.get('/', async (req, res) => {
        LIMIT ${limit}`,
       [...params, today, today]
     );
-    return res.json({ items: rows.map((r) => serialize(r, today)), today });
+    return res.json({ items: await attachUnitTypes(req.companyId, rows.map((r) => serialize(r, today))), today });
   } catch (err) {
     console.error('Failed to load warranties:', err);
     return res.status(500).json({ error: 'Failed to load warranties', code: 'warranties_failed' });
@@ -110,7 +111,7 @@ router.get('/summary', async (req, res) => {
     await notifyAdminsExpiring(req.companyId, today);
     const active = Number(row.active);
     const expiring = Number(row.expiring);
-    return res.json({ today, active, expiring, expired: Number(row.expired), in_force: active + expiring, soonest: soonest.map((r) => serialize(r, today)) });
+    return res.json({ today, active, expiring, expired: Number(row.expired), in_force: active + expiring, soonest: await attachUnitTypes(req.companyId, soonest.map((r) => serialize(r, today))) });
   } catch (err) {
     console.error('Failed to load warranties summary:', err);
     return res.status(500).json({ error: 'Failed to load warranties summary', code: 'warranties_failed' });

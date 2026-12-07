@@ -739,24 +739,29 @@ export function getVehicles(): Promise<Vehicle[]> {
 export type GlobalSearchResult = {
   query: string
   locations: Array<{ id: number; name: string; address: string }>
-  elevators: Array<{ id: number; label: string; serial_number: string | null; location_id: number; location_name: string }>
+  elevators: Array<{ id: number; label: string; unit_type?: UnitType; serial_number: string | null; location_id: number; location_name: string }>
   vehicles: Array<{ id: number; name: string }>
   rms: Array<{ id: number; date: string | null; location_id: number; location_name: string }>
   interventions: Array<{ id: number; date: string | null; location_id: number; location_name: string }>
   work_orders: Array<{ id: number; status: string; due_date: string | null; location_id: number; location_name: string }>
-  warranties: Array<{ id: number; title: string; supplier: string | null; location_id: number; location_name: string | null; elevator_label: string | null; end_date: string; state: WarrantyState }>
+  warranties: Array<{ id: number; unit_type?: UnitType; title: string; supplier: string | null; location_id: number; location_name: string | null; elevator_label: string | null; end_date: string; state: WarrantyState }>
+  records?: Array<{ id: number; unit_type?: UnitType; record_type: ElevatorRecordType; title: string | null; identifier: string | null; elevator_id: number; elevator_label: string | null; location_id: number; location_name: string | null; valid_until: string | null; state: ElevatorRecordState; superseded: boolean }>
 }
 
 export function searchGlobal(query: string, signal?: AbortSignal): Promise<GlobalSearchResult> {
   return apiFetch<GlobalSearchResult>(`/api/search?q=${encodeURIComponent(query)}`, { signal })
 }
 
+export type UnitType = 'elevator' | 'escalator'
+
 export function getLocationElevators(locationId: number) {
-  return apiFetch<Array<{ id: number; label: string; serial_number?: string | null; control_group_type?: string | null; cabin_door_type?: string | null; lock_type?: string | null; machine_room_key?: string | null; comment?: string | null }>>(`/api/locations/${locationId}/elevators`)
+  return apiFetch<Array<{ id: number; label: string; unit_type?: UnitType; serial_number?: string | null; control_group_type?: string | null; cabin_door_type?: string | null; lock_type?: string | null; machine_room_key?: string | null; comment?: string | null }>>(`/api/locations/${locationId}/elevators`)
 }
 
 export function createLocationElevator(locationId: number, payload: {
   label: string
+  /** elevator (default) | escalator; the type cannot be changed after creation */
+  unit_type?: UnitType
   serial_number?: string
   control_group_type?: string
   cabin_door_type?: string
@@ -794,6 +799,7 @@ export function deleteElevator(elevatorId: number) {
 export interface QrLabelData {
   id: number
   label: string
+  unit_type?: UnitType
   serial_number: string | null
   location_id: number
   location_name: string
@@ -804,6 +810,7 @@ export interface ElevatorByQr {
   elevator: {
     id: number
     label: string
+    unit_type?: UnitType
     serial_number: string | null
     control_group_type: string | null
     cabin_door_type: string | null
@@ -1187,16 +1194,19 @@ export interface CreateRmsPayload {
   notes_general?: string
   items: Array<{
     elevator_label: string
+    /** stable elevator id; the server verifies it (company + location) and falls back to the label when it is missing */
+    elevator_id?: number
     status:
       | 'O.K.'
       | 'Potreban popravak - Dizalo u funkciji'
       | 'Potreban popravak - Dizalo nije u funkciji'
+      | 'Intervencija'
     comment?: string
   }>
   /** Defects found on elevators whose item has a repair status (see lib/findings.ts) */
   findings?: FindingRequestEntry[]
-  /** Already open faults reported as fixed in this visit (the server decides resolve vs. comment by role) */
-  finding_updates?: Array<{ finding_id: number; action: 'fixed' }>
+  /** One answer per open fault of the included elevators. An RMS never resolves a fault (the server ignores a legacy 'fixed'). */
+  finding_updates?: Array<{ finding_id: number; action: 'still_present' | 'waiting_part' | 'in_progress' }>
 }
 
 export interface CreateWorkOrderItem {
@@ -1235,6 +1245,7 @@ export interface CreateInterventionPayload {
   status?: string
   elevator_items?: Array<{
     elevator_label: string
+    elevator_id?: number
     status?: string
     comment?: string
   }>
@@ -1243,7 +1254,7 @@ export interface CreateInterventionPayload {
   findings?: FindingRequestEntry[]
   /** Work / material table rows (sent as a JSON string); locked once the intervention is signed */
   work_lines?: WorkLinePayload[]
-  /** Already open faults reported as fixed in this intervention (sent as a JSON string; the server decides resolve vs. comment by role) */
+  /** Open faults this intervention resolves ("This intervention resolves:" ticks); sent as a JSON string, each gets a resolved event linked to the intervention */
   finding_updates?: Array<{ finding_id: number; action: 'fixed' }>
   /** UUID generated once per record; every retry re-sends the same id so the server never stores it twice */
   client_request_id?: string
@@ -1260,19 +1271,6 @@ export function createRms(payload: CreateRmsPayload) {
     body: JSON.stringify(payload),
     signal: onlineRequestSignal(),
   })
-}
-
-/** "Prefill from last RMS": comments per elevator + general note of the most recent visits of the location (never signatures/photos/dates/findings). */
-export interface RmsPrefill {
-  found: boolean
-  visit_id?: number
-  visit_date?: string
-  notes_general?: string
-  items?: Array<{ elevator_label: string; comment: string; visit_id: number }>
-}
-
-export function getRmsPrefill(locationId: number) {
-  return apiFetch<RmsPrefill>(`/api/rms-visits/prefill/location/${locationId}`, { signal: onlineRequestSignal() })
 }
 
 /** "Prefill from last intervention of this elevator": description, that elevator's comment and the work / material lines. */
@@ -1297,6 +1295,8 @@ export interface Finding {
   location_name: string | null
   elevator_id: number | null
   elevator_label: string
+  /** type of the elevator/escalator the fault belongs to (missing = elevator) */
+  elevator_unit_type?: UnitType
   source_type: 'rms_visit_item' | 'intervention' | 'manual'
   source_id: number | null
   description: string
@@ -1637,7 +1637,7 @@ export type PublicShare = {
   generated_at: string
   location: { name: string; address: string | null }
   company: { name: string | null }
-  elevators: Array<{ label: string; last_rms_date: string | null; next_rms_month: string | null; open_faults: number }>
+  elevators: Array<{ label: string; unit_type?: UnitType; last_rms_date: string | null; next_rms_month: string | null; open_faults: number }>
   rms_visits: Array<{
     date: string
     technician: string | null
@@ -1741,7 +1741,8 @@ export interface CalendarData {
   work_orders: CalendarWorkOrder[]
   rms_deadlines: CalendarRmsDeadline[]
   recurrences: CalendarRecurrence[]
-  warranties?: Array<{ id: number; date: string; title: string; location_id: number; location_name: string | null; elevator_label: string | null }>
+  warranties?: Array<{ id: number; unit_type?: UnitType; date: string; title: string; location_id: number; location_name: string | null; elevator_label: string | null }>
+  elevator_records?: Array<{ id: number; unit_type?: UnitType; date: string; record_type: ElevatorRecordType; title: string | null; identifier: string | null; elevator_id: number; elevator_label: string | null; location_id: number; location_name: string | null }>
 }
 export const getCalendar = (from: string, to: string) => apiFetch<CalendarData>(`/api/calendar?from=${from}&to=${to}`)
 
@@ -1749,6 +1750,7 @@ export const getCalendar = (from: string, to: string) => apiFetch<CalendarData>(
 export type WarrantyState = 'active' | 'expiring_soon' | 'expired'
 export interface Warranty {
   id: number
+  unit_type?: UnitType
   location_id: number
   location_name: string | null
   elevator_id: number
@@ -1808,3 +1810,99 @@ export const createWarranty = (payload: WarrantyPayload) =>
 export const updateWarranty = (id: number, payload: Partial<WarrantyPayload>) =>
   apiFetch<Warranty>(`/api/warranties/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
 export const voidWarranty = (id: number) => apiFetch<{ id: number; voided: boolean }>(`/api/warranties/${id}`, { method: 'DELETE' })
+
+// --- Service logbook (servisna knjizica): GET /api/elevators/:id/logbook (+ /pdf), elevator records (inspections, fire extinguishers,
+// replaced parts, other) under /api/elevator-records. State, expiry of annual inspections and "superseded" are derived by the server.
+export type ElevatorRecordType = 'annual_inspection' | 'extraordinary_inspection' | 'fire_extinguisher' | 'replaced_part' | 'other'
+export type ElevatorRecordState = 'valid' | 'expiring' | 'expired' | 'no_expiry'
+export type InspectionResult = 'passed' | 'passed_with_remarks' | 'failed'
+export interface ElevatorRecord {
+  id: number
+  unit_type?: UnitType
+  location_id: number
+  location_name: string | null
+  elevator_id: number
+  elevator_label: string | null
+  record_type: ElevatorRecordType
+  title: string | null
+  identifier: string | null
+  notes: string | null
+  performed_on: string
+  valid_until: string | null
+  performed_by: string | null
+  document_ref: string | null
+  result: InspectionResult | null
+  intervention_id: number | null
+  finding_id: number | null
+  state: ElevatorRecordState
+  days_left: number | null
+  superseded: boolean
+  created_by: number | null
+  created_by_name: string | null
+  created_at: string
+  voided_at: string | null
+}
+export interface ElevatorRecordPayload {
+  elevator_id: number
+  location_id?: number
+  record_type: ElevatorRecordType
+  title?: string | null
+  identifier?: string | null
+  notes?: string | null
+  performed_on: string
+  valid_until?: string | null
+  performed_by?: string | null
+  document_ref?: string | null
+  result?: InspectionResult | null
+}
+export interface ElevatorRecordSummary {
+  today: string
+  valid: number
+  expiring: number
+  expired: number
+  total: number
+  urgent: ElevatorRecord[]
+}
+export type LogbookRmsState = 'ok' | 'due_soon' | 'overdue'
+export interface ElevatorLogbook {
+  today: string
+  role: 'admin' | 'technician' | 'viewer' | null
+  records_available: boolean
+  limit: number
+  elevator: { id: number; label: string; unit_type?: UnitType; serial_number: string | null; control_group_type: string | null; cabin_door_type: string | null; lock_type: string | null }
+  location: { id: number; name: string; address: string | null; rms_frequency: number }
+  summary: {
+    overall_state: 'ok' | 'expiring' | 'expired' | 'none'
+    next_rms: { due_date: string | null; days_left: number | null; overdue_since: string | null; state: LogbookRmsState; last_month: string | null; last_visit_date: string | null }
+    next_expiry: ElevatorRecord | null
+    annual_inspection: ElevatorRecord | null
+    annual_inspection_last: ElevatorRecord | null
+    fire_extinguishers: { count: number; expired: number; expiring: number; nearest: ElevatorRecord | null }
+    other: { count: number; expired: number; expiring: number; nearest: ElevatorRecord | null }
+    warranties: { count: number; in_force: number; expiring: number; expired: number; nearest: Warranty | null }
+    open_findings: number
+    open_findings_out_of_service: number
+  }
+  sections: {
+    inspections: { items: ElevatorRecord[]; total: number }
+    fire_extinguishers: { items: ElevatorRecord[]; total: number }
+    replaced_parts: { items: ElevatorRecord[]; total: number }
+    other: { items: ElevatorRecord[]; total: number }
+    rms: { items: Array<{ id: number; effective_date: string | null; created_at: string; technician_name: string | null; status: string | null; comment: string | null }>; total: number }
+    interventions: { items: Array<{ id: number; date: string | null; created_at: string; type: string | null; technician: string | null; second_technician: string | null; description: string | null; status: string | null; comment: string | null }>; total: number }
+    findings: { items: Array<{ id: number; description: string; category: string; severity: string; state: string; created_at: string; days_open: number }>; total: number; open: number }
+    work_orders: { items: Array<{ id: number; status: string; issued_date: string | null; due_date: string | null; general_comment: string | null; created_at: string }>; total: number }
+    warranties: { items: Warranty[]; total: number }
+  }
+}
+export const getElevatorLogbook = (elevatorId: number, options: { limit?: number; include_voided?: boolean } = {}) => {
+  const params = new URLSearchParams()
+  if (options.limit) params.set('limit', String(options.limit))
+  if (options.include_voided) params.set('include_voided', '1')
+  const qs = params.toString()
+  return apiFetch<ElevatorLogbook>(`/api/elevators/${elevatorId}/logbook${qs ? `?${qs}` : ''}`)
+}
+export const getElevatorRecordSummary = () => apiFetch<ElevatorRecordSummary>('/api/elevator-records/summary')
+export const createElevatorRecord = (payload: ElevatorRecordPayload) =>
+  apiFetch<ElevatorRecord>('/api/elevator-records', { method: 'POST', body: JSON.stringify(payload) })
+export const voidElevatorRecord = (id: number) => apiFetch<{ id: number; voided: boolean }>(`/api/elevator-records/${id}`, { method: 'DELETE' })

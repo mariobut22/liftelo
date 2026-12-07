@@ -7,11 +7,13 @@ import { getSuperadminAudit, getSuperadminCompanies } from '../../services/api'
 import type { SuperadminAuditEntry, SuperadminAuditFilters, SuperadminAuditPage } from '../../types/superadmin'
 import { useFormat } from '../../lib/format'
 import { Button } from '../ui/button'
+import { History } from 'lucide-react'
 import { Input } from '../ui/input'
+import EmptyState from '../ui/empty-state'
 import { PanelCard, QueryBoundary } from './MonitoringShared'
 
 const PAGE_SIZE = 25
-const selectClass = 'w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm'
+const selectClass = 'h-11 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:ring-offset-2'
 
 function AuditRow({ row }: { row: SuperadminAuditEntry }) {
   const { t, i18n } = useTranslation('superadmin')
@@ -29,9 +31,9 @@ function AuditRow({ row }: { row: SuperadminAuditEntry }) {
             <span className="ml-2 rounded-md bg-zinc-900 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-white">{t('monitoring.audit.superadminBadge')}</span>
           ) : null}
         </span>
-        <span className="text-xs text-gray-500">{formatDateTime(row.created_at)}</span>
+        <span className="text-xs text-zinc-500">{formatDateTime(row.created_at)}</span>
       </div>
-      <p className="mt-0.5 break-words text-xs text-gray-500">
+      <p className="mt-0.5 break-words text-xs text-zinc-500">
         {row.user_email ?? (row.user_id ? t('monitoring.audit.userId', { id: row.user_id }) : t('monitoring.audit.noUser'))}
         {' · '}
         {row.company_id ? (
@@ -41,12 +43,12 @@ function AuditRow({ row }: { row: SuperadminAuditEntry }) {
         ) : (
           t('monitoring.audit.noCompany')
         )}
-        {isSuperadminAction ? <span className="ml-2 font-mono text-[11px] text-gray-400">{row.action}</span> : null}
+        {isSuperadminAction ? <span className="ml-2 font-mono text-[11px] text-zinc-400">{row.action}</span> : null}
       </p>
       {row.metadata && Object.keys(row.metadata).length > 0 ? (
         <details className="mt-1">
-          <summary className="cursor-pointer text-xs text-gray-600 hover:text-zinc-900">{t('monitoring.audit.details')}</summary>
-          <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-gray-50 p-2 text-[11px] text-gray-700">
+          <summary className="cursor-pointer text-xs text-zinc-600 hover:text-zinc-900">{t('monitoring.audit.details')}</summary>
+          <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-zinc-50 p-2 text-[11px] text-zinc-700">
             {JSON.stringify(row.metadata, null, 2)}
           </pre>
         </details>
@@ -98,7 +100,7 @@ export default function AuditPanel() {
             apply()
           }}
         >
-          <label className="space-y-1 text-xs text-gray-600">
+          <label className="space-y-1 text-xs text-zinc-600">
             <span>{t('monitoring.audit.company')}</span>
             <select className={selectClass} value={draft.company_id ?? ''} onChange={(event) => update({ company_id: event.target.value })}>
               <option value="">{t('monitoring.audit.allCompanies')}</option>
@@ -109,7 +111,7 @@ export default function AuditPanel() {
               ))}
             </select>
           </label>
-          <label className="space-y-1 text-xs text-gray-600">
+          <label className="space-y-1 text-xs text-zinc-600">
             <span>{t('monitoring.audit.user')}</span>
             <Input
               type="number"
@@ -120,7 +122,7 @@ export default function AuditPanel() {
               onChange={(event) => update({ user_id: event.target.value })}
             />
           </label>
-          <label className="space-y-1 text-xs text-gray-600">
+          <label className="space-y-1 text-xs text-zinc-600">
             <span>{t('monitoring.audit.action')}</span>
             <select className={selectClass} value={draft.action ?? ''} onChange={(event) => update({ action: event.target.value })}>
               <option value="">{t('monitoring.audit.allActions')}</option>
@@ -131,25 +133,26 @@ export default function AuditPanel() {
               ))}
             </select>
           </label>
-          <label className="space-y-1 text-xs text-gray-600">
+          <label className="space-y-1 text-xs text-zinc-600">
             <span>{t('monitoring.audit.from')}</span>
             <Input type="date" value={draft.from ?? ''} onChange={(event) => update({ from: event.target.value })} />
           </label>
-          <label className="space-y-1 text-xs text-gray-600">
+          <label className="space-y-1 text-xs text-zinc-600">
             <span>{t('monitoring.audit.to')}</span>
             <Input type="date" value={draft.to ?? ''} onChange={(event) => update({ to: event.target.value })} />
           </label>
-          <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-700">
+          <label className="flex min-h-11 items-center gap-2 self-end rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-700">
             <input
               type="checkbox"
+              className="h-5 w-5 rounded border-zinc-300"
               checked={draft.scope === 'superadmin'}
               onChange={(event) => update({ scope: event.target.checked ? 'superadmin' : undefined })}
             />
             {t('monitoring.audit.onlySuperadmin')}
           </label>
           <div className="flex gap-2 sm:col-span-2 lg:col-span-3">
-            <Button type="submit">{t('monitoring.audit.apply')}</Button>
-            <Button type="button" variant="outline" onClick={reset}>
+            <Button type="submit" className="max-sm:h-11">{t('monitoring.audit.apply')}</Button>
+            <Button type="button" variant="outline" className="max-sm:h-11" onClick={reset}>
               {t('superadminDashboard.clearFilters')}
             </Button>
           </div>
@@ -157,23 +160,23 @@ export default function AuditPanel() {
       </PanelCard>
 
       <PanelCard title={t('monitoring.audit.title')}>
-        <QueryBoundary query={query}>
+        <QueryBoundary query={query} list>
           {(data) =>
             data.rows.length === 0 ? (
-              <p className="py-4 text-center text-sm text-gray-500">{hasFilters ? t('superadminDashboard.noResults') : t('monitoring.audit.empty')}</p>
+              <EmptyState compact icon={History} title={hasFilters ? t('superadminDashboard.noResults') : t('monitoring.audit.empty')} />
             ) : (
               <>
-                <ul className="divide-y divide-gray-100">
+                <ul className="divide-y divide-zinc-100">
                   {data.rows.map((row) => (
                     <AuditRow key={row.id} row={row} />
                   ))}
                 </ul>
                 <div className="mt-4 flex items-center justify-between gap-2">
-                  <Button variant="outline" size="sm" disabled={page === 0 || query.isFetching} onClick={() => setPage((current) => Math.max(0, current - 1))}>
+                  <Button variant="outline" size="sm" className="max-sm:h-11" disabled={page === 0 || query.isFetching} onClick={() => setPage((current) => Math.max(0, current - 1))}>
                     {t('monitoring.audit.previous')}
                   </Button>
-                  <span className="text-xs text-gray-500">{t('monitoring.audit.pageLabel', { page: page + 1 })}</span>
-                  <Button variant="outline" size="sm" disabled={!data.has_more || query.isFetching} onClick={() => setPage((current) => current + 1)}>
+                  <span className="text-xs text-zinc-500">{t('monitoring.audit.pageLabel', { page: page + 1 })}</span>
+                  <Button variant="outline" size="sm" className="max-sm:h-11" disabled={!data.has_more || query.isFetching} onClick={() => setPage((current) => current + 1)}>
                     {t('monitoring.audit.next')}
                   </Button>
                 </div>

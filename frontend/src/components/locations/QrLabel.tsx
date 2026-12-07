@@ -43,6 +43,7 @@ export function QrLabel({ data }: { data: QrLabelData }) {
         <div className="qr-label__text">
           <div className="qr-label__location">{data.location_name}</div>
           <div className="qr-label__elevator">{data.label}</div>
+          {data.unit_type === 'escalator' ? <div className="qr-label__meta">{t('common:units.escalator')}</div> : null}
           {data.serial_number ? (
             <div className="qr-label__meta">
               {t('locations:qr.labels.serialShort')} {data.serial_number}

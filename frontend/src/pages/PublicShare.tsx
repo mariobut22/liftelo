@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next'
 
 import { Card } from '../components/ui/card'
 import { Button } from '../components/ui/button'
+import { UnitTypeBadge } from '../components/units/UnitTypeBadge'
+import { setCtx } from '../lib/units'
 import { LogoMarkDark } from '../components/Logo'
 import { getLocale, normalizeLanguage, type AppLanguage } from '../i18n'
 import { applyLanguage } from '../lib/language'
@@ -106,13 +108,14 @@ function PublicShare() {
   }, [data?.location.name])
 
   const notFound = error instanceof ApiError && error.status === 404
+  const unitsCtx = setCtx(data?.elevators) // 'mixed' once the building has an escalator
 
   return (
     <div className="min-h-screen bg-zinc-50 text-zinc-900">
       <header className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 pt-4">
         <div className="flex items-center gap-2 text-sm font-semibold text-zinc-700">
           <LogoMarkDark className="h-7 w-7" />
-          <span>{t('share:page.title')}</span>
+          <span>{t('share:page.title', { context: unitsCtx })}</span>
         </div>
         <PublicLanguageSwitch />
       </header>
@@ -142,12 +145,15 @@ function PublicShare() {
             </Card>
 
             <section className="space-y-2" aria-labelledby="share-elevators">
-              <h2 id="share-elevators" className="text-sm font-semibold text-zinc-800">{t('share:page.elevators')}</h2>
-              {data.elevators.length === 0 ? <p className="text-sm text-zinc-500">{t('share:page.noElevators')}</p> : null}
+              <h2 id="share-elevators" className="text-sm font-semibold text-zinc-800">{t('share:page.elevators', { context: unitsCtx })}</h2>
+              {data.elevators.length === 0 ? <p className="text-sm text-zinc-500">{t('share:page.noElevators', { context: unitsCtx })}</p> : null}
               {data.elevators.map((el) => (
                 <Card key={el.label} className="rounded-xl border border-zinc-200 p-4 shadow-sm" data-testid="share-elevator">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-semibold">{el.label}</p>
+                    <p className="flex flex-wrap items-center gap-2 font-semibold">
+                      {el.label}
+                      <UnitTypeBadge unit={el} />
+                    </p>
                     {el.open_faults > 0 ? (
                       <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">{t('share:page.openFaultsCount', { count: el.open_faults })}</span>
                     ) : (
@@ -193,7 +199,7 @@ function PublicShare() {
                   </div>
                   <p className="mt-1 text-xs text-zinc-500">
                     {visit.technician ? `${t('share:page.technician')}: ${visit.technician} · ` : ''}
-                    {t('share:page.elevatorsChecked', { count: visit.elevator_count })}
+                    {t('share:page.elevatorsChecked', { count: visit.elevator_count, context: unitsCtx })}
                   </p>
                 </Card>
               ))}

@@ -10,8 +10,7 @@ import { Card } from '../components/ui/card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/dropdown-menu'
 import { CardSkeleton } from '../components/ui/skeletons'
 import InterventionPhotosDialog from '../components/interventions/InterventionPhotosDialog'
-import InterventionCreateModal from '../components/interventions/InterventionCreateModal'
-import RmsCreateModal from '../components/rms/RmsCreateModal'
+import { interventionNewPath, rmsNewPath } from '../lib/drafts/draftPaths'
 import ProfileTabs from '../components/locations/profile/ProfileTabs'
 import OverviewPanel from '../components/locations/profile/OverviewPanel'
 import ElevatorsPanel from '../components/locations/profile/ElevatorsPanel'
@@ -37,6 +36,7 @@ import {
 } from '../components/locations/profile/profileUtils'
 import useAuthStore from '../store/authStore'
 import { ApiError, createLocationElevator, deleteElevator, updateElevator, updateLocation } from '../services/api'
+import { ESCALATOR_CTX, setCtx, unitCtx, unitTypeOf, type UnitType } from '../lib/units'
 import useBillingCurrent from '../hooks/queries/useBillingCurrent'
 import useLocation from '../hooks/queries/useLocation'
 import useLocationActiveStatus from '../hooks/queries/useLocationActiveStatus'
@@ -51,7 +51,6 @@ import { useFindingsRole } from '../lib/findings'
 
 const chipBase = 'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400'
 
-type Preset = { elevatorId: number | null } | null
 
 function LocationDetailPage() {
   const { t } = useTranslation()
@@ -66,10 +65,8 @@ function LocationDetailPage() {
 
   const [photosForIntervention, setPhotosForIntervention] = useState<number | null>(null)
   const [isEditLocationOpen, setIsEditLocationOpen] = useState(false)
-  const [isAddElevatorOpen, setIsAddElevatorOpen] = useState(false)
+  const [addUnitType, setAddUnitType] = useState<UnitType | null>(null) // which kind of unit the add dialog creates (null = closed)
   const [elevatorToEdit, setElevatorToEdit] = useState<ElevatorRow | null>(null)
-  const [rmsPreset, setRmsPreset] = useState<Preset>(null)
-  const [interventionPreset, setInterventionPreset] = useState<Preset>(null)
 
   // The active tab lives in the URL hash (#faults, ...) so deep links and the back button keep it; no/unknown hash = overview.
   const hash = routerLocation.hash.replace('#', '')
@@ -116,6 +113,7 @@ function LocationDetailPage() {
   })
 
   const elevatorList = useMemo(() => elevators ?? [], [elevators])
+  const unitsCtx = setCtx(elevatorList) // 'mixed' as soon as the location has an escalator (generic "units" wording), else undefined (unchanged)
   const faults = useMemo(() => openFindings?.items ?? [], [openFindings])
   const warranties = useMemo(() => warrantyData?.items ?? [], [warrantyData])
   const warrantyExpiring = warranties.filter((w) => w.state === 'expiring_soon').length
@@ -198,7 +196,7 @@ function LocationDetailPage() {
 
   const tabs = [
     { id: 'overview' as const, label: t('locations:locationDetail.tabs.overview') },
-    { id: 'elevators' as const, label: t('locations:locationDetail.tabs.elevators'), count: elevatorList.length },
+    { id: 'elevators' as const, label: t('locations:locationDetail.tabs.elevators', { context: unitsCtx }), count: elevatorList.length },
     { id: 'faults' as const, label: t('locations:locationDetail.tabs.faults'), count: faults.length },
     { id: 'warranties' as const, label: t('locations:locationDetail.tabs.warranties'), count: warranties.length },
     { id: 'history' as const, label: t('locations:locationDetail.tabs.history') },
@@ -216,7 +214,7 @@ function LocationDetailPage() {
   const RmsIcon = rmsChip.icon
 
   const confirmDelete = (elevator: ElevatorRow) => {
-    if (!window.confirm(t('locations:locationDetail.deleteElevator'))) return
+    if (!window.confirm(t('locations:locationDetail.deleteElevator', { context: unitCtx(elevator) }))) return
     deleteElevatorMutation.mutate(elevator.id)
   }
 
@@ -270,7 +268,7 @@ function LocationDetailPage() {
           ) : null}
           <button type="button" onClick={() => setTab('elevators')} data-testid="chip-elevators" className={`${chipBase} border-zinc-200 bg-zinc-50 text-zinc-700`}>
             <Wrench className="h-3.5 w-3.5" aria-hidden />
-            {t('locations:locationDetail.chips.elevators', { count: elevatorList.length })}
+            {t('locations:locationDetail.chips.elevators', { count: elevatorList.length, context: unitsCtx })}
           </button>
         </div>
 
@@ -278,13 +276,13 @@ function LocationDetailPage() {
           <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="location-actions">
             {canWrite ? (
               <>
-                <Button className="h-12 min-w-[9rem] flex-1 sm:h-11 sm:flex-none" onClick={() => setRmsPreset({ elevatorId: null })} data-testid="action-new-rms">
+                <Button className="h-12 min-w-[9rem] flex-1 sm:h-11 sm:flex-none" onClick={() => navigate(rmsNewPath({ locationId }))} data-testid="action-new-rms">
                   <ClipboardList className="h-4 w-4" />
                   {t('locations:locationDetail.actions.newRms')}
                 </Button>
                 <Button
                   className="h-12 min-w-[9rem] flex-1 sm:h-11 sm:flex-none"
-                  onClick={() => setInterventionPreset({ elevatorId: null })}
+                  onClick={() => navigate(interventionNewPath({ locationId }))}
                   data-testid="action-new-intervention"
                 >
                   <Wrench className="h-4 w-4" />
@@ -309,9 +307,13 @@ function LocationDetailPage() {
                       <Pencil className="h-4 w-4" />
                       {t('locations:locationDetail.editLocation')}
                     </DropdownMenuItem>
-                    <DropdownMenuItem className="min-h-11 gap-2" onSelect={() => setIsAddElevatorOpen(true)}>
+                    <DropdownMenuItem className="min-h-11 gap-2" onSelect={() => setAddUnitType('elevator')} data-testid="menu-add-elevator">
                       <Plus className="h-4 w-4" />
                       {t('locations:locationDetail.addElevator')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="min-h-11 gap-2" onSelect={() => setAddUnitType('escalator')} data-testid="menu-add-escalator">
+                      <Plus className="h-4 w-4" />
+                      {t('locations:locationDetail.addElevator', { context: ESCALATOR_CTX })}
                     </DropdownMenuItem>
                     <DropdownMenuItem className="min-h-11 gap-2" onSelect={() => setTab('info')}>
                       <Link2 className="h-4 w-4" />
@@ -349,9 +351,9 @@ function LocationDetailPage() {
             lastStatusByLabel={lastStatusByLabel}
             isAdmin={isAdmin}
             canWrite={canWrite}
-            onNewRms={(elevatorId) => setRmsPreset({ elevatorId })}
-            onNewIntervention={(elevatorId) => setInterventionPreset({ elevatorId })}
-            onAdd={() => setIsAddElevatorOpen(true)}
+            onNewRms={(elevatorId) => navigate(rmsNewPath({ locationId, elevatorId }))}
+            onNewIntervention={(elevatorId) => navigate(interventionNewPath({ locationId, elevatorId }))}
+            onAdd={setAddUnitType}
             onEdit={setElevatorToEdit}
             onDelete={confirmDelete}
             onQrLabel={(elevator) => navigate(`/dashboard/qr-labels?location=${locationId}&elevator=${elevator.id}`)}
@@ -403,23 +405,27 @@ function LocationDetailPage() {
           />
           <ElevatorFormDialog
             mode="add"
-            open={isAddElevatorOpen}
-            onOpenChange={setIsAddElevatorOpen}
+            unitType={addUnitType ?? 'elevator'}
+            open={addUnitType !== null}
+            onOpenChange={(open) => {
+              if (!open) setAddUnitType(null)
+            }}
             initial={emptyElevatorForm}
             pending={createElevatorMutation.isPending}
             limitReached={elevatorLimitReached}
             onSubmit={async (values) => {
               try {
-                await createElevatorMutation.mutateAsync({ ...values })
-                toast.success(t('locations:locationDetail.elevatorAdded'))
+                const unit = addUnitType ?? 'elevator'
+                await createElevatorMutation.mutateAsync({ ...values, unit_type: unit })
+                toast.success(t('locations:locationDetail.elevatorAdded', { context: unit === 'escalator' ? ESCALATOR_CTX : undefined }))
                 void queryClient.invalidateQueries({ queryKey: ['billing', 'current'] })
-                setIsAddElevatorOpen(false)
+                setAddUnitType(null)
               } catch (err) {
                 // plan limit hit (e.g. someone else added elevators meanwhile): refresh usage so the dialog switches to the upgrade message
                 if (err instanceof ApiError && err.code === 'elevator_limit_reached') {
                   void queryClient.invalidateQueries({ queryKey: ['billing', 'current'] })
                 }
-                toast.error(err instanceof Error ? err.message : t('locations:locationDetail.failedAddElevator'))
+                toast.error(err instanceof Error ? err.message : t('locations:locationDetail.failedAddElevator', { context: addUnitType === 'escalator' ? ESCALATOR_CTX : undefined }))
               }
             }}
           />
@@ -430,38 +436,19 @@ function LocationDetailPage() {
               if (!open) setElevatorToEdit(null)
             }}
             initial={editElevatorInitial}
+            elevatorId={elevatorToEdit?.id}
+            unitType={unitTypeOf(elevatorToEdit)}
             pending={updateElevatorMutation.isPending}
             onSubmit={async (values) => {
               if (!elevatorToEdit) return
               try {
                 await updateElevatorMutation.mutateAsync({ id: elevatorToEdit.id, data: { ...values } })
-                toast.success(t('locations:locationDetail.elevatorUpdated'))
+                toast.success(t('locations:locationDetail.elevatorUpdated', { context: unitCtx(elevatorToEdit) }))
                 setElevatorToEdit(null)
               } catch (err) {
-                toast.error(err instanceof Error ? err.message : t('locations:locationDetail.failedUpdateElevator'))
+                toast.error(err instanceof Error ? err.message : t('locations:locationDetail.failedUpdateElevator', { context: unitCtx(elevatorToEdit) }))
               }
             }}
-          />
-        </>
-      ) : null}
-
-      {canWrite ? (
-        <>
-          <RmsCreateModal
-            open={rmsPreset !== null}
-            onOpenChange={(open) => {
-              if (!open) setRmsPreset(null)
-            }}
-            presetLocationId={locationId}
-            presetElevatorId={rmsPreset?.elevatorId ?? null}
-          />
-          <InterventionCreateModal
-            open={interventionPreset !== null}
-            onOpenChange={(open) => {
-              if (!open) setInterventionPreset(null)
-            }}
-            presetLocationId={locationId}
-            presetElevatorId={interventionPreset?.elevatorId ?? null}
           />
         </>
       ) : null}

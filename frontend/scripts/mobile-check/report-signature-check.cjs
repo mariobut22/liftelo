@@ -210,10 +210,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
         for (let k = 0; k < n && !opened; k++) {
           if (k > 0) await page.click('div.fixed.bottom-4 button')
           await items.nth(k).click()
-          try { await page.waitForSelector(kind === 'rms' ? '#rms-address' : '#int-location', { timeout: 2500 }); opened = true } catch { await page.keyboard.press('Escape').catch(() => {}) }
+          try { await page.waitForSelector(kind === 'rms' ? '#rms-address' : '#int-location', { timeout: 2500 }); opened = true } catch { await page.keyboard.press('Escape').catch(() => {}); if (/\/(rms|interventions)\/new/.test(page.url())) { await page.goBack().catch(() => {}); await page.waitForTimeout(400) } }
         }
         check(`${kind} dialog opens`, opened)
-        const block = page.locator('[role=dialog] [data-testid=client-signature-block]')
+        const block = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=client-signature-block]')
         await block.scrollIntoViewIfNeeded()
         check(`${kind}: client block has name + role fields and the "sign later" choice`, (await block.locator('input[id$="signer-name"]').count()) === 1 && (await block.locator('input[id$="signer-role"]').count()) === 1
           && (await block.innerText()).includes(S.block.absent) && (await block.locator('canvas').isVisible()))

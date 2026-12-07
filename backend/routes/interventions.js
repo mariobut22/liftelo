@@ -27,9 +27,10 @@ const { createNotification } = require('../utils/createNotification');
 const { prepareWorkLines, hasWorkLinesTable, insertWorkLines, loadWorkLines, serializeWorkLine, WorkLineError } = require('../utils/workLines');
 const {
   hasFindingsTables, prepareRequestFindings, insertFindings, notifyNewFindings,
-  prepareFindingUpdates, applyFindingFixedReports, notifyFindingReportedFixed, notifyFindingEvent, getCompanyLanguage
+  prepareFindingUpdates, applyInterventionResolutions, validateResolutionTargets, FindingUpdateError, notifyFindingEvent, getCompanyLanguage
 } = require('../utils/findings');
 const { getCompanyRole } = require('../utils/membership');
+const { hasItemElevatorId, resolveItemElevators, itemElevatorJoin, itemLabelSql, itemCurrentLabelSql, applyCurrentLabel } = require('../utils/elevatorLink');
 const {
   generateInterventionDocumentName,
   documentNameToFilename
@@ -102,7 +103,7 @@ router.post('/', imagesUpload, async (req, res) => {
       return res.status(503).json({ error: 'Findings are not available yet', code: 'findings_unavailable' });
     }
     let createdFindings = [];
-    // "Fixed" reports for faults that were already open on these elevators (finding_updates = [{ finding_id, action }])
+    // Faults ticked as fixed by this intervention (finding_updates = [{ finding_id, action: 'fixed' }]); admin AND technician resolve them here
     const parsedUpdates = parseJsonField(req.body?.finding_updates);
     // unparsable JSON (parseJsonField -> null) is rejected instead of being treated as "no updates"
     const preparedUpdates = prepareFindingUpdates(parsedUpdates === null && req.body?.finding_updates ? false : parsedUpdates);
@@ -112,7 +113,7 @@ router.post('/', imagesUpload, async (req, res) => {
     if (preparedUpdates.updates.length > 0 && !(await hasFindingsTables())) {
       return res.status(503).json({ error: 'Findings are not available yet', code: 'findings_unavailable' });
     }
-    let appliedUpdates = { resolved: [], reported: [] };
+    let appliedUpdates = { resolved: [] };
 
     // Work / material table: validated here, written in the same transaction (INSERT-only; locked once signed)
     let workLines = [];
@@ -146,16 +147,30 @@ router.post('/', imagesUpload, async (req, res) => {
 
     const location_id = locationResult[0].id;
 
-    // Every reported finding must be this company's and belong to this location (else 404, nothing is written)
-    if (preparedUpdates.updates.length > 0) {
-      const ids = preparedUpdates.updates.map((u) => u.finding_id);
-      const [owned] = await db.query(
-        `SELECT id FROM findings WHERE company_id = ? AND location_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
-        [companyId, location_id, ...ids]
-      );
-      if (owned.length !== ids.length) {
-        return res.status(404).json({ error: 'Finding not found', code: 'finding_not_found' });
+    // Items (one per elevator) and their stable elevator ids: verified against company + location (404 elevator_not_found), label-only items
+    // (offline queue, old clients) are resolved by label. Done before anything is written.
+    let parsedItems = [];
+    if (typeof elevator_items === 'string' && elevator_items.trim()) {
+      try {
+        parsedItems = JSON.parse(elevator_items);
+      } catch (parseErr) {
+        console.warn('Neuspješno parsiranje intervention_items:', parseErr);
       }
+    }
+    const itemsToStore = Array.isArray(parsedItems) ? parsedItems.filter((item) => item && item.elevator_label) : [];
+    const linked = await resolveItemElevators(db, companyId, location_id, itemsToStore, 'intervention_items');
+    if (linked.error) return res.status(linked.error.status).json({ error: linked.error.error, code: linked.error.code });
+    const withElevatorId = await hasItemElevatorId('intervention_items');
+    const elevatorIdByLabel = new Map();
+    itemsToStore.forEach((item, index) => { if (linked.resolved[index].elevator_id) elevatorIdByLabel.set(item.elevator_label, linked.resolved[index].elevator_id); });
+
+    // Every ticked fault must be this company's, at this location and on an elevator included in this intervention (nothing is written otherwise)
+    if (preparedUpdates.updates.length > 0) {
+      const targetError = await validateResolutionTargets(db, {
+        companyId, locationId: location_id, updates: preparedUpdates.updates,
+        items: itemsToStore.map((item, index) => ({ elevator_label: linked.resolved[index].elevator_label, elevator_id: linked.resolved[index].elevator_id }))
+      });
+      if (targetError) return res.status(targetError.status).json({ error: targetError.error, code: targetError.code });
     }
 
     fs.mkdirSync(uploadsRoot('interventions'), { recursive: true });
@@ -246,18 +261,15 @@ router.post('/', imagesUpload, async (req, res) => {
 
       const interventionId = insertResult.insertId;
 
-      let parsedItems = [];
-      if (typeof elevator_items === 'string' && elevator_items.trim()) {
-        try {
-          parsedItems = JSON.parse(elevator_items);
-        } catch (parseErr) {
-          console.warn('Neuspješno parsiranje intervention_items:', parseErr);
-        }
-      }
-
-      if (Array.isArray(parsedItems) && parsedItems.length > 0) {
-        for (const item of parsedItems) {
-          if (!item.elevator_label) continue;
+      for (const [index, item] of itemsToStore.entries()) {
+        const link = linked.resolved[index];
+        if (withElevatorId) {
+          await connection.query(
+            `INSERT INTO intervention_items (intervention_id, elevator_label, elevator_id, status, comment, company_id)
+             VALUES (?, ?, ?, ?, ?, ?)` ,
+            [interventionId, link.elevator_label, link.elevator_id, item.status || null, item.comment || null, companyId]
+          );
+        } else {
           await connection.query(
             `INSERT INTO intervention_items (intervention_id, elevator_label, status, comment, company_id)
              VALUES (?, ?, ?, ?, ?)` ,
@@ -278,16 +290,15 @@ router.post('/', imagesUpload, async (req, res) => {
           locationName: location,
           sourceType: 'intervention',
           clientRequestId,
-          entries: preparedFindings.findings.map((f) => ({ ...f, source_id: interventionId }))
+          entries: preparedFindings.findings.map((f) => ({ ...f, elevator_id: elevatorIdByLabel.get(f.elevator_label) ?? null, source_id: interventionId }))
         });
       }
 
       if (preparedUpdates.updates.length > 0) {
-        const userId = req.session?.user_id ?? null;
-        const role = req.session?.global_role === 'superadmin' ? 'admin' : await getCompanyRole(userId, companyId);
-        appliedUpdates = await applyFindingFixedReports(connection, {
-          companyId, userId, role: role === 'admin' ? 'admin' : 'technician', locationId: location_id, interventionId,
-          updates: preparedUpdates.updates, noteLanguage: await getCompanyLanguage(companyId)
+        appliedUpdates = await applyInterventionResolutions(connection, {
+          companyId, userId: req.session?.user_id ?? null, locationId: location_id, interventionId,
+          updates: preparedUpdates.updates, noteLanguage: await getCompanyLanguage(companyId),
+          items: itemsToStore.map((item, index) => ({ elevator_label: linked.resolved[index].elevator_label, elevator_id: linked.resolved[index].elevator_id }))
         });
       }
 
@@ -297,11 +308,6 @@ router.post('/', imagesUpload, async (req, res) => {
         notifyFindingEvent({ companyId, actorUserId: req.session?.user_id ?? null, eventType: 'resolved', finding })
           .catch((notifyErr) => console.error('Finding notification failed:', notifyErr));
       }
-      if (appliedUpdates.reported.length > 0) {
-        notifyFindingReportedFixed({ companyId, actorUserId: req.session?.user_id ?? null, findings: appliedUpdates.reported, interventionId })
-          .catch((notifyErr) => console.error('Finding notification failed:', notifyErr));
-      }
-
       if (createdFindings.length > 0) {
         notifyNewFindings({ companyId, actorUserId: req.session?.user_id ?? null, findings: createdFindings })
           .catch((notifyErr) => console.error('Finding notification failed:', notifyErr));
@@ -335,6 +341,9 @@ router.post('/', imagesUpload, async (req, res) => {
     } catch (pdfError) {
       await connection.rollback();
       removeFiles(writtenFiles);
+      if (pdfError instanceof FindingUpdateError) {
+        return res.status(pdfError.code === 'finding_not_found' ? 404 : 400).json({ error: 'Invalid fault reference', code: pdfError.code });
+      }
       console.error('❌ PDF error:', pdfError);
       res.status(500).json({ error: 'Failed to create PDF' });
     }
@@ -571,13 +580,24 @@ router.get('/prefill/elevator', async (req, res) => {
   }
   try {
     const companyId = req.companyId;
+    const linkPresent = await hasItemElevatorId('intervention_items');
+    // the elevator is named by its (current) label; its history is matched by id, rows without an id by the stored label
+    let target = null;
+    if (label && linkPresent) {
+      const [[row]] = await db.query(
+        'SELECT id, label FROM elevators WHERE company_id = ? AND location_id = ? AND label = ? LIMIT 1',
+        [companyId, locationId, label]
+      );
+      target = row || null;
+    }
     const [rows] = label
       ? await db.query(
         `SELECT i.id, i.notes FROM interventions i
          WHERE i.location_id = ? AND i.company_id = ?
-           AND EXISTS (SELECT 1 FROM intervention_items it WHERE it.intervention_id = i.id AND it.company_id = i.company_id AND it.elevator_label = ?)
+           AND EXISTS (SELECT 1 FROM intervention_items it WHERE it.intervention_id = i.id AND it.company_id = i.company_id
+                       AND ${target ? '(it.elevator_id = ? OR (it.elevator_id IS NULL AND it.elevator_label = ?))' : 'it.elevator_label = ?'})
          ORDER BY i.created_at DESC, i.id DESC LIMIT 1`,
-        [locationId, companyId, label]
+        target ? [locationId, companyId, target.id, target.label] : [locationId, companyId, label]
       )
       : await db.query(
         'SELECT id, notes FROM interventions WHERE location_id = ? AND company_id = ? ORDER BY created_at DESC, id DESC LIMIT 1',
@@ -586,7 +606,9 @@ router.get('/prefill/elevator', async (req, res) => {
     if (!rows.length) return res.json({ found: false });
     const intervention = rows[0];
     const [items] = await db.query(
-      'SELECT elevator_label, comment FROM intervention_items WHERE intervention_id = ? AND company_id = ?',
+      `SELECT ${itemLabelSql('it', 'ce', linkPresent)} AS elevator_label, it.comment FROM intervention_items it
+       ${itemElevatorJoin('it', 'ce', linkPresent)}
+       WHERE it.intervention_id = ? AND it.company_id = ?`,
       [intervention.id, companyId]
     );
     const workLines = (await loadWorkLines(db, 'intervention', companyId, intervention.id)).map(serializeWorkLine);
@@ -620,10 +642,14 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'Intervention not found', code: 'intervention_not_found' });
     }
 
-    const [items] = await db.query(
-      'SELECT * FROM intervention_items WHERE intervention_id = ? AND company_id = ?',
+    const linkPresent = await hasItemElevatorId('intervention_items');
+    const [itemRows] = await db.query(
+      `SELECT it.*, ${itemCurrentLabelSql('ce', linkPresent)} FROM intervention_items it
+       ${itemElevatorJoin('it', 'ce', linkPresent)}
+       WHERE it.intervention_id = ? AND it.company_id = ?`,
       [interventionId, companyId]
     );
+    const items = itemRows.map(applyCurrentLabel);
 
     const workLines = (await loadWorkLines(db, 'intervention', companyId, interventionId)).map(serializeWorkLine);
 
@@ -653,11 +679,13 @@ router.get('/by-location/:id', async (req, res) => {
     }
 
     const ids = results.map(row => row.id);
+    const linkPresent = await hasItemElevatorId('intervention_items');
     const [items] = await db.query(
-      `SELECT intervention_id, elevator_label, comment
-       FROM intervention_items
-       WHERE intervention_id IN (${ids.map(() => '?').join(',')})
-         AND company_id = ?`,
+      `SELECT it.intervention_id, ${itemLabelSql('it', 'ce', linkPresent)} AS elevator_label, it.comment
+       FROM intervention_items it
+       ${itemElevatorJoin('it', 'ce', linkPresent)}
+       WHERE it.intervention_id IN (${ids.map(() => '?').join(',')})
+         AND it.company_id = ?`,
       [...ids, companyId]
     );
 
@@ -688,7 +716,8 @@ router.put('/:id/status', async (req, res) => {
   const allowed = [
     'O.K.',
     'Potreban popravak - Dizalo u funkciji',
-    'Potreban popravak - Dizalo nije u funkciji'
+    'Potreban popravak - Dizalo nije u funkciji',
+    'Intervencija'
   ];
 
   if (!allowed.includes(status)) {

@@ -26,6 +26,7 @@ import WorkLinesDialog from '../components/work-lines/WorkLinesDialog'
 import WorkLinesTable from '../components/work-lines/WorkLinesTable'
 import { useFindingsRole } from '../lib/findings'
 import { draftsFromWorkLines, isWorkOrderTableLocked, toWorkLinePayload, type WorkLineDraft } from '../lib/workLines'
+import { setCtx, unitOptionLabel } from '../lib/units'
 
 function StatusBadge({ status }: { status: WorkOrderDetail['status'] | string }) {
   const { t, i18n } = useTranslation()
@@ -328,13 +329,13 @@ function WorkOrderDetailPage() {
           </div>
         </Card>
         <Card className="rounded-xl border border-zinc-200 p-6 shadow-sm">
-          <h2 className="text-sm font-semibold text-zinc-900">{t('common:labels.elevators')}</h2>
+          <h2 className="text-sm font-semibold text-zinc-900">{t('common:labels.elevators', { context: setCtx(elevators) })}</h2>
           <div className="mt-4 space-y-2 text-sm text-zinc-500">
             {elevators.length === 0 ? (
               <span>-</span>
             ) : (
               elevators.map((elevator) => (
-                <div key={elevator.id}>{elevator.name ?? elevator.label}</div>
+                <div key={elevator.id}>{unitOptionLabel(t, { label: elevator.name ?? elevator.label, unit_type: elevator.unit_type })}</div>
               ))
             )}
           </div>

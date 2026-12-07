@@ -1,0 +1,147 @@
+{
+  "title": "SERVISNA KNJIŽICA DIZALA",
+  "generatedAt": "Generirano",
+  "page": "Stranica {{page}} / {{pages}}",
+  "values": {
+    "none": "-",
+    "empty": "Nema zapisa."
+  },
+  "shownOf": "Prikazano je zadnjih {{shown}} od {{total}}.",
+  "sections": {
+    "elevator": "DIZALO",
+    "deadlines": "PREGLED ROKOVA",
+    "inspections": "PREGLEDI",
+    "fire_extinguishers": "VATROGASNI APARATI",
+    "replaced_parts": "ZAMIJENJENI DIJELOVI",
+    "other": "OSTALI ZAPISI",
+    "rms": "POVIJEST RMS-a",
+    "interventions": "INTERVENCIJE",
+    "findings": "KVAROVI / NALAZI",
+    "work_orders": "RADNI NALOZI",
+    "warranties": "JAMSTVA",
+    "escalator": "ESKALATOR"
+  },
+  "labels": {
+    "location": "Lokacija",
+    "address": "Adresa",
+    "elevator": "Dizalo",
+    "serial": "Serijski broj",
+    "elevatorId": "ID dizala",
+    "controlGroup": "Upravljački sklop",
+    "cabinDoor": "Vrata kabine",
+    "lock": "Tip brave",
+    "rmsFrequency": "Učestalost RMS-a",
+    "company": "Tvrtka",
+    "escalator": "Eskalator",
+    "unitId": "ID uređaja"
+  },
+  "rmsFrequency": {
+    "1": "svaki mjesec",
+    "2": "svaki 2. mjesec",
+    "3": "svaki 3. mjesec"
+  },
+  "deadlines": {
+    "item": "Stavka",
+    "dueDate": "Datum / vrijedi do",
+    "state": "Stanje",
+    "nextRms": "Sljedeći RMS",
+    "annual": "Godišnji pregled",
+    "extinguishers": "Vatrogasni aparati",
+    "other": "Ostali zapisi",
+    "warranties": "Jamstva",
+    "findings": "Otvoreni kvarovi",
+    "noAnnual": "Godišnji pregled nije evidentiran",
+    "extinguishersInfo": "aktivnih: {{count}}, najbliži rok: {{name}}",
+    "noExtinguishers": "Nema zapisa",
+    "otherInfo": "s rokom: {{count}}, najbliži: {{name}}",
+    "noOther": "Nema zapisa s rokom",
+    "warrantiesInfo": "važećih: {{count}}",
+    "noWarranties": "Nema važećih",
+    "findingsInfo": "otvoreno: {{count}} (izvan funkcije: {{urgent}})",
+    "noFindings": "Nema otvorenih",
+    "rmsInfo": "kasni od {{label}}",
+    "lastRms": "zadnji {{label}} · {{date}}"
+  },
+  "columns": {
+    "date": "Datum",
+    "type": "Vrsta",
+    "result": "Rezultat",
+    "validUntil": "Vrijedi do",
+    "state": "Stanje",
+    "by": "Obavio",
+    "document": "Dokument / napomena",
+    "name": "Naziv / oznaka",
+    "lastService": "Zadnji servis / obnova",
+    "part": "Dio",
+    "serial": "Oznaka / serijski",
+    "notes": "Napomena",
+    "title": "Naslov",
+    "technician": "Serviser",
+    "status": "Status",
+    "comment": "Komentar",
+    "description": "Opis",
+    "severity": "Ozbiljnost",
+    "category": "Kategorija",
+    "number": "Br.",
+    "dueDate": "Rok",
+    "installed": "Ugrađeno",
+    "supplier": "Dobavljač",
+    "duration": "Trajanje"
+  },
+  "types": {
+    "annual_inspection": "Godišnji redovni pregled",
+    "extraordinary_inspection": "Izvanredni pregled",
+    "fire_extinguisher": "Vatrogasni aparat",
+    "replaced_part": "Zamijenjeni dio",
+    "other": "Ostalo"
+  },
+  "results": {
+    "passed": "Zadovoljava",
+    "passed_with_remarks": "Zadovoljava uz primjedbe",
+    "failed": "Ne zadovoljava"
+  },
+  "states": {
+    "valid": "Vrijedi",
+    "expiring": "Uskoro istječe",
+    "expired": "Isteklo",
+    "no_expiry": "Bez roka",
+    "superseded": "Zamijenjeno novijim zapisom",
+    "ok": "U roku",
+    "due_soon": "Uskoro dospijeva",
+    "overdue": "Kasni",
+    "none": "Nema podataka",
+    "active": "Aktivno",
+    "expiring_soon": "Uskoro istječe",
+    "daysLeft": "preostalo dana: {{count}}",
+    "daysAgo": "isteklo prije {{count}} dana",
+    "today": "zadnji dan"
+  },
+  "findingStates": {
+    "open": "Otvoreno",
+    "waiting_part": "Čeka dio",
+    "in_progress": "U tijeku",
+    "resolved": "Riješeno"
+  },
+  "severities": {
+    "out_of_service": "Izvan funkcije",
+    "in_service": "U funkciji",
+    "recommendation": "Preporuka"
+  },
+  "categories": {
+    "doors": "Vrata",
+    "car": "Kabina",
+    "ropes_suspension": "Užad / ovjes",
+    "drive_machine": "Pogon / stroj",
+    "controller": "Upravljanje",
+    "safety_devices": "Sigurnosni uređaji",
+    "shaft_pit": "Okno / jama",
+    "intercom_emergency": "Interfon / hitni poziv",
+    "other": "Ostalo"
+  },
+  "interventionTypes": {
+    "POZIV": "Poziv",
+    "INICIJATIVA": "Inicijativa"
+  },
+  "months": "{{count}} mj.",
+  "titleEscalator": "SERVISNA KNJIŽICA ESKALATORA"
+}

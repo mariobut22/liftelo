@@ -1,10 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog'
+import { Card } from '../ui/card'
+import DraftStatus from '../drafts/DraftStatus'
+import { useFormDraft, type DraftSnapshot } from '../../hooks/useFormDraft'
+import type { DraftRecord } from '../../lib/drafts/draftCore'
 import OfflineNotice from '../offline/OfflineNotice'
 import FormSection from '../form/FormSection'
 import FormGrid from '../form/FormGrid'
@@ -13,6 +17,8 @@ import FormError from '../form/FormError'
 import FormActions from '../form/FormActions'
 import useLocations from '../../hooks/queries/useLocations'
 import useLocationElevators from '../../hooks/queries/useLocationElevators'
+import { setCtx, unitCtx } from '../../lib/units'
+import { UnitTypeBadge } from '../units/UnitTypeBadge'
 import useUsers from '../../hooks/queries/useUsers'
 import useAuthStore from '../../store/authStore'
 import { useCreateIntervention } from '../../hooks/mutations/useCreateIntervention'
@@ -20,20 +26,20 @@ import SignaturePad, { type SignaturePadHandle } from '../SignaturePad'
 import PhotoPicker from '../photos/PhotoPicker'
 import { usePhotoQueue } from '../../hooks/usePhotoQueue'
 import { getInterventionPrefill, signReport, type CreateInterventionPayload } from '../../services/api'
-import ClientSignatureBlock, { type ClientSignatureBlockHandle } from '../signature/ClientSignatureBlock'
+import ClientSignatureBlock, { type ClientSignatureBlockHandle, type ClientSignatureValue } from '../signature/ClientSignatureBlock'
 import i18n from '../../i18n'
 import { evaluateClientSignature } from '../../lib/reportSignatures'
 import { canQueueOffline, enqueueItem, isNetworkFailure, isOffline, newRecordId, signatureBlob } from '../../lib/offline/enqueue'
-import { RMS_STATUS_VALUES, rmsStatusLabel } from '../../lib/rmsStatus'
+import { INTERVENTION_STATUS_VALUES, overallStatus, rmsStatusLabel } from '../../lib/rmsStatus'
 import { useTranslation } from 'react-i18next'
 import FindingFields from '../findings/FindingFields'
-import OpenFaultsNotice from '../findings/OpenFaultsNotice'
+import ResolveFaultsChecklist from '../findings/ResolveFaultsChecklist'
 import WarrantyNotice from '../warranties/WarrantyNotice'
 import { useActiveWarrantiesForLocation } from '../../hooks/queries/useWarranties'
 import { useOpenFindingsForLocation } from '../../hooks/queries/useFindings'
 import WorkLinesField from '../work-lines/WorkLinesField'
 import { countFilledRows, draftsFromWorkLines, toWorkLinePayload, validateWorkLines, type WorkLineDraft } from '../../lib/workLines'
-import { buildFindingEntries, emptyFindingDraft, isRepairStatus, missingFindingDescriptions, useFindingsRole, type FindingDraft } from '../../lib/findings'
+import { buildFindingEntries, emptyFindingDraft, faultsOfElevator, isRepairStatus, missingFindingDescriptions, type FindingDraft } from '../../lib/findings'
 
 interface InterventionFormValues {
   technician: string
@@ -41,50 +47,69 @@ interface InterventionFormValues {
   location: string
   notes: string
   date: string
-  status: string
-  elevator_items: Array<{ elevator_label: string; status: string; comment: string } & FindingDraft>
+  elevator_items: Array<{ elevator_label: string; elevator_id?: number; status: string; comment: string } & FindingDraft>
 }
 
-interface InterventionCreateModalProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** Optional: preselect this location when the dialog opens (used by the QR landing page). */
+/** Everything of the form that a draft keeps (photos are stored next to it as Blobs, signatures as PNG data URLs). */
+export type InterventionDraftData = {
+  values: InterventionFormValues
+  locationId: number | null
+  locationSearch: string
+  showAll: boolean
+  preset: { locationId: number | null; elevatorId: number | null }
+  resolvedFindingIds: number[]
+  workLines: WorkLineDraft[]
+  techSignature: string | null
+  client: ClientSignatureValue | null
+}
+
+interface InterventionFormProps {
+  /** a saved draft to continue (null = a new form) */
+  draft: DraftRecord<InterventionDraftData> | null
+  /** Optional: preselect this location (QR scan, location profile) */
   presetLocationId?: number | null
   /** Optional: with presetLocationId, start with only this elevator in the list (QR scan); the rest can be added. */
   presetElevatorId?: number | null
+  /** the first write of a NEW draft happened: the page moves from /new to /draft/:id */
+  onDraftCreated?: (id: string) => void
+  /** leave the page (back to where the user came from) */
+  onLeave: () => void
 }
 
-const statusOptions = RMS_STATUS_VALUES
+const statusOptions = INTERVENTION_STATUS_VALUES
 
 const today = () => new Date().toISOString().slice(0, 10)
 
-function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId }: InterventionCreateModalProps) {
+function InterventionForm({ draft, presetLocationId: presetLocationProp, presetElevatorId: presetElevatorProp, onDraftCreated, onLeave }: InterventionFormProps) {
   const { t } = useTranslation()
+  const { t: tDrafts } = useTranslation('drafts')
+  // a restored draft keeps the preset it was started with
+  const presetLocationId = draft ? draft.data.preset.locationId : (presetLocationProp ?? null)
+  const presetElevatorId = draft ? draft.data.preset.elevatorId : (presetElevatorProp ?? null)
 
   const { data: locations } = useLocations()
   const { data: users } = useUsers()
   const authUser = useAuthStore((state) => state.user)
   const createIntervention = useCreateIntervention()
-  const [locationSearch, setLocationSearch] = useState('')
-  const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null)
+  const [locationSearch, setLocationSearch] = useState(draft?.data.locationSearch ?? '')
+  const [selectedLocationId, setSelectedLocationId] = useState<number | null>(draft?.data.locationId ?? null)
   const photos = usePhotoQueue()
   // set once the intervention exists, so a retry after a failed photo/signature never creates a second one
   const [createdId, setCreatedId] = useState<number | null>(null)
-  const [isSigned, setIsSigned] = useState(false)
+  const [isSigned] = useState(false)
   const [isSigning, setIsSigning] = useState(false)
   // set when the user tried to save with a repair status but no description of the fault
   const [showFindingErrors, setShowFindingErrors] = useState(false)
-  // already open faults the technician answered "fixed" for (default = still present, nothing is sent)
-  const [fixedFindingIds, setFixedFindingIds] = useState<number[]>([])
-  const findingsRole = useFindingsRole()
+  // open faults the technician ticked under "This intervention resolves:" (each gets a resolved event linked to this intervention)
+  const [resolvedFindingIds, setResolvedFindingIds] = useState<number[]>(draft?.data.resolvedFindingIds ?? [])
   // label of the elevator row whose "prefill from last intervention" request is running
   const [prefillingLabel, setPrefillingLabel] = useState<string | null>(null)
   // work / material table (popup); sent with the create request, locked once the intervention is signed
-  const [workLines, setWorkLines] = useState<WorkLineDraft[]>([])
+  const [workLines, setWorkLines] = useState<WorkLineDraft[]>(draft?.data.workLines ?? [])
   const techSignatureRef = useRef<SignaturePadHandle | null>(null)
   const clientBlockRef = useRef<ClientSignatureBlockHandle | null>(null)
   // one id per record: every retry (also after a lost connection) re-sends it, so the server never stores it twice
-  const requestIdRef = useRef<string>(newRecordId())
+  const requestIdRef = useRef<string>(draft?.id ?? newRecordId())
   // what was submitted, so "save on this device" can be done from any step (create / photos / sign)
   const draftRef = useRef<{ payload: CreateInterventionPayload; label: string } | null>(null)
 
@@ -92,35 +117,39 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
     register,
     control,
     handleSubmit,
-    reset,
+    getValues,
     watch,
     setValue,
     setError,
     formState: { errors },
   } = useForm<InterventionFormValues>({
-    defaultValues: {
+    defaultValues: draft?.data.values ?? {
       technician: '',
       second_technician: '',
       location: '',
       notes: '',
       date: today(),
-      status: 'O.K.',
       elevator_items: [],
     },
   })
 
   const { data: elevators } = useLocationElevators(selectedLocationId ?? undefined)
   // open faults of the chosen location; offline / failed = no notice (never blocks the form)
-  const { data: openFaultsData } = useOpenFindingsForLocation(selectedLocationId)
-  const openFaultsFor = (label: string) => (openFaultsData?.items ?? []).filter((fault) => fault.elevator_label === label)
+  // a reopened draft re-reads the faults from the server (someone may have closed one meanwhile)
+  const { data: openFaultsData, isFetching: openFaultsFetching, isError: openFaultsError } = useOpenFindingsForLocation(selectedLocationId, { fresh: Boolean(draft) })
+  const unitsCtx = setCtx(elevators) // 'mixed' once the location has an escalator (generic "units" wording)
+  const unitOf = (id?: number) => (id ? elevators?.find((elevator) => elevator.id === id) : undefined)
+  const openFaultsFor = (elevator: { elevator_id?: number; elevator_label: string }) => faultsOfElevator(openFaultsData?.items ?? [], elevator)
   // warranties in force on the chosen location: an info notice per elevator ("repair may be covered"); hidden when unavailable
   const { data: activeWarrantyData } = useActiveWarrantiesForLocation(selectedLocationId)
   const warrantiesFor = (label: string) => (activeWarrantyData?.items ?? []).filter((warranty) => warranty.elevator_label === label)
   const { fields, replace, append } = useFieldArray({ control, name: 'elevator_items' })
   const watchedItems = watch('elevator_items')
   // Exact-elevator preselection (QR scan): only that elevator, until the user adds the others
-  const [showAllElevators, setShowAllElevators] = useState(false)
-  const showAllRef = useRef(false)
+  const [showAllElevators, setShowAllElevators] = useState(draft?.data.showAll ?? false)
+  const showAllRef = useRef(draft?.data.showAll ?? false)
+  // items of a restored draft: kept (merged with the elevators the location has now) instead of being replaced by a fresh list
+  const restoredItemsRef = useRef<InterventionFormValues['elevator_items'] | null>(draft ? draft.data.values.elevator_items : null)
   const onlyElevatorId =
     presetElevatorId && presetLocationId && selectedLocationId === presetLocationId && !showAllElevators ? presetElevatorId : null
   const presetFound = Boolean(onlyElevatorId && elevators?.some((elevator) => elevator.id === onlyElevatorId))
@@ -133,12 +162,31 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
   }, [authUser, setValue])
 
   useEffect(() => {
-    if (open && !watch('date')) {
+    if (!watch('date')) {
       setValue('date', today())
     }
-  }, [open, setValue, watch])
+  }, [setValue, watch])
 
   useEffect(() => {
+    const saved = restoredItemsRef.current
+    if (saved) {
+      // draft restored: wait for the elevators, then keep the saved rows of elevators that still exist and add new ones
+      if (!elevators) return
+      restoredItemsRef.current = null
+      if (elevators.length === 0) {
+        replace([])
+        return
+      }
+      const known = saved.filter((item) => elevators.some((elevator) => elevator.id === item.elevator_id))
+      const presetOnly = Boolean(presetElevatorId && presetLocationId && selectedLocationId === presetLocationId && !showAllRef.current)
+      const added = presetOnly
+        ? []
+        : elevators
+            .filter((elevator) => !saved.some((item) => item.elevator_id === elevator.id))
+            .map((elevator) => ({ elevator_label: elevator.label, elevator_id: elevator.id, status: 'O.K.', comment: '', ...emptyFindingDraft() }))
+      replace([...known, ...added])
+      return
+    }
     if (!elevators || elevators.length === 0) {
       replace([])
       return
@@ -151,6 +199,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
     replace(
       (only ? [only] : elevators).map((elevator) => ({
         elevator_label: elevator.label,
+        elevator_id: elevator.id,
         status: 'O.K.',
         comment: '',
         ...emptyFindingDraft(),
@@ -166,14 +215,14 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
     try {
       const data = await getInterventionPrefill(selectedLocationId, label)
       if (!data.found) {
-        toast.info(t('interventions:interventionCreateModal.prefill.nothing'))
+        toast.info(t('interventions:interventionCreateModal.prefill.nothing', { context: unitCtx(unitOf(watchedItems?.[index]?.elevator_id)) }))
         return
       }
       const comment = (data.items ?? []).find((item) => item.elevator_label === label)?.comment
       if (comment && !watch(`elevator_items.${index}.comment`)?.trim()) setValue(`elevator_items.${index}.comment`, comment, { shouldDirty: true })
       if (data.notes && !watch('notes')?.trim()) setValue('notes', data.notes, { shouldDirty: true })
       if ((data.work_lines ?? []).length > 0 && countFilledRows(workLines) === 0) setWorkLines(draftsFromWorkLines(data.work_lines))
-      toast.success(t('interventions:interventionCreateModal.prefill.done'))
+      toast.success(t('interventions:interventionCreateModal.prefill.done', { context: unitCtx(unitOf(watchedItems?.[index]?.elevator_id)) }))
     } catch {
       toast.error(t('interventions:interventionCreateModal.prefill.failed'))
     } finally {
@@ -184,16 +233,19 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
   const addOtherElevators = () => {
     showAllRef.current = true
     setShowAllElevators(true)
-    append(hiddenElevators.map((elevator) => ({ elevator_label: elevator.label, status: 'O.K.', comment: '', ...emptyFindingDraft() })))
+    append(hiddenElevators.map((elevator) => ({ elevator_label: elevator.label, elevator_id: elevator.id, status: 'O.K.', comment: '', ...emptyFindingDraft() })))
   }
 
+  // the preset is applied once (a restored draft already has its own location)
+  const presetAppliedRef = useRef(Boolean(draft))
   useEffect(() => {
-    if (!open || !presetLocationId || selectedLocationId === presetLocationId) return
+    if (presetAppliedRef.current || !presetLocationId) return
     const preset = (locations ?? []).find((location) => location.id === presetLocationId)
     if (!preset) return
+    presetAppliedRef.current = true
     setSelectedLocationId(preset.id)
     setValue('location', preset.name)
-  }, [open, presetLocationId, locations, selectedLocationId, setValue])
+  }, [presetLocationId, locations, setValue])
 
   const filteredLocations = useMemo(() => {
     const list = locations ?? []
@@ -221,6 +273,91 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
       setSelectedLocationId(null)
     }
   }
+
+  // ---- device-local draft (autosave) ----
+  const hasMeaning = (values: InterventionFormValues, techSignature: string | null, client: ClientSignatureValue | null) =>
+    Boolean(
+      values.second_technician?.trim() ||
+        values.notes?.trim() ||
+        values.elevator_items?.some(
+          (item) =>
+            item.status !== 'O.K.' ||
+            item.comment?.trim() ||
+            item.finding_description?.trim() ||
+            item.finding_part_note?.trim() ||
+            item.finding_skip ||
+            (item.finding_extra ?? []).some((extra) => extra.description?.trim() || extra.part_note?.trim())
+        ) ||
+        resolvedFindingIds.length > 0 ||
+        countFilledRows(workLines) > 0 ||
+        photos.items.length > 0 ||
+        techSignature ||
+        (client && (client.signature || client.name.trim() || client.role.trim() || client.absent))
+    )
+  const collectDraft = (): DraftSnapshot<InterventionDraftData> => {
+    const values = getValues()
+    const techPad = techSignatureRef.current
+    const techSignature = techPad && !techPad.isEmpty() ? techPad.getPngDataUrl() : null
+    const client = clientBlockRef.current?.snapshot() ?? null
+    const clientOk = evaluateClientSignature(clientBlockRef.current?.read()).ok
+    const locationName = (locations ?? []).find((location) => location.id === selectedLocationId)?.name ?? ''
+    return {
+      data: {
+        values: JSON.parse(JSON.stringify(values)) as InterventionFormValues,
+        locationId: selectedLocationId,
+        locationSearch,
+        showAll: showAllRef.current,
+        preset: { locationId: presetLocationId, elevatorId: presetElevatorId },
+        resolvedFindingIds,
+        workLines: JSON.parse(JSON.stringify(workLines)) as WorkLineDraft[],
+        techSignature,
+        client,
+      },
+      photos: photos.draftSnapshot(),
+      title: locationName,
+      date: values.date || null,
+      progress: { done: [Boolean(selectedLocationId), Boolean(techSignature), clientOk].filter(Boolean).length, total: 3 },
+      meaningful: Boolean(hasMeaning(values, techSignature, client)),
+    }
+  }
+  const draftApi = useFormDraft<InterventionDraftData>({
+    kind: 'intervention',
+    draftId: requestIdRef.current,
+    collect: collectDraft,
+    existing: draft ? { createdAt: draft.createdAt } : null,
+    onCreated: onDraftCreated,
+  })
+  const { schedule: scheduleDraft, markClean } = draftApi
+  // state that is not a plain form input: every change schedules a save (identical state is skipped by the fingerprint)
+  useEffect(() => {
+    scheduleDraft()
+  }, [resolvedFindingIds, workLines, photos.items, selectedLocationId, showAllElevators, fields.length, locations, scheduleDraft])
+
+  // restore the drawn signatures and the photos once (the pads are mounted and sized by now)
+  const restoredRef = useRef(false)
+  useEffect(() => {
+    if (!draft || restoredRef.current) return
+    restoredRef.current = true
+    photos.restore(draft.photos)
+    void (async () => {
+      if (draft.data.techSignature) await techSignatureRef.current?.restore(draft.data.techSignature)
+      if (draft.data.client) await clientBlockRef.current?.restore(draft.data.client)
+      markClean()
+    })()
+  }, [draft, markClean, photos])
+
+  // faults closed by someone else while the draft was on the phone: the tick for them is dropped silently
+  useEffect(() => {
+    if (!draft || !openFaultsData || openFaultsFetching || openFaultsError) return
+    const openIds = new Set(openFaultsData.items.map((fault) => fault.id))
+    setResolvedFindingIds((prev) => (prev.every((id) => openIds.has(id)) ? prev : prev.filter((id) => openIds.has(id))))
+  }, [draft, openFaultsData, openFaultsFetching, openFaultsError])
+
+  // the record was accepted (server or outbox): only now the draft is deleted
+  const finish = useCallback(async () => {
+    await draftApi.discard()
+    onLeave()
+  }, [draftApi, onLeave])
 
   const onSubmit = handleSubmit(async (values) => {
     const location = resolveLocation(values.location)
@@ -266,9 +403,11 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
       location: location.name,
       notes: values.notes || undefined,
       date: values.date,
-      status: values.status || undefined,
+      // the overall status is derived from the per-elevator statuses (worst wins)
+      status: overallStatus(values.elevator_items.map((item) => item.status)),
       elevator_items: values.elevator_items.map((item) => ({
         elevator_label: item.elevator_label,
+        ...(item.elevator_id ? { elevator_id: item.elevator_id } : {}),
         status: item.status || 'O.K.',
         comment: item.comment || '',
       })),
@@ -276,11 +415,11 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
       client_request_id: requestIdRef.current,
     }
     if (payload.findings?.length === 0) delete payload.findings
-    const reportedFixed = values.elevator_items
-      .flatMap((item) => openFaultsFor(item.elevator_label))
-      .filter((fault) => fixedFindingIds.includes(fault.id))
+    const resolves = values.elevator_items
+      .flatMap((item) => openFaultsFor(item))
+      .filter((fault) => resolvedFindingIds.includes(fault.id))
       .map((fault) => ({ finding_id: fault.id, action: 'fixed' as const }))
-    if (reportedFixed.length > 0) payload.finding_updates = reportedFixed
+    if (resolves.length > 0) payload.finding_updates = resolves
     const workLinePayload = toWorkLinePayload(workLines)
     if (workLinePayload.length > 0) payload.work_lines = workLinePayload
     draftRef.current = { payload, label: location.name }
@@ -298,7 +437,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
         interventionId = result?.id ?? null
         if (!interventionId) {
           toast.success(t('common:toast.sentSuccessfully'))
-          closeModal(false)
+          await finish()
           return
         }
         setCreatedId(interventionId)
@@ -337,7 +476,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
         afterFailedAttempt,
       })
       toast.success(t('offline:toast.saved'))
-      closeModal(false)
+      await finish()
     } catch (error) {
       console.error('[intervention] could not save on device', error)
       toast.error(t('offline:toast.saveFailed'))
@@ -366,7 +505,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
     try {
       await signReport({ type: 'intervention', id: interventionId, technician: techSignature, client: client.signature, clientSigner: client.signer, language: i18n.language })
       toast.success(t('common:toast.sentSuccessfully'))
-      closeModal(false)
+      await finish()
     } catch (error) {
       if (isNetworkFailure(error) && canQueueOffline()) {
         await saveOnDevice(interventionId, true)
@@ -387,47 +526,27 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
     }
   }
 
-  const closeModal = (nextOpen: boolean) => {
-    if (!nextOpen) {
-      reset({
-        technician: authUser?.username || '',
-        second_technician: '',
-        location: '',
-        notes: '',
-        date: today(),
-        status: 'O.K.',
-        elevator_items: [],
-      })
-      photos.reset()
-      requestIdRef.current = newRecordId()
-      draftRef.current = null
-      setCreatedId(null)
-      setLocationSearch('')
-      setSelectedLocationId(null)
-      setShowAllElevators(false)
-      showAllRef.current = false
-      setIsSigned(false)
-      setIsSigning(false)
-      setShowFindingErrors(false)
-      setFixedFindingIds([])
-      setWorkLines([])
-      techSignatureRef.current?.clear()
-      clientBlockRef.current?.clear()
-    }
-    onOpenChange(nextOpen)
-  }
-
   return (
-    <Dialog open={open} onOpenChange={closeModal}>
-      <DialogContent className="max-w-3xl p-0">
-        <form onSubmit={onSubmit} className="flex flex-col max-h-[90vh]">
-          <div className="px-6 py-4 border-b border-zinc-200 shrink-0">
-            <DialogTitle>{t('interventions:interventionCreateModal.newIntervention')}</DialogTitle>
-            <DialogDescription>{t('interventions:interventionCreateModal.enterDetailsNewIntervention')}</DialogDescription>
+    <Card className="mx-auto w-full max-w-3xl overflow-hidden p-0" data-testid="intervention-form-page">
+        <form onSubmit={onSubmit} onChange={scheduleDraft} onInput={scheduleDraft} onClick={scheduleDraft} className="flex flex-col">
+          <div className="border-b border-zinc-200 px-4 py-4 sm:px-6">
+            <div className="flex items-start gap-2">
+              <Button type="button" variant="ghost" size="sm" className="-ml-2 h-11 shrink-0" onClick={onLeave} data-testid="form-back" aria-label={tDrafts('actions.back')}>
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">{tDrafts('actions.back')}</span>
+              </Button>
+              <div className="min-w-0">
+                <h1 className="text-lg font-semibold text-zinc-900">{t('interventions:interventionCreateModal.newIntervention')}</h1>
+                <p className="text-sm text-zinc-500">{t('interventions:interventionCreateModal.enterDetailsNewIntervention')}</p>
+              </div>
+            </div>
             <OfflineNotice className="mt-2" />
+            <div className="mt-2">
+              <DraftStatus status={draftApi.status} savedAt={draftApi.savedAt} />
+            </div>
           </div>
 
-          <div className="relative flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4">
+          <div className="relative space-y-4 px-4 py-4 sm:px-6">
             {isSigned ? (
               <div className="relative z-20 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-700">
                 <span className="font-semibold">{t('common:labels.signed')}</span>
@@ -489,21 +608,22 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
             />
           </FormSection>
 
-          <FormSection title={t('common:labels.elevators')} description={t('interventions:interventionCreateModal.statusPerElevator')}>
+          <FormSection title={t('common:labels.elevators', { context: unitsCtx })} description={t('interventions:interventionCreateModal.statusPerElevator', { context: unitsCtx })}>
             {(elevators ?? []).length === 0 ? (
-              <div className="text-sm text-zinc-500">{t('common:empty.noElevatorsForLocation')}</div>
+              <div className="text-sm text-zinc-500">{t('common:empty.noElevatorsForLocation', { context: unitsCtx })}</div>
             ) : (
               <div className="space-y-3">
                 {fields.map((field, index) => (
                   <div key={field.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 p-3">
                     <span className="text-sm font-semibold text-zinc-700">{field.elevator_label}</span>
+                    <UnitTypeBadge unit={unitOf(field.elevator_id)} />
                     <select
                       {...register(`elevator_items.${index}.status` as const)}
-                      className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
+                      className="w-full min-w-0 max-w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
                     >
                       {statusOptions.map((option) => (
                         <option key={option} value={option}>
-                          {rmsStatusLabel(t, option)}
+                          {rmsStatusLabel(t, option, unitOf(field.elevator_id))}
                         </option>
                       ))}
                     </select>
@@ -523,24 +643,22 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
                       >
                         {t('interventions:interventionCreateModal.prefill.button')}
                       </Button>
-                      <p className="mt-1 text-xs text-zinc-500">{t('interventions:interventionCreateModal.prefill.hint')}</p>
+                      <p className="mt-1 text-xs text-zinc-500">{t('interventions:interventionCreateModal.prefill.hint', { context: unitCtx(unitOf(field.elevator_id)) })}</p>
                     </div>
-                    <WarrantyNotice warranties={warrantiesFor(field.elevator_label)} elevatorLabel={field.elevator_label} />
-                    <OpenFaultsNotice
+                    <WarrantyNotice warranties={warrantiesFor(field.elevator_label)} elevatorLabel={field.elevator_label} unit={unitOf(field.elevator_id)} />
+                    <ResolveFaultsChecklist
                       idPrefix={`int-open-${index}`}
                       elevatorLabel={field.elevator_label}
-                      faults={openFaultsFor(field.elevator_label)}
-                      mode="intervention"
-                      role={findingsRole}
-                      fixedIds={fixedFindingIds}
-                      onToggleFixed={(id, fixed) =>
-                        setFixedFindingIds((prev) => (fixed ? [...new Set([...prev, id])] : prev.filter((value) => value !== id)))
+                      faults={openFaultsFor(field)}
+                      resolveIds={resolvedFindingIds}
+                      onToggle={(id, checked) =>
+                        setResolvedFindingIds((prev) => (checked ? [...new Set([...prev, id])] : prev.filter((value) => value !== id)))
                       }
                     />
                     {isRepairStatus(watchedItems?.[index]?.status) ? (
                       <FindingFields
                         idPrefix={`int-finding-${index}`}
-                        openFaults={openFaultsFor(field.elevator_label)}
+                        openFaults={openFaultsFor(field)}
                         elevatorLabel={field.elevator_label}
                         status={watchedItems[index].status}
                         values={watchedItems[index]}
@@ -556,7 +674,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
                 ))}
                 {hiddenElevators.length > 0 ? (
                   <Button type="button" variant="outline" className="h-11 w-full" onClick={addOtherElevators}>
-                    {t('interventions:interventionCreateModal.addOtherElevators', { n: hiddenElevators.length })}
+                    {t('interventions:interventionCreateModal.addOtherElevators', { n: hiddenElevators.length, context: unitsCtx })}
                   </Button>
                 ) : null}
               </div>
@@ -569,42 +687,26 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
             <PhotoPicker queue={photos} disabled={isSigned || isSigning || createIntervention.isPending} onRetry={retryPhotos} />
           </FormSection>
 
-            <FormSection title={t('interventions:interventionCreateModal.dateStatus')} description={t('interventions:interventionCreateModal.interventionDateStatus')}>
-              <FormGrid columns={2}>
-                <div className="space-y-2">
-                  <FormLabel htmlFor="int-date">{t('common:labels.date')}</FormLabel>
-                  <Input id="int-date" type="date" {...register('date')} />
-                </div>
+            <FormSection title={t('interventions:interventionCreateModal.dateTitle')} description={t('interventions:interventionCreateModal.dateDescription')}>
               <div className="space-y-2">
-                <FormLabel htmlFor="int-status">{t('common:labels.status')}</FormLabel>
-                <select
-                  id="int-status"
-                  {...register('status')}
-                  className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
-                >
-                  {statusOptions.map((option) => (
-                    <option key={option} value={option}>
-                      {rmsStatusLabel(t, option)}
-                    </option>
-                  ))}
-                </select>
+                <FormLabel htmlFor="int-date">{t('common:labels.date')}</FormLabel>
+                <Input id="int-date" type="date" {...register('date')} />
               </div>
-              </FormGrid>
             </FormSection>
 
             <FormSection title={t('common:labels.signatures')} description={t('interventions:interventionCreateModal.technicianClientSignaturesBeforeLocking')}>
               <div className="grid gap-4 md:grid-cols-2">
-                <SignaturePad ref={techSignatureRef} label={t('common:labels.signatureTechnician')} disabled={isSigned} />
-                <ClientSignatureBlock ref={clientBlockRef} idPrefix="int" disabled={isSigned} />
+                <SignaturePad ref={techSignatureRef} label={t('common:labels.signatureTechnician')} disabled={isSigned} onChange={() => scheduleDraft()} />
+                <ClientSignatureBlock ref={clientBlockRef} idPrefix="int" disabled={isSigned} onChange={scheduleDraft} />
               </div>
             </FormSection>
 
           </div>
 
-          <div className="px-6 py-4 border-t border-zinc-200 shrink-0 bg-white">
+          <div className="sticky bottom-0 z-20 border-t border-zinc-200 bg-white px-4 py-3 sm:px-6">
             <FormActions>
-              <Button type="button" variant="ghost" onClick={() => closeModal(false)}>
-                {t('common:actions.cancel')}
+              <Button type="button" variant="ghost" className="h-11" onClick={onLeave} data-testid="form-leave">
+                {tDrafts('actions.back')}
               </Button>
               <Button type="submit" disabled={createIntervention.isPending || isSigning || isSigned || photos.items.some((item) => item.status === 'processing' || item.status === 'uploading')}>
                 {isSigning ? t('common:states.signing') : createIntervention.isPending ? t('common:states.saving') : t('interventions:interventionCreateModal.signLock')}
@@ -612,9 +714,8 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
             </FormActions>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+    </Card>
   )
 }
 
-export default InterventionCreateModal
+export default InterventionForm

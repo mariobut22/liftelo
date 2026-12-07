@@ -69,7 +69,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
     for (let k = 0; k < n; k++) {
       if (k > 0) await page.click('div.fixed.bottom-4 button')
       await items.nth(k).click()
-      try { await page.waitForSelector(selector, { timeout: 2500 }); return true } catch { await page.keyboard.press('Escape').catch(() => {}) }
+      try { await page.waitForSelector(selector, { timeout: 2500 }); return true } catch { await page.keyboard.press('Escape').catch(() => {}); if (/\/(rms|interventions)\/new/.test(page.url())) { await page.goBack().catch(() => {}); await page.waitForTimeout(400) } }
     }
     return false
   }
@@ -85,7 +85,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
   const sign = async (page) => {
     await page.locator('[data-testid=client-absent]').scrollIntoViewIfNeeded()
     await page.locator('[data-testid=client-absent]').check() // client signs later (the signature step itself is covered by report-signature-check)
-    const canvases = page.locator('[role=dialog] canvas')
+    const canvases = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) canvas')
     for (let c = 0; c < (await canvases.count()); c++) {
       if (!(await canvases.nth(c).isVisible())) continue // the client pad is hidden while "client absent" is ticked
       await canvases.nth(c).scrollIntoViewIfNeeded()
@@ -94,7 +94,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); await page.mouse.move(b.x + b.width - 20, b.y + 30, { steps: 6 }); await page.mouse.up()
     }
   }
-  const submit = async (page) => { const b = page.locator('[role=dialog] button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
+  const submit = async (page) => { const b = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
 
   // ============================== technician: intervention dialog
   {
@@ -104,7 +104,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
     await page.fill('#int-location', 'Lokacija 2')
     await page.locator('li', { hasText: 'Lokacija 2' }).first().click().catch(() => {})
     await page.locator('#int-location').blur()
-    await page.waitForFunction(() => document.querySelectorAll('[role=dialog] form select').length >= 2)
+    await page.waitForFunction(() => document.querySelectorAll(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').length >= 2)
     const field = page.locator('[data-testid=work-lines-field]')
     await field.scrollIntoViewIfNeeded()
     check('field: empty state text says the PDF gets an empty table', (await page.locator('[data-testid=work-lines-summary]').innerText()) === L.field.empty)
@@ -179,7 +179,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
     await page.fill('#int-location', 'Lokacija 2')
     await page.locator('li', { hasText: 'Lokacija 2' }).first().click().catch(() => {})
     await page.locator('#int-location').blur()
-    await page.waitForFunction(() => document.querySelectorAll('[role=dialog] form select').length >= 2)
+    await page.waitForFunction(() => document.querySelectorAll(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').length >= 2)
     check('dialog was reset: empty state again', (await page.locator('[data-testid=work-lines-summary]').innerText()) === L.field.empty)
     await sign(page)
     await submit(page)
@@ -205,8 +205,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
     await fillRow(page, 0, { name: 'Ulje za vodilice', qty: '3', unit: 'l', hours: '' })
     await page.click('[data-testid=work-lines-apply]')
     await page.waitForSelector('[data-testid=work-lines-dialog]', { state: 'detached' })
-    await page.locator('[role=dialog] button[type=submit]').scrollIntoViewIfNeeded()
-    await page.locator('[role=dialog] button[type=submit]').click()
+    await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) button[type=submit]').scrollIntoViewIfNeeded()
+    await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) button[type=submit]').click()
     await sleep(1000)
     const woReq = requests.find((r) => r.url === '/api/work-orders' && r.method === 'POST')
     let woBody = null

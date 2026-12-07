@@ -180,12 +180,12 @@
     "lockedInactiveBody": "Your subscription is not active. You can still view and export all your data, but you cannot add or change anything until it is active again.",
     "exportData": "Export my data",
     "exportHint": "Your data stays yours: download everything as a ZIP at any time.",
-    "elevators": "Elevators",
+    "elevators": "Elevators and escalators",
     "elevatorsUnlimited": "{{used}} (unlimited)",
-    "elevatorsNear": "You are close to the elevator limit of your plan.",
-    "elevatorsFull": "Elevator limit reached. Upgrade your plan to add more elevators.",
-    "elevatorsOver": "You have more elevators than your plan includes. They all stay, but you cannot add new ones until you upgrade.",
-    "planElevatorsUpTo": "Up to {{count}} elevators",
-    "planElevatorsUnlimited": "Unlimited elevators"
+    "elevatorsNear": "You are close to the limit of elevators and escalators of your plan.",
+    "elevatorsFull": "Limit of elevators and escalators reached. Upgrade your plan to add more.",
+    "elevatorsOver": "You have more elevators and escalators than your plan includes. They all stay, but you cannot add new ones until you upgrade.",
+    "planElevatorsUpTo": "Up to {{count}} elevators and escalators",
+    "planElevatorsUnlimited": "Unlimited elevators and escalators"
   }
 }

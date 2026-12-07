@@ -20,6 +20,7 @@ import {
   setWorkOrderRecurrenceActive,
   type RecurrenceFrequency,
 } from '../services/api'
+import { unitOptionLabel } from '../lib/units'
 
 const FREQUENCIES: RecurrenceFrequency[] = ['monthly', 'quarterly', 'semiannual', 'yearly']
 const todayStr = () => {
@@ -218,7 +219,7 @@ function RecurrenceDialog({ open, onOpenChange, onSaved }: { open: boolean; onOp
               {t('recurring.elevator')}
               <select data-testid="rec-elevator" className={selectClass} value={elevatorId} onChange={(e) => setElevatorId(e.target.value)} disabled={!locationId}>
                 <option value="">{t('recurring.wholeLocation')}</option>
-                {(elevators ?? []).map((elevator) => <option key={elevator.id} value={elevator.id}>{elevator.label}</option>)}
+                {(elevators ?? []).map((elevator) => <option key={elevator.id} value={elevator.id}>{unitOptionLabel(t, elevator)}</option>)}
               </select>
             </label>
             <label className="block space-y-1 text-sm font-medium text-zinc-700">

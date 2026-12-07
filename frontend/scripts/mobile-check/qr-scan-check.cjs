@@ -106,7 +106,7 @@ async function openFromHome(page, S) {
 
       // New RMS: location + exactly Lift A preselected, Lift B can be added
       await sheet(page).getByRole('button', { name: S.loc.landing.newRms, exact: true }).click()
-      let dlg = page.getByRole('dialog').filter({ hasText: S.rms.create.title })
+      let dlg = page.getByTestId('rms-form-page')
       await dlg.waitFor({ timeout: 10000 })
       await page.getByText(S.rms.create.sections.elevators.title).first().waitFor()
       await sleep(500)
@@ -140,7 +140,7 @@ async function openFromHome(page, S) {
       await sheet(page).getByRole('button', { name: S.loc.landing.newIntervention, exact: true }).click()
       await page.getByText(S.inter.interventionCreateModal.statusPerElevator).first().waitFor({ timeout: 10000 })
       await sleep(500)
-      const idlg = page.getByRole('dialog').filter({ hasText: S.inter.interventionCreateModal.statusPerElevator })
+      const idlg = page.getByTestId('intervention-form-page')
       check(`[${tag}] intervention: only Lift B (the exact elevator, not the first) preselected`, (await rows(page, idlg).count()) === 1 && (await rows(page, idlg).first().innerText()) === 'Lift B')
       check(`[${tag}] intervention: add-others button`, await idlg.getByRole('button', { name: S.inter.interventionCreateModal.addOtherElevators.replace('{{n}}', '1'), exact: true }).isVisible())
       await page.screenshot({ path: path.join(outDir, `${tag}-intervention.png`) })
@@ -159,7 +159,7 @@ async function openFromHome(page, S) {
       check(`[${tag}] View elevator opens /q/<token>`, here(page) === `/q/${tok(11)}`)
       // landing buttons preselect the exact elevator
       await page.getByRole('button', { name: S.loc.landing.newRms, exact: true }).first().click()
-      dlg = page.getByRole('dialog').filter({ hasText: S.rms.create.title })
+      dlg = page.getByTestId('rms-form-page')
       await dlg.waitFor()
       await sleep(500)
       check(`[${tag}] /q/<token> landing: New RMS preselects only Lift A`, (await rows(page, dlg).count()) === 1 && (await rows(page, dlg).first().innerText()) === 'Lift A')

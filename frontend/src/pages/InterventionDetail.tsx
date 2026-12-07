@@ -12,11 +12,14 @@ import FindingCard from '../components/findings/FindingCard'
 import WorkLinesTable from '../components/work-lines/WorkLinesTable'
 import ReportSignaturePanel from '../components/signature/ReportSignaturePanel'
 import useIntervention from '../hooks/queries/useIntervention'
+import useLocationElevators from '../hooks/queries/useLocationElevators'
+import { setCtx } from '../lib/units'
+import { UnitTypeBadge } from '../components/units/UnitTypeBadge'
 import { useFindings } from '../hooks/queries/useFindings'
 import { API_BASE_URL, getInterventionPhotos } from '../services/api'
 import { getLocale } from '../i18n'
 import { pdfUrl } from '../lib/pdf'
-import { RMS_STATUS, rmsStatusLabel } from '../lib/rmsStatus'
+import { LEGACY_ISOLATED_CASE, RMS_STATUS, rmsStatusLabel } from '../lib/rmsStatus'
 
 const formatDate = (value?: string | null) =>
   value ? new Date(value).toLocaleDateString(getLocale()) : '—'
@@ -25,6 +28,8 @@ const statusStyles: Record<string, string> = {
   [RMS_STATUS.ok]: 'bg-emerald-100 text-emerald-700',
   [RMS_STATUS.repairInService]: 'bg-amber-100 text-amber-700',
   [RMS_STATUS.repairOutOfService]: 'bg-rose-100 text-rose-700',
+  [RMS_STATUS.isolatedCase]: 'bg-sky-100 text-sky-700',
+  [LEGACY_ISOLATED_CASE]: 'bg-sky-100 text-sky-700',
 }
 
 /** Everything about one intervention in the app (no PDF needed): header, texts, photos, work table, signature, faults. */
@@ -35,6 +40,7 @@ function InterventionDetailPage() {
   const navigate = useNavigate()
   const { id } = useParams()
   const { data, isLoading: loading, error } = useIntervention(id)
+  const { data: units } = useLocationElevators(data?.location_id) // unit types of the location (escalator wording)
   const interventionId = data?.id
 
   const photosQuery = useQuery({
@@ -196,12 +202,15 @@ function InterventionDetailPage() {
           </p>
         </Card>
         <Card className="rounded-xl border border-zinc-200 p-6 shadow-sm">
-          <h2 className="text-sm font-semibold text-zinc-900">{t('interventions:detail.elevatorsTitle')}</h2>
+          <h2 className="text-sm font-semibold text-zinc-900">{t('interventions:detail.elevatorsTitle', { context: setCtx(units) })}</h2>
           <div className="mt-4 divide-y divide-zinc-100">
             {data.items?.length ? (
               data.items.map((item) => (
                 <div key={item.id} className="flex flex-col gap-1 py-3 text-sm">
-                  <span className="font-medium text-zinc-900">{item.elevator_label}</span>
+                  <span className="flex flex-wrap items-center gap-2 font-medium text-zinc-900">
+                    {item.elevator_label}
+                    <UnitTypeBadge unit={units?.find((unit) => unit.label === item.elevator_label)} />
+                  </span>
                   {item.comment ? <p className="break-words text-zinc-500">{item.comment}</p> : null}
                 </div>
               ))

@@ -2,8 +2,10 @@ const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
 const db = require('../db');
+const { hasItemElevatorId, itemIdSql, itemsByCurrentLabel } = require('./elevatorLink');
 const { getResolvedLanguage, getLocaleForLanguage } = require('./i18n/getResolvedLanguage');
 const { rmsStatusLabel } = require('./i18n/statusLabels');
+const { hasUnitTypeColumn, unitTypeSql } = require('./unitType');
 const { loadTranslations } = require('./i18n/loadTranslations');
 const { loadSignatureInfo } = require('./reportSignatures');
 const { loadBranding, drawCompanyLogo } = require('./pdfBranding');
@@ -21,20 +23,18 @@ async function generatePdfForIntervention(interventionData, pdfPath, companyId, 
 
   if (interventionData.location_id) {
     const [elevatorRows] = await db.query(
-      'SELECT label FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC',
+      `SELECT id, label, ${unitTypeSql('elevators', await hasUnitTypeColumn())} AS unit_type FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC`,
       [interventionData.location_id, companyId]
     );
     elevators = elevatorRows || [];
 
     if (interventionData.intervention_id) {
       const [interventionItems] = await db.query(
-        'SELECT elevator_label, comment FROM intervention_items WHERE intervention_id = ? AND company_id = ?',
+        `SELECT elevator_label, ${itemIdSql('intervention_items', await hasItemElevatorId('intervention_items'))} AS elevator_id, comment
+         FROM intervention_items WHERE intervention_id = ? AND company_id = ?`,
         [interventionData.intervention_id, companyId]
       );
-      interventionItemsByLabel = (interventionItems || []).reduce((acc, item) => {
-        acc[item.elevator_label] = item;
-        return acc;
-      }, {});
+      interventionItemsByLabel = itemsByCurrentLabel(interventionItems || [], elevators);
     }
 
     const [visitRows] = await db.query(
@@ -45,13 +45,11 @@ async function generatePdfForIntervention(interventionData, pdfPath, companyId, 
     if (visitRows.length > 0) {
       const latestVisitId = visitRows[0].id;
       const [itemRows] = await db.query(
-        'SELECT elevator_label, status, comment FROM rms_visit_items WHERE visit_id = ? AND company_id = ?',
+        `SELECT elevator_label, ${itemIdSql('rms_visit_items', await hasItemElevatorId('rms_visit_items'))} AS elevator_id, status, comment
+         FROM rms_visit_items WHERE visit_id = ? AND company_id = ?`,
         [latestVisitId, companyId]
       );
-      latestVisitItemsByLabel = (itemRows || []).reduce((acc, item) => {
-        acc[item.elevator_label] = item;
-        return acc;
-      }, {});
+      latestVisitItemsByLabel = itemsByCurrentLabel(itemRows || [], elevators);
     }
   }
 
@@ -224,7 +222,8 @@ async function generatePdfForIntervention(interventionData, pdfPath, companyId, 
     });
     doc.moveDown(1.1);
 
-    drawSectionTitle(t.sections.itemsIntervention);
+    const hasEscalator = elevators.some((u) => u.unit_type === 'escalator'); // generic "units" wording when an escalator is present
+    drawSectionTitle(hasEscalator ? t.sections.itemsInterventionUnits : t.sections.itemsIntervention);
     doc.moveDown(0.2);
 
     if (elevators.length === 0) {
@@ -239,7 +238,7 @@ async function generatePdfForIntervention(interventionData, pdfPath, companyId, 
 
     doc.moveDown(1.1);
 
-    drawSectionTitle(t.sections.itemsLatestRms);
+    drawSectionTitle(hasEscalator ? t.sections.itemsLatestRmsUnits : t.sections.itemsLatestRms);
     doc.moveDown(0.2);
 
     if (elevators.length === 0) {
@@ -247,7 +246,7 @@ async function generatePdfForIntervention(interventionData, pdfPath, companyId, 
     } else {
       elevators.forEach((elevator) => {
         const item = latestVisitItemsByLabel[elevator.label] || {};
-        const statusText = rmsStatusLabel(item.status, companyLanguage) || t.values.notAvailable;
+        const statusText = rmsStatusLabel(item.status, companyLanguage, elevator.unit_type) || t.values.notAvailable;
         const commentText = item.comment ? ` - ${item.comment}` : '';
         doc.text(`• ${elevator.label}: ${statusText}${commentText}`);
       });

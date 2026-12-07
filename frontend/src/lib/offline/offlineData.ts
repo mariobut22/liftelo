@@ -9,7 +9,7 @@ import { cacheRead, cacheWrite, scopeOf } from './readCache'
  * the cached copy of the SAME account is used (stale-while-offline). HTTP errors are never masked by the cache.
  */
 
-export type CachedElevator = { id: number; location_id?: number; label: string; serial_number?: string | null }
+export type CachedElevator = { id: number; location_id?: number; label: string; unit_type?: 'elevator' | 'escalator'; serial_number?: string | null }
 
 const currentScope = (): string | null => {
   const user = useAuthStore.getState().user

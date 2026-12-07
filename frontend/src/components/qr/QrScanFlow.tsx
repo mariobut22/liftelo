@@ -3,12 +3,13 @@ import { ClipboardList, Eye, MapPin, QrCode, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-import InterventionCreateModal from '../interventions/InterventionCreateModal'
-import RmsCreateModal from '../rms/RmsCreateModal'
 import { Button } from '../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog'
 import { parseScannedCode } from '../../lib/qrScan'
+import { interventionNewPath, rmsNewPath } from '../../lib/drafts/draftPaths'
+import { unitCtx, unitTypeOf } from '../../lib/units'
 import QrOpenFaults from '../findings/QrOpenFaults'
+import { UnitTypeBadge } from '../units/UnitTypeBadge'
 import { ApiError, getElevatorByQr, type Finding } from '../../services/api'
 import useAuthStore from '../../store/authStore'
 import useQrScanStore from '../../store/qrScanStore'
@@ -19,6 +20,7 @@ const QrScanner = lazy(() => import('./QrScanner'))
 type Scanned = {
   token: string
   elevatorId: number
+  unitType: 'elevator' | 'escalator'
   label: string
   locationId: number
   locationName: string
@@ -78,6 +80,7 @@ function ScannerSession({ onResolved, onClose }: SessionProps) {
       onResolved({
         token,
         elevatorId: elevator.id,
+        unitType: unitTypeOf(elevator),
         label: elevator.label,
         locationId: elevator.location_id,
         locationName: elevator.location_name,
@@ -112,8 +115,6 @@ function QrScanFlow() {
 
   const [scanned, setScanned] = useState<Scanned | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [rmsOpen, setRmsOpen] = useState(false)
-  const [interventionOpen, setInterventionOpen] = useState(false)
 
   // A route change closes the scanner (the camera must never stay on in the background); so does hiding the tab
   useEffect(() => {
@@ -135,8 +136,9 @@ function QrScanFlow() {
 
   const startModal = (kind: 'rms' | 'intervention') => {
     setSheetOpen(false)
-    if (kind === 'rms') setRmsOpen(true)
-    else setInterventionOpen(true)
+    if (!scanned) return
+    const preset = { locationId: scanned.locationId, elevatorId: scanned.elevatorId }
+    navigate(kind === 'rms' ? rmsNewPath(preset) : interventionNewPath(preset))
   }
 
   const viewElevator = () => {
@@ -175,8 +177,11 @@ function QrScanFlow() {
                 <QrCode className="h-5 w-5 text-zinc-600" />
               </div>
               <div className="min-w-0">
-                <DialogDescription className="text-xs uppercase tracking-wide">{t('locations:qr.scan.found')}</DialogDescription>
-                <DialogTitle className="break-words text-xl">{scanned?.label}</DialogTitle>
+                <DialogDescription className="text-xs uppercase tracking-wide">{t('locations:qr.scan.found', { context: unitCtx({ unit_type: scanned?.unitType }) })}</DialogDescription>
+                <DialogTitle className="flex flex-wrap items-center gap-2 break-words text-xl">
+                  {scanned?.label}
+                  <UnitTypeBadge type={scanned?.unitType} />
+                </DialogTitle>
                 <p className="mt-1 flex items-start gap-1 text-sm text-zinc-600">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
                   <span className="break-words">
@@ -189,6 +194,7 @@ function QrScanFlow() {
             {scanned ? (
               <QrOpenFaults
                 findings={scanned.openFindings}
+                unit={{ unit_type: scanned.unitType }}
                 variant="sheet"
                 onNavigate={() => setSheetOpen(false)}
                 moreTo={`/q/${encodeURIComponent(scanned.token)}`}
@@ -209,7 +215,7 @@ function QrScanFlow() {
               ) : null}
               <Button className="h-12 text-base" variant={isViewer ? 'default' : 'outline'} onClick={viewElevator}>
                 <Eye className="h-5 w-5" />
-                {t('locations:qr.scan.viewElevator')}
+                {t('locations:qr.scan.viewElevator', { context: unitCtx({ unit_type: scanned?.unitType }) })}
               </Button>
               <Button className="h-11" variant="ghost" onClick={scanAnother}>
                 {t('locations:qr.scan.scanAnother')}
@@ -218,23 +224,6 @@ function QrScanFlow() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {!isViewer && scanned ? (
-        <>
-          <RmsCreateModal
-            open={rmsOpen}
-            onOpenChange={setRmsOpen}
-            presetLocationId={scanned.locationId}
-            presetElevatorId={scanned.elevatorId}
-          />
-          <InterventionCreateModal
-            open={interventionOpen}
-            onOpenChange={setInterventionOpen}
-            presetLocationId={scanned.locationId}
-            presetElevatorId={scanned.elevatorId}
-          />
-        </>
-      ) : null}
     </>
   )
 }

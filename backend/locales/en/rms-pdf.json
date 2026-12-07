@@ -7,7 +7,8 @@
     "notes": "Notes",
     "items": "Items by elevator",
     "attachments": "Attached files",
-    "signatures": "Signatures"
+    "signatures": "Signatures",
+    "itemsUnits": "Items by unit"
   },
   "labels": {
     "location": "Location",

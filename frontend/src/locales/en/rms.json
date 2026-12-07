@@ -44,7 +44,7 @@
       },
       "periods": {
         "title": "RMS periods",
-        "description": "Enter the period and attributed month."
+        "description": "Enter the RMS month and year (MM/YY)."
       },
       "components": {
         "title": "Component status",
@@ -52,15 +52,13 @@
       },
       "elevators": {
         "title": "Elevators in the building",
-        "description": "Status and comment per elevator."
+        "description": "Status and comment per elevator.",
+        "title_mixed": "Units in the building",
+        "description_mixed": "Status and comment per unit."
       },
       "notes": {
-        "title": "Note and status",
-        "description": "General note and status."
-      },
-      "documents": {
-        "title": "Documents",
-        "description": "Attach photos / documents (not sent)."
+        "title": "Note",
+        "description": "General comment."
       },
       "date": {
         "title": "Date",
@@ -76,32 +74,36 @@
       "secondTechnician": "Second technician (optional)",
       "address": "Address (location)",
       "period": "RMS period (MM/YY)",
-      "attributedMonth": "This RMS covers month (MM/YYYY)",
       "comment": "Comment",
       "optionalComment": "Comment (optional)",
       "generalNote": "General note",
-      "status": "Status",
       "date": "Date",
       "signatureTechnician": "Technician signature",
       "signatureClient": "Client signature"
     },
     "placeholders": {
       "period": "01/26",
-      "attributedMonth": "01/2026",
       "comment": "Comment",
       "optionalComment": "Comment (optional)"
     },
     "loading": {
-      "elevators": "Loading elevators..."
+      "elevators": "Loading elevators...",
+      "elevators_mixed": "Loading units..."
     },
     "empty": {
-      "elevators": "No elevators for this location."
+      "elevators": "No elevators for this location.",
+      "elevators_mixed": "No elevators or escalators for this location."
     },
     "errors": {
       "locationNotFound": "Location not found.",
       "noteOrElevatorsRequired": "Enter a note or add elevators.",
       "locationRequired": "Select a location.",
-      "dateRequired": "Date is required."
+      "dateRequired": "Date is required.",
+      "noteOrElevatorsRequired_mixed": "Enter a note or add units."
+    },
+    "componentStatus": {
+      "ok": "Working",
+      "faulty": "Faulty"
     },
     "componentChecks": {
       "locks": "Locks",
@@ -114,7 +116,9 @@
     "statusOptions": {
       "ok": "O.K.",
       "repairInService": "Repair required - Elevator operational",
-      "repairOutOfService": "Repair required - Elevator out of service"
+      "repairOutOfService": "Repair required - Elevator out of service",
+      "repairInService_escalator": "Repair required - Escalator operational",
+      "repairOutOfService_escalator": "Repair required - Escalator out of service"
     },
     "toast": {
       "saved": "RMS record has been saved.",
@@ -128,15 +132,8 @@
       "signing": "Signing...",
       "saving": "Saving...",
       "submit": "Sign and lock RMS",
-      "addOtherElevators": "Add other elevators at this location ({{n}})"
-    },
-    "prefill": {
-      "button": "Prefill from last RMS",
-      "hint": "Copies the comments and the general note of the last RMS visit here. Only empty fields are filled; you can edit everything. Signatures, photos, dates and faults are not copied.",
-      "loading": "Loading...",
-      "done": "Prefilled from the last RMS ({{date}}). Check and edit before saving.",
-      "nothing": "No earlier RMS visit for this location.",
-      "failed": "Could not load the last RMS. Check your connection."
+      "addOtherElevators": "Add other elevators at this location ({{n}})",
+      "addOtherElevators_mixed": "Add other units at this location ({{n}})"
     }
   },
   "detail": {
@@ -149,7 +146,8 @@
     "downloadPdf": "Download PDF",
     "items": {
       "title": "Items by elevator",
-      "empty": "No items for this RMS record."
+      "empty": "No items for this RMS record.",
+      "title_mixed": "Items by unit"
     },
     "notes": {
       "title": "General note",

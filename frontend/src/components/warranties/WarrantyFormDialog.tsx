@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dia
 import { Input } from '../ui/input'
 import { useInvalidateWarranties } from '../../hooks/queries/useWarranties'
 import { MAX_MONTHS, MIN_MONTHS, addMonthsYmd, formatYmd, parseYmd, todayYmd, toMonths } from '../../lib/warranties'
+import { unitOptionLabel } from '../../lib/units'
 import { createWarranty, updateWarranty, type Warranty } from '../../services/api'
 
 type FormValues = {
@@ -54,7 +55,7 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   locationId: number
-  elevators: Array<{ id: number; label: string }>
+  elevators: Array<{ id: number; label: string; unit_type?: string | null }>
   /** Edit mode when set. */
   warranty?: Warranty | null
   /** Elevator preselected in add mode. */
@@ -129,7 +130,7 @@ function WarrantyFormDialog({ open, onOpenChange, locationId, elevators, warrant
                 <option value="">{t('form.elevatorPlaceholder')}</option>
                 {elevators.map((elevator) => (
                   <option key={elevator.id} value={elevator.id}>
-                    {elevator.label}
+                    {unitOptionLabel(tc, elevator)}
                   </option>
                 ))}
               </select>

@@ -24,14 +24,18 @@
     { "file": "rms-pdf.json", "key": "values.notAvailable", "reason": "N/A is used in both languages" },
     { "file": "statuses.json", "key": "rms.ok", "reason": "O.K. is a value used in both languages" },
     { "file": "work-order-pdf.json", "key": "labels.status", "reason": "same word in both languages" },
-    { "file": "work-order-pdf.json", "key": "values.notAvailable", "reason": "N/A is used in both languages" }
+    { "file": "work-order-pdf.json", "key": "values.notAvailable", "reason": "N/A is used in both languages" },
+    { "file": "elevator-logbook-pdf.json", "key": "values.none", "reason": "dash" },
+    { "file": "elevator-logbook-pdf.json", "key": "columns.status", "reason": "same word in both languages" }
   ],
   "source": [
+    { "file": "utils/pdfFilename.js", "contains": "Servisna-knjizica", "reason": "Croatian file-name label of the logbook PDF (hr file names are Croatian, like Radni-nalog); not shown in the UI" },
     { "file": "utils/locationImport.js", "reason": "Import column header ALIASES (Croatian + English words that users write in their Excel/CSV headers, matched case/diacritics-insensitively); never shown to users" },
     { "file": "utils/slack.js", "reason": "Slack channel is one global Croatian-language channel (Mario's decision 2026-11-05); webhooks are a separate known issue" },
     { "file": "routes/filters.js", "contains": "intervencija", "reason": "'intervencija' is an API value of the legacy `type` parameter, not shown to users" },
     { "file": "routes/records.js", "contains": "intervencija", "reason": "'intervencija' is an API value of the `type` parameter, not shown to users" },
     { "file": "routes/interventions.js", "contains": "Potreban popravak", "reason": "status values stored in the DB (never translated in the DB; shown through maps)" },
+    { "file": "routes/interventions.js", "contains": "Intervencija", "reason": "status value stored in the DB (intervention-only status; shown through maps)" },
     { "file": "routes/interventions.js", "contains": "NIJE RIJEŠENO", "reason": "status value stored in the DB" },
     { "file": "routes/rms-visits.js", "contains": "Potreban popravak", "reason": "status values stored in the DB" },
     { "file": "utils/findings.js", "contains": "Potreban popravak", "reason": "status values stored in the DB (map to finding severity)" },

@@ -6,7 +6,7 @@
  * filter "only locations with open faults" + sort by the faults column, map markers (fake google.maps: colour/count per location, RMS colour
  * as fallback) and the translated legend; QR landing with the open faults of THAT elevator above the history (+ "none" state, link to the
  * fault, viewer sees it too); RMS dialog notice (information only, duplicate warning, "same fault" skip -> no new finding sent);
- * intervention dialog: per fault still present (default, nothing sent) / fixed (finding_updates sent, hint differs for admin / technician);
+ * RMS dialog: answer per open fault required (still the same / waiting for part / in progress), no fixed; intervention dialog: checkbox per fault under "This intervention resolves:" (ticked = finding_updates sent, nothing ticked = nothing sent);
  * forms keep working (no notice, no block) when the findings API fails. */
 const { chromium, devices } = require('playwright')
 const fs = require('fs')
@@ -71,8 +71,8 @@ const FAKE_GOOGLE = () => {
     return { ctx, page, shot, overflow, requests }
   }
   const sign = async (page) => {
-    await page.locator('[role=dialog] [data-testid=client-absent]').check()
-    const canvases = page.locator('[role=dialog] canvas')
+    await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=client-absent]').check()
+    const canvases = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) canvas')
     for (let c = 0; c < (await canvases.count()); c++) {
       if (!(await canvases.nth(c).isVisible())) continue
       await canvases.nth(c).scrollIntoViewIfNeeded()
@@ -81,7 +81,7 @@ const FAKE_GOOGLE = () => {
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); await page.mouse.move(b.x + b.width - 20, b.y + 30, { steps: 6 }); await page.mouse.up()
     }
   }
-  const submit = async (page) => { const b = page.locator('[role=dialog] button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
+  const submit = async (page) => { const b = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
 
   // ============================== LOCATIONS LIST + MAP (admin)
   {
@@ -148,8 +148,8 @@ const FAKE_GOOGLE = () => {
     await page.goto(BASE + `/q/${tok(11)}`, { waitUntil: 'networkidle' })
     await page.waitForSelector('h1:has-text("Lift A")')
     await page.getByRole('button', { name: LOC.qr.landing.newRms }).first().click().catch(() => {})
-    await page.waitForSelector('[role=dialog] form select', { timeout: 8000 }).catch(() => {})
-    check('findings API failing: RMS dialog opens without the notice and is not blocked', await page.locator('[role=dialog] form select').count() >= 1 && await page.locator('[data-testid=open-faults-notice]').count() === 0)
+    await page.waitForSelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select', { timeout: 8000 }).catch(() => {})
+    check('findings API failing: RMS dialog opens without the notice and is not blocked', await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').count() >= 1 && await page.locator('[data-testid=open-faults-notice]').count() === 0)
     void requests
     mock.setFindingsFail(false)
     await ctx.close()
@@ -184,14 +184,14 @@ const FAKE_GOOGLE = () => {
     await page.goto(BASE + `/q/${tok(11)}`, { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-testid=qr-open-faults]')
     await page.getByRole('button', { name: LOC.qr.landing.newRms }).first().click()
-    await page.waitForSelector('[role=dialog] form select')
-    await page.waitForSelector('[data-testid=open-faults-notice]')
-    const notice = page.locator('[role=dialog] [data-testid=open-faults-notice]')
+    await page.waitForSelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select')
+    await page.waitForSelector('[data-testid=rms-fault-answers]')
+    const notice = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=rms-fault-answers]')
     const ntxt = await notice.innerText()
-    check(`${role}: RMS dialog lists the open fault of the elevator being reported`, await notice.count() === 1 && ntxt.includes('Vrata kabine') && ntxt.includes(F.notice.title_one), ntxt.slice(0, 100))
-    check(`${role}: RMS notice offers still present (default) / fixed in this visit per fault`, await notice.locator('input[type=radio]').count() === 2 && await notice.locator('[data-testid=fault-present]').isChecked() && !(await notice.locator('[data-testid=fault-fixed]').isChecked()))
+    check(`${role}: RMS dialog lists the open fault of the elevator being reported`, await notice.count() === 1 && ntxt.includes('Vrata kabine') && ntxt.includes(F.answers.title_one), ntxt.slice(0, 100))
+    check(`${role}: RMS offers still the same / waiting for part / in progress per fault, none preselected, no "fixed"`, await notice.locator('input[type=radio]').count() === 3 && await notice.locator('input[type=radio]:checked').count() === 0 && await notice.locator('[data-testid=fault-fixed]').count() === 0)
     await shot('rms_notice')
-    await page.locator('[role=dialog] form select').first().selectOption(OOS)
+    await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').first().selectOption(OOS)
     await page.waitForSelector('[data-testid=finding-fields]')
     await page.selectOption('#rms-finding-0-cat', 'doors')
     check(`${role}: new fault in the SAME category as the open one shows a warning`, await page.locator('[data-testid=finding-duplicate-warning]').count() === 1 && (await page.locator('[data-testid=finding-duplicate-warning]').innerText()).includes('Vrata kabine'))
@@ -205,27 +205,30 @@ const FAKE_GOOGLE = () => {
     await shot('rms_skip')
     await sign(page)
     await submit(page)
-    await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
+    await page.waitForTimeout(400)
+    check(`${role}: RMS cannot be saved before the open fault is answered`, requests.filter((r) => r.url === '/api/rms-visits').length === 0 && await page.locator('[data-unanswered=true]').count() === 1)
+    await notice.locator('[data-testid=fault-answer-still_present]').check()
+    await submit(page)
+    await page.waitForFunction(() => !document.querySelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])'), null, { timeout: 8000 }).catch(() => {})
     const rmsReq = requests.find((r) => r.url === '/api/rms-visits')
     const rmsBody = rmsReq ? JSON.parse(rmsReq.body) : {}
     check(`${role}: RMS saved with the repair status but WITHOUT a duplicate finding`, Boolean(rmsReq) && rmsBody.items?.[0]?.status === OOS && !('findings' in rmsBody), JSON.stringify(rmsBody.findings))
+    check(`${role}: RMS request carries the answer [{1, still_present}]`, JSON.stringify(rmsBody.finding_updates) === JSON.stringify([{ finding_id: 1, action: 'still_present' }]), JSON.stringify(rmsBody.finding_updates))
 
     // ---- intervention dialog
     await page.goto(BASE + `/q/${tok(11)}`, { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-testid=qr-open-faults]')
     await page.getByRole('button', { name: LOC.qr.landing.newIntervention }).first().click()
-    await page.waitForSelector('[role=dialog] [data-testid=open-faults-notice]')
-    const inotice = page.locator('[role=dialog] [data-testid=open-faults-notice]')
-    check(`${role}: intervention notice offers still present (default) / fixed per fault`, await inotice.locator('input[type=radio]').count() === 2 && await inotice.locator('[data-testid=fault-present]').isChecked() && !(await inotice.locator('[data-testid=fault-fixed]').isChecked()))
+    await page.waitForSelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=resolve-faults]')
+    const inotice = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=resolve-faults]')
+    check(`${role}: intervention shows "${F.resolveList.title}" with an unticked checkbox per fault`, (await inotice.innerText()).includes(F.resolveList.title) && await inotice.locator('input[type=checkbox]').count() === 1 && !(await inotice.locator('input[type=checkbox]').isChecked()))
     await shot('intervention_notice')
     await overflow('intervention dialog with notice')
-    await inotice.locator('[data-testid=fault-fixed]').check()
-    const hint = role === 'admin' ? F.notice.fixedAdminHint : F.notice.fixedTechnicianHint
-    check(`${role}: "fixed" shows the ${role === 'admin' ? 'resolve' : 'office confirms'} hint`, (await inotice.innerText()).includes(hint))
+    await inotice.locator('input[type=checkbox]').check()
     await shot('intervention_fixed')
     await sign(page)
     await submit(page)
-    await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
+    await page.waitForFunction(() => !document.querySelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])'), null, { timeout: 8000 }).catch(() => {})
     const intReq = requests.find((r) => r.url === '/api/interventions')
     const updates = intReq && /name="finding_updates"\r\n\r\n(.*)\r\n/.exec(intReq.body)
     check(`${role}: intervention request carries finding_updates [{finding_id: 1, action: fixed}]`, Boolean(updates) && JSON.stringify(JSON.parse(updates[1])) === JSON.stringify([{ finding_id: 1, action: 'fixed' }]), updates ? updates[1] : 'no finding_updates')
@@ -236,12 +239,12 @@ const FAKE_GOOGLE = () => {
     await page.goto(BASE + `/q/${tok(11)}`, { waitUntil: 'networkidle' })
     await page.waitForSelector('[data-testid=qr-open-faults]')
     await page.getByRole('button', { name: LOC.qr.landing.newIntervention }).first().click()
-    await page.waitForSelector('[role=dialog] [data-testid=open-faults-notice]')
+    await page.waitForSelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=resolve-faults]')
     await sign(page)
     await submit(page)
-    await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
+    await page.waitForFunction(() => !document.querySelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])'), null, { timeout: 8000 }).catch(() => {})
     const intReq2 = requests.find((r) => r.url === '/api/interventions')
-    check(`${role}: default "still present": no finding_updates and no new finding sent`, Boolean(intReq2) && !/finding_updates/.test(intReq2.body) && !/name="findings"/.test(intReq2.body))
+    check(`${role}: nothing ticked: no finding_updates and no new finding sent`, Boolean(intReq2) && !/finding_updates/.test(intReq2.body) && !/name="findings"/.test(intReq2.body))
     await ctx.close()
   }
 

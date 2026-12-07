@@ -94,6 +94,7 @@ const superadminCompanies = [
   saCompany(6, 'Mirni Lift obrt', { sub: { status: 'active', plan_code: 'corporate', price_cents: 39900, has_stripe: true, current_period_end: new Date(Date.now() + 25 * 864e5).toISOString() }, limits: { admin: null, technician: null, admin_override: true }, usage: { admins: 4, technicians: 9 }, users: 13, last: 21 }),
   saCompany(7, 'Nova tvrtka bez aktivnosti', { sub: { status: 'canceled', plan_code: 'starter', current_period_end: d(10) }, access: { locked: true, reason: 'subscription_inactive' }, age: 40, last: null, users: 1, loc: 0, rms: 0, int: 0 }),
   saCompany(8, 'Bez pretplate d.o.o.', { sub: null, age: 3, last: null, users: 1, loc: 0, rms: 0, int: 0 }),
+  saCompany(9, 'Suspendirana servis d.o.o.', { sub: { status: 'suspended', plan_code: 'starter', current_period_end: d(2) }, access: { locked: true, reason: 'subscription_inactive' }, age: 80, last: 30 }),
 ]
 
 // QR labels: stable fake tokens (24 url-safe chars, same shape as the backend's); regenerating an elevator swaps its token
@@ -169,6 +170,8 @@ const findingsByLocation = () => {
 const findingEvent = (role, f, body) => {
   if (body.event_type !== 'comment' && role !== 'admin') return { __status: 403, body: { error: 'x', code: 'findings_admin_only' } }
   const to = { status_changed: body.state, parts_ordered: 'waiting_part', resolved: 'resolved', reopened: 'open', comment: null }[body.event_type]
+  // admin manual close needs a reason of at least 5 characters (backend: 400 finding_close_reason_required)
+  if (body.event_type === 'resolved' && String(body.note || '').trim().length < 5) return { __status: 400, body: { error: 'x', code: 'finding_close_reason_required' } }
   if (body.event_type === 'reopened' && f.state !== 'resolved') return { __status: 409, body: { error: 'x', code: 'invalid_finding_transition' } }
   if (to) { f.state = to; if (to === 'resolved') f.resolved_at = new Date().toISOString() }
   if (body.event_type === 'parts_ordered') { f.parts_ordered = true; f.parts_ordered_at = new Date().toISOString() }
@@ -203,7 +206,8 @@ const calendarFor = (url, role) => {
   }
   const rec = { recurrence_id: 5, date: addDaysLocal(5), title: 'Godišnji pregled strojarnice', location_name: locations[0].name, frequency: 'yearly' }
   const warranties = warrantiesDb.filter((w) => !w.voided_at).map(warrantyView).filter((w) => inRange(w.end_date)).map((w) => ({ id: w.id, date: w.end_date, title: w.title, location_id: w.location_id, location_name: w.location_name, elevator_label: w.elevator_label }))
-  return { from, to, role, work_orders: orders, rms_deadlines: deadlines, recurrences: inRange(rec.date) ? [rec] : [], warranties }
+  const elevator_records = recordsDb.map((r) => recView(r, recordsDb)).filter((r) => !r.voided_at && !r.superseded && r.valid_until && inRange(r.valid_until)).map((r) => ({ id: r.id, date: r.valid_until, record_type: r.record_type, title: r.title, identifier: r.identifier, elevator_id: r.elevator_id, elevator_label: r.elevator_label, location_id: r.location_id, location_name: r.location_name }))
+  return { from, to, role, work_orders: orders, rms_deadlines: deadlines, recurrences: inRange(rec.date) ? [rec] : [], warranties, elevator_records }
 }
 
 // Report signatures (report-signature-check.cjs): derived state per report (id 1 waiting for the client, 2 completed, 3 closed
@@ -416,6 +420,116 @@ const warrantyPosts = []
 const warrantyPuts = []
 const warrantyDeletes = []
 
+
+// Service logbook (logbook-check.cjs): stateful fake of GET /api/elevators/:id/logbook (+ pdf), /api/elevator-records (+ summary), the search
+// "records" group and the calendar "elevator_records" entries. State / days_left / superseded are DERIVED here like on the server (expiring <= 60 d;
+// the annual inspection's valid_until = performed_on + 12 months). resetRecords() restores the seed; setRecordsFail(true) = 500.
+const seedRecords = () => [
+  { id: 1, location_id: 1, elevator_id: 11, record_type: 'annual_inspection', title: null, identifier: null, performed_on: wAddDays(-340), valid_until: wMonthsAdd(wAddDays(-340), 12), performed_by: 'Inspekt d.o.o.', document_ref: 'ZP-114/26', result: 'passed', notes: 'Bez primjedbi', created_by: 2, created_by_name: 'Admin Admin', voided_at: null },
+  { id: 2, location_id: 1, elevator_id: 11, record_type: 'annual_inspection', title: null, identifier: null, performed_on: wAddDays(-705), valid_until: wMonthsAdd(wAddDays(-705), 12), performed_by: 'Inspekt d.o.o.', document_ref: 'ZP-90/25', result: 'passed_with_remarks', notes: null, created_by: 2, created_by_name: 'Admin Admin', voided_at: null },
+  { id: 3, location_id: 1, elevator_id: 11, record_type: 'fire_extinguisher', title: 'Aparat S9', identifier: 'SN-7781', performed_on: wAddDays(-165), valid_until: wAddDays(200), performed_by: 'Vatrogas servis', document_ref: null, result: null, notes: null, created_by: 2, created_by_name: 'Admin Admin', voided_at: null },
+  { id: 4, location_id: 1, elevator_id: 11, record_type: 'fire_extinguisher', title: 'Aparat CO2', identifier: 'SN-9912', performed_on: wAddDays(-375), valid_until: wAddDays(-10), performed_by: 'Vatrogas servis', document_ref: null, result: null, notes: null, created_by: 2, created_by_name: 'Admin Admin', voided_at: null },
+  { id: 5, location_id: 1, elevator_id: 11, record_type: 'replaced_part', title: 'Kontaktor', identifier: 'K-120', performed_on: wAddDays(-30), valid_until: null, performed_by: 'Ivan Horvat', document_ref: null, result: null, notes: 'Zamijenjen nakon kvara', created_by: 1, created_by_name: 'Marijana Kovačević', voided_at: null },
+  { id: 6, location_id: 1, elevator_id: 11, record_type: 'replaced_part', title: 'Sklopka vrata', identifier: null, performed_on: wAddDays(-60), valid_until: null, performed_by: null, document_ref: null, result: null, notes: null, created_by: 2, created_by_name: 'Admin Admin', voided_at: null },
+  { id: 7, location_id: 1, elevator_id: 11, record_type: 'other', title: 'Atest užeta', identifier: null, performed_on: wAddDays(-200), valid_until: null, performed_by: 'Atest d.o.o.', document_ref: 'AT-5', result: null, notes: null, created_by: 2, created_by_name: 'Admin Admin', voided_at: null },
+]
+let recordsDb = seedRecords()
+let recordNextId = 100
+let recordsFail = false
+const recordPosts = []
+const ESCALATOR_ID = 13 // escalators-check.cjs: addEscalator() puts "Esk 1" into location 1 (opt-in, other checks never see it)
+const elevatorPosts = [] // bodies of POST /api/locations/:id/elevators (escalators-check.cjs)
+const elevatorPuts = [] // bodies of PUT /api/elevators/:id (rename check)
+const recordDeletes = []
+const pdfRequests = []
+const recView = (r, all) => {
+  const dl = r.valid_until ? wDaysBetween(wAddDays(0), r.valid_until) : null
+  const loc = locations.find((l) => l.id === r.location_id)
+  const el = loc && loc.elevators.find((e) => e.id === r.elevator_id)
+  const newer = all.some((o) => o.id !== r.id && !o.voided_at && o.elevator_id === r.elevator_id && o.record_type === r.record_type && (r.record_type === 'annual_inspection' || (r.record_type === 'fire_extinguisher' && o.title === r.title && (o.identifier || '') === (r.identifier || ''))) && (o.performed_on > r.performed_on || (o.performed_on === r.performed_on && o.id > r.id)))
+  const superseded = (r.record_type === 'annual_inspection' || r.record_type === 'fire_extinguisher') && newer
+  return { ...r, intervention_id: null, finding_id: null, location_name: loc ? loc.name : null, elevator_label: el ? el.label : null, days_left: dl, state: dl === null ? 'no_expiry' : dl < 0 ? 'expired' : dl <= 60 ? 'expiring' : 'valid', superseded, created_at: d(3) }
+}
+const recSorted = (list) => list.slice().sort((a, b) => (a.valid_until || '9999') < (b.valid_until || '9999') ? -1 : 1)
+const recordsApi = (method, url, scenario) => {
+  if (recordsFail) return { __status: 500, body: { error: 'x', code: 'elevator_records_failed' } }
+  const p = url.pathname.replace(/^\/api/, '')
+  const viewer = scenario === 'viewer'
+  const admin = scenario === 'admin' || scenario === 'admin-ok' || scenario === 'superadmin'
+  let body = {}
+  try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+  const live = () => recordsDb.filter((r) => !r.voided_at).map((r) => recView(r, recordsDb))
+  if (p === '/elevator-records/summary') {
+    const act = live().filter((r) => !r.superseded && r.valid_until)
+    return { today: wAddDays(0), valid: act.filter((r) => r.state === 'valid').length, expiring: act.filter((r) => r.state === 'expiring').length, expired: act.filter((r) => r.state === 'expired').length, total: act.length, urgent: recSorted(act.filter((r) => r.state !== 'valid')).slice(0, 5) }
+  }
+  if (method === 'POST' && p === '/elevator-records') {
+    if (viewer) return { __status: 403, body: { error: 'x', code: 'viewer_read_only' } }
+    if (!admin && body.record_type !== 'replaced_part') return { __status: 403, body: { error: 'x', code: 'elevator_records_admin_only' } }
+    const annual = body.record_type === 'annual_inspection'
+    recordsDb.push({ id: recordNextId++, location_id: body.location_id, elevator_id: body.elevator_id, record_type: body.record_type, title: body.title || null, identifier: body.identifier || null, performed_on: body.performed_on, valid_until: annual ? wMonthsAdd(body.performed_on, 12) : (body.valid_until || null), performed_by: body.performed_by || null, document_ref: body.document_ref || null, result: body.result || null, notes: body.notes || null, created_by: userId, created_by_name: 'Marijana Kovačević', voided_at: null })
+    recordPosts.push(body)
+    return { __status: 201, body: recView(recordsDb[recordsDb.length - 1], recordsDb) }
+  }
+  const m1 = p.match(/^\/elevator-records\/(\d+)$/)
+  if (m1 && method === 'DELETE') {
+    if (viewer) return { __status: 403, body: { error: 'x', code: 'viewer_read_only' } }
+    const r = recordsDb.find((x) => x.id === Number(m1[1]))
+    if (!r) return { __status: 404, body: { error: 'x', code: 'record_not_found' } }
+    if (!admin && !(r.record_type === 'replaced_part' && r.created_by === userId)) return { __status: 403, body: { error: 'x', code: 'elevator_records_admin_only' } }
+    r.voided_at = new Date().toISOString()
+    recordDeletes.push(r.id)
+    return { id: r.id, voided: true }
+  }
+  return {}
+}
+const logbookFor = (id, url, scenario) => {
+  if (recordsFail) return { __status: 500, body: { error: 'x', code: 'logbook_failed' } }
+  const loc = locations.find((l) => l.elevators.some((e) => e.id === id))
+  if (!loc) return { __status: 404, body: { error: 'x', code: 'elevator_not_found' } }
+  const el = loc.elevators.find((e) => e.id === id)
+  const viewer = scenario === 'viewer'
+  const admin = scenario === 'admin' || scenario === 'admin-ok' || scenario === 'superadmin'
+  const withVoided = admin && url.searchParams.get('include_voided') === '1'
+  const all = recordsDb.filter((r) => r.elevator_id === id && (withVoided || !r.voided_at)).map((r) => ({ ...recView(r, recordsDb), voided_at: r.voided_at }))
+  const by = (types) => all.filter((r) => types.includes(r.record_type)).sort((a, b) => (a.performed_on < b.performed_on ? 1 : -1))
+  const act = all.filter((r) => !r.voided_at && !r.superseded && r.valid_until)
+  const nearest = (list) => recSorted(list)[0] || null
+  const ext = act.filter((r) => r.record_type === 'fire_extinguisher')
+  const oth = act.filter((r) => r.record_type === 'other')
+  const annualAll = act.filter((r) => r.record_type === 'annual_inspection')
+  const next = nearest(act)
+  const overall = !next ? 'none' : act.some((r) => r.state === 'expired') ? 'expired' : act.some((r) => r.state === 'expiring') ? 'expiring' : 'ok'
+  const wars = warrantiesDb.filter((w) => !w.voided_at && w.elevator_id === id).map(warrantyView)
+  const inForce = wars.filter((w) => w.state !== 'expired')
+  const sec = (items) => ({ items, total: items.length })
+  const lastDay = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)
+  const ymd = `${lastDay.getFullYear()}-${String(lastDay.getMonth() + 1).padStart(2, '0')}-${String(lastDay.getDate()).padStart(2, '0')}`
+  const hasHistory = id === 11 || id === ESCALATOR_ID
+  return {
+    today: wAddDays(0), role: viewer ? 'viewer' : admin ? 'admin' : 'technician', records_available: true, limit: 50,
+    elevator: { id, label: el.label, serial_number: el.serial_number, unit_type: el.unit_type || 'elevator', ...(el.unit_type === 'escalator' ? {} : { control_group_type: 'Simplex', cabin_door_type: 'Automatska', lock_type: 'Wittur' }) },
+    location: { id: loc.id, name: loc.name, address: loc.address, rms_frequency: loc.rms_frequency },
+    summary: {
+      overall_state: overall,
+      next_rms: { due_date: ymd, days_left: wDaysBetween(wAddDays(0), ymd), overdue_since: null, state: 'due_soon', last_month: null, last_visit_date: hasHistory ? wAddDays(-20) : null },
+      next_expiry: next, annual_inspection: nearest(annualAll), annual_inspection_last: by(['annual_inspection']).find((r) => !r.voided_at) || null,
+      fire_extinguishers: { count: ext.length, expired: ext.filter((r) => r.state === 'expired').length, expiring: ext.filter((r) => r.state === 'expiring').length, nearest: nearest(ext) },
+      other: { count: oth.length, expired: oth.filter((r) => r.state === 'expired').length, expiring: oth.filter((r) => r.state === 'expiring').length, nearest: nearest(oth) },
+      warranties: { count: wars.length, in_force: inForce.length, expiring: inForce.filter((w) => w.state === 'expiring_soon').length, expired: wars.length - inForce.length, nearest: inForce.sort((a, b) => (a.end_date < b.end_date ? -1 : 1))[0] || null },
+      open_findings: hasHistory ? 1 : 0, open_findings_out_of_service: 0,
+    },
+    sections: {
+      inspections: sec(by(['annual_inspection', 'extraordinary_inspection'])), fire_extinguishers: sec(by(['fire_extinguisher'])), replaced_parts: sec(by(['replaced_part'])), other: sec(by(['other'])),
+      rms: sec(hasHistory ? [{ id: 1, effective_date: wAddDays(-20), created_at: d(20), technician_name: 'Ivan Horvat', status: 'ok', comment: 'Sve u redu' }, { id: 2, effective_date: wAddDays(-50), created_at: d(50), technician_name: 'Ivan Horvat', status: 'warning', comment: null }] : []),
+      interventions: sec(hasHistory ? [{ id: 1, date: wAddDays(-30), created_at: d(30), type: 'POZIV', technician: 'Marko', second_technician: null, description: 'Zamjena kontaktora', status: 'ok', comment: null }] : []),
+      findings: { ...sec(hasHistory ? [{ id: 1, description: 'Buka u kabini', category: 'noise', severity: 'in_service', state: 'open', created_at: d(5), days_open: 5 }] : []), open: hasHistory ? 1 : 0 },
+      work_orders: sec(hasHistory ? [{ id: 1, status: 'open', issued_date: wAddDays(-3), due_date: wAddDays(3), general_comment: 'Pregled strojarnice', created_at: d(3) }] : []),
+      warranties: sec(wars),
+    },
+  }
+}
+
 // role: admin | superadmin | technician | admin-ok (admin with nothing needing attention on the home page)
 function resolve(method, url, scenario) {
   let m0
@@ -423,10 +537,12 @@ function resolve(method, url, scenario) {
   const role = scenario === 'admin-ok' ? 'admin' : viewer ? 'technician' : scenario
   const p = url.pathname.replace(/^\/api/, '')
   if (p.startsWith('/warranties')) return warrantiesApi(method, url, scenario)
+  if (p.startsWith('/elevator-records')) return recordsApi(method, url, scenario)
+  if (method === 'GET' && (m0 = p.match(/^\/elevators\/(\d+)\/logbook$/))) return logbookFor(Number(m0[1]), url, scenario)
   if (p === '/search') { // global search (search-check.cjs): case-insensitive contains, 5 per type, vehicles only for admins
     if (searchFail) return { __status: 500, body: { error: 'x' } }
     const q = (url.searchParams.get('q') || '').trim().toLowerCase()
-    const empty = { query: q, locations: [], elevators: [], vehicles: [], rms: [], interventions: [], work_orders: [], warranties: [] }
+    const empty = { query: q, locations: [], elevators: [], vehicles: [], rms: [], interventions: [], work_orders: [], warranties: [], records: [] }
     if (q.length < 2) return empty
     const has = (v) => String(v || '').toLowerCase().includes(q)
     const num = /^#?\d+$/.test(q) ? Number(q.replace('#', '')) : -1
@@ -440,6 +556,7 @@ function resolve(method, url, scenario) {
       rms: byLoc(rms, (r) => ({ date: r.visit_date })),
       interventions: byLoc([1, 2, 3].map((i) => intervention(i)), (r) => ({ date: r.date })),
       work_orders: byLoc(wo, (r) => ({ status: r.status, due_date: r.due_date })),
+      records: recordsDb.filter((r) => !r.voided_at && (has(r.title) || has(r.identifier) || has(r.performed_by) || has(r.document_ref))).slice(0, 5).map((r) => { const v = recView(r, recordsDb); return { id: v.id, record_type: v.record_type, title: v.title, identifier: v.identifier, elevator_id: v.elevator_id, elevator_label: v.elevator_label, location_id: v.location_id, location_name: v.location_name, valid_until: v.valid_until, state: v.state, superseded: v.superseded } }),
       warranties: warrantiesDb.filter((w) => !w.voided_at && (has(w.title) || has(w.supplier) || has(w.document_ref))).slice(0, 5).map((w) => { const v = warrantyView(w); return { id: v.id, title: v.title, supplier: v.supplier, location_id: v.location_id, location_name: v.location_name, elevator_label: v.elevator_label, end_date: v.end_date, state: v.state } }),
     }
   }
@@ -535,12 +652,24 @@ function resolve(method, url, scenario) {
     if (decodeURIComponent(m0[1]) !== SHARE_TOKEN) return { __status: 404, body: { error: 'Not found', code: 'share_not_found' } }
     return sharePayload
   }
-  if (p === '/locations/all-elevators') return locations.flatMap((l) => l.elevators.map((e) => ({ id: e.id, location_id: l.id, label: e.label, serial_number: e.serial_number || null }))) // offline read cache
+  // elevator rename (location-profile-check.cjs): PUT /elevators/:id records the body; renaming is always allowed (history is linked by elevator id)
+  if (method === 'PUT' && (m0 = p.match(/^\/elevators\/(\d+)$/))) {
+    let body = {}
+    try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+    elevatorPuts.push({ id: Number(m0[1]), body })
+    const el = locations.flatMap((l) => l.elevators).find((e) => e.id === Number(m0[1]))
+    if (!el) return { __status: 404, body: { error: 'Elevator not found', code: 'elevator_not_found' } }
+    return { message: 'Elevator updated' }
+  }
+  if (p === '/locations/all-elevators') return locations.flatMap((l) => l.elevators.map((e) => ({ id: e.id, location_id: l.id, label: e.label, serial_number: e.serial_number || null, unit_type: e.unit_type || 'elevator' }))) // offline read cache
   let m
   if ((m = p.match(/^\/locations\/(\d+)$/))) return locations[0]
   if (method === 'POST' && /^\/locations\/\d+\/elevators$/.test(p)) {
     if (!billing.usage.can_add_elevator) return { __status: 409, body: { error: 'Elevator limit reached', code: 'elevator_limit_reached', limit: billing.usage.elevator_limit, used: billing.usage.elevators_used } }
-    return { message: 'Elevator added' }
+    let body = {}
+    try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+    elevatorPosts.push({ location_id: Number(p.split('/')[2]), body })
+    return { message: body.unit_type === 'escalator' ? 'Escalator added' : 'Elevator added' }
   }
   if ((m0 = p.match(/^\/locations\/(\d+)\/elevators/))) return (locations.find((l) => l.id === Number(m0[1])) || locations[0]).elevators // each location has its own elevator ids (QR scan test preselects an exact elevator)
   // location profile (location-profile-check.cjs): latest RMS per elevator, active status and the RMS list of the location
@@ -736,6 +865,13 @@ const collect = (v) => {
 module.exports = {
   setAuthed: (v) => { authed = v },
   setElevatorUsage,
+  elevatorPosts, // escalators-check.cjs
+  ESCALATOR_ID,
+  addEscalator: () => { // location 1 gets an escalator (unit_type 'escalator') next to its two elevators
+    if (!locations[0].elevators.some((e) => e.id === ESCALATOR_ID)) locations[0].elevators.push({ id: ESCALATOR_ID, label: 'Esk 1', serial_number: 'SN-ESK-1', unit_type: 'escalator' })
+    if (!locations[0].elevator_statuses.some((e) => e.elevator_label === 'Esk 1')) locations[0].elevator_statuses.push({ elevator_label: 'Esk 1', status: 'ok' })
+  },
+  resetEscalators: () => { locations[0].elevators = locations[0].elevators.filter((e) => e.id !== ESCALATOR_ID); locations[0].elevator_statuses = locations[0].elevator_statuses.filter((e) => e.elevator_label !== 'Esk 1'); elevatorPosts.length = 0 },
   setLocationsEmpty: (v) => { locationsEmpty = v }, // import-check.cjs: a company without locations (first-run guide, empty state)
   setImportApplyFailures: (n) => { importApplyFailures = n },
   importApplies, // import-check.cjs
@@ -768,6 +904,10 @@ module.exports = {
   setOvwVisitsFail: (v) => { ovwVisitsFail = v }, // rms-overview-check.cjs: GET /rms-overview/visits answers 500
   resetWarranties: () => { warrantiesDb = seedWarranties(); warrantyNextId = 100; warrantiesFail = false; warrantyPosts.length = 0; warrantyPuts.length = 0; warrantyDeletes.length = 0 }, // warranties-check.cjs
   setWarrantiesFail: (v) => { warrantiesFail = v },
+  resetRecords: () => { recordsDb = seedRecords(); recordNextId = 100; recordsFail = false; recordPosts.length = 0; recordDeletes.length = 0; pdfRequests.length = 0 }, // logbook-check.cjs
+  setRecordsFail: (v) => { recordsFail = v },
+  elevatorPuts, // location-profile-check.cjs (rename)
+  recordPosts, recordDeletes, pdfRequests, // bodies of POST, ids of DELETE /api/elevator-records, URLs of GET .../logbook/pdf
   warrantyPosts, warrantyPuts, warrantyDeletes, // bodies of POST/PUT and ids of DELETE /api/warranties
   setDeadlines: (v) => { deadlinesFixture = v }, // rms-deadlines-check.cjs: fixture of GET /rms/deadlines (null = default)
   setVerify: (v) => { sigVerify = v },
@@ -783,6 +923,7 @@ module.exports = {
     const req = route.request()
     const url = new URL(req.url())
     if (url.pathname === '/api/company/export' && req.method() === 'GET') return route.fulfill({ status: 200, contentType: 'application/zip', headers: { 'Content-Disposition': 'attachment; filename="liftelo-export-company-1-20261110.zip"' }, body: 'PK-fake-zip' })
+    if (req.method() === 'GET' && /^(\/api)+\/elevators\/\d+\/logbook\/pdf/.test(url.pathname)) { pdfRequests.push(url.pathname + url.search); return route.fulfill({ status: 200, contentType: 'application/pdf', body: '%PDF-1.4 fake' }) }
     if (req.resourceType() === 'document' || req.resourceType() === 'script') return route.continue()
     if (url.pathname.startsWith('/api/uploads')) return route.fulfill({ status: 404, body: '' })
     if (req.method() === 'GET' && /^\/api\/import\/template\.(xlsx|csv)$/.test(url.pathname)) {
@@ -797,7 +938,10 @@ module.exports = {
     }
     if (req.method() === 'PUT' && url.pathname === '/api/users/me/language') { try { userLanguage = JSON.parse(req.postData()).language } catch { /* ignore */ } } // like the real backend: the account language is persisted
     if (req.method() === 'POST' && (url.pathname === '/api/elevators/qr-labels' || url.pathname.startsWith('/api/findings'))) url.searchParams.set('__body', req.postData() || '{}')
+    if (req.method() === 'POST' && url.pathname === '/api/elevator-records') url.searchParams.set('__body', req.postData() || '{}')
     if (['POST', 'PUT'].includes(req.method()) && url.pathname.startsWith('/api/warranties')) url.searchParams.set('__body', req.postData() || '{}')
+    if (req.method() === 'PUT' && /^\/api\/elevators\/\d+$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
+    if (req.method() === 'POST' && /^\/api\/locations\/\d+\/elevators$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && url.pathname === '/api/company/branding') url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && /^\/api\/work-orders\/\d+\/items$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
     if (['POST', 'PATCH'].includes(req.method()) && (url.pathname === '/api/work-orders' || url.pathname.startsWith('/api/work-order-recurrences'))) url.searchParams.set('__body', req.postData() || '{}')

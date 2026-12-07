@@ -70,7 +70,10 @@
     "descriptionRequired": "Describe what is wrong with {{elevator}} before saving.",
     "toastMissing": "Describe the fault for every elevator that needs repair.",
     "duplicateWarning": "{{elevator}} already has an open fault in the category \"{{category}}\": {{description}} Add a new one only if it is a different fault.",
-    "skipNew": "It is the same fault as the open one - do not add a new fault"
+    "skipNew": "It is the same fault as the open one - do not add a new fault",
+    "addAnother": "Add another fault",
+    "extraTitle": "Fault {{n}}",
+    "removeExtra": "Remove fault {{n}}"
   },
   "detail": {
     "title": "Fault",
@@ -97,11 +100,14 @@
       "parts_ordered": "Parts ordered",
       "resolved": "Marked as resolved",
       "reopened": "Reopened",
-      "work_order_created": "Work order #{{id}} created"
+      "work_order_created": "Work order #{{id}} created",
+      "resolvedByIntervention": "Resolved by intervention #{{id}}",
+      "closedByAdmin": "Closed by admin: {{reason}}"
     },
     "byUser": "by {{name}}",
     "openLocation": "Open location",
-    "viewElevatorHistory": "All faults of this elevator"
+    "viewElevatorHistory": "All faults of this elevator",
+    "viewElevatorHistory_escalator": "All faults of this escalator"
   },
   "actions": {
     "title": "Update",
@@ -115,7 +121,14 @@
     "resolve": "Mark resolved",
     "reopen": "Reopen",
     "saved": "Saved.",
-    "adminOnly": "Only an administrator can change the status. You can add notes."
+    "adminOnly": "Only an administrator can change the status. You can add notes.",
+    "closeFault": "Close fault (remove from list)",
+    "closeReasonLabel": "Reason for closing",
+    "closeHint": "The fault stays in the history. A reason of at least 5 characters is required.",
+    "closeReasonPlaceholder": "Why is this fault being closed?",
+    "closeCounter": "At least {{min}} characters ({{n}}/{{min}})",
+    "closeConfirm": "Close fault",
+    "closeCancel": "Cancel"
   },
   "toOrder": {
     "title": "Parts to order",
@@ -167,21 +180,10 @@
     "none": "No open faults on this elevator",
     "sheetTitle_one": "{{count}} open fault",
     "sheetTitle_other": "{{count}} open faults",
-    "sheetMore": "+{{count}} more on the elevator page"
-  },
-  "notice": {
-    "title_one": "Open fault on this elevator",
-    "title_other": "Open faults on this elevator",
-    "hintRms": "Only add a new fault below if it is something new.",
-    "hintIntervention": "For each fault choose: still present or fixed.",
-    "stillPresent": "Still present",
-    "fixed": "Fixed in this visit",
-    "fixedAdminHint": "It will be marked as resolved with this intervention.",
-    "fixedTechnicianHint": "The office will be told and confirms before it is closed.",
-    "open": "Open",
-    "hintRmsFixed": "For each fault choose: still present or fixed in this visit. Only add a new fault below if it is something new.",
-    "fixedAdminHintRms": "It will be marked as resolved with this RMS visit.",
-    "fixedTechnicianHintRms": "The office will be told and confirms before it is closed."
+    "sheetMore": "+{{count}} more on the elevator page",
+    "title_escalator": "Open faults on this escalator",
+    "none_escalator": "No open faults on this escalator",
+    "sheetMore_escalator": "+{{count}} more on the escalator page"
   },
   "workOrder": {
     "create": "Create work order",
@@ -193,5 +195,32 @@
       "in_service": "normal (elevator in service)",
       "recommendation": "low (recommendation)"
     }
+  },
+  "rmsSummary": {
+    "title_one": "There is {{count}} open fault at this location",
+    "title_other": "There are {{count}} open faults at this location",
+    "title_mixed_one": "There is {{count}} open fault at this location",
+    "title_mixed_other": "There are {{count}} open faults at this location",
+    "hint": "Under each elevator below, answer every open fault of the elevators in this RMS.",
+    "show": "Show",
+    "hide": "Hide",
+    "hint_mixed": "Under each unit below, answer every open fault of the units in this RMS."
+  },
+  "answers": {
+    "title_one": "Open fault on this elevator - answer required",
+    "title_other": "Open faults on this elevator - answer required",
+    "title_escalator_one": "Open fault on this escalator - answer required",
+    "title_escalator_other": "Open faults on this escalator - answer required",
+    "hint": "For each fault choose what you saw today. An RMS cannot close a fault: do that with an intervention.",
+    "still_present": "Still the same",
+    "waiting_part": "Waiting for part",
+    "in_progress": "In progress",
+    "required": "Choose an answer for this fault.",
+    "toastMissing_one": "Answer the open fault before saving ({{count}} missing).",
+    "toastMissing_other": "Answer every open fault before saving ({{count}} missing)."
+  },
+  "resolveList": {
+    "title": "This intervention resolves:",
+    "hint": "Tick the faults you fixed. They are closed when you save, with a link to this intervention."
   }
 }

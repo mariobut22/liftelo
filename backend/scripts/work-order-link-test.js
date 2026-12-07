@@ -76,7 +76,7 @@ async function main() {
   check('a second work order can be linked to the same fault', second.status === 201);
   const f3 = await api('GET', `/api/findings/${fA}`, { cookie: c.adminA });
   check('detail lists both work orders', f3.body.work_orders?.length === 2);
-  const resolve = await api('POST', `/api/findings/${fA}/events`, { cookie: c.adminA, json: { event_type: 'resolved' } });
+  const resolve = await api('POST', `/api/findings/${fA}/events`, { cookie: c.adminA, json: { event_type: 'resolved', note: 'close reason here' } });
   check('resolving the fault still works with link events in history', resolve.status === 201 || resolve.status === 200, JSON.stringify(resolve.body));
   const f4 = await api('GET', `/api/findings/${fA}`, { cookie: c.adminA });
   check('derived state resolved (link events carry no state)', f4.body.state === 'resolved');

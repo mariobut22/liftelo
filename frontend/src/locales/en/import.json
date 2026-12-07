@@ -13,7 +13,7 @@
   },
   "upload": {
     "title": "Download the template and upload your file",
-    "templateHint": "Fill in one row per elevator and repeat the building columns on each row. Rows with the same name and address become one building with several elevators. A row without an elevator creates only the building.",
+    "templateHint": "Fill in one row per elevator or escalator and repeat the building columns on each row. The optional Type column says elevator (default) or escalator. Rows with the same name and address become one building with several units. A row without an elevator creates only the building.",
     "downloadXlsx": "Download Excel template",
     "downloadCsv": "Download CSV template",
     "limits": "Excel (.xlsx) or CSV (.csv) file, up to 2 MB and 500 rows. Required columns: Name and Address.",
@@ -36,7 +36,7 @@
       "warning": "Warnings",
       "error": "Errors"
     },
-    "willCreate": "Will be created: {{locations}} buildings and {{elevators}} elevators.",
+    "willCreate": "Will be created: {{locations}} buildings and {{elevators}} elevators and escalators.",
     "skippedRows": "Rows skipped: {{number}}",
     "onlyProblems": "Show only rows with problems",
     "includeWarnings": "Also import rows with warnings (for example buildings that already exist)",
@@ -49,7 +49,7 @@
       "status": "Status",
       "building": "Building",
       "address": "Address",
-      "elevator": "Elevator",
+      "elevator": "Elevator / escalator",
       "notes": "Notes"
     },
     "status": {
@@ -62,7 +62,7 @@
   },
   "confirm": {
     "title": "Confirm the import",
-    "summary": "You are about to create {{locations}} buildings and {{elevators}} elevators.",
+    "summary": "You are about to create {{locations}} buildings and {{elevators}} elevators and escalators.",
     "skipped": "Rows that will be skipped: {{number}}.",
     "mapNote": "Map positions are not imported. Use \"Locate on map\" on a building afterwards.",
     "start": "Import now",
@@ -71,7 +71,7 @@
   },
   "result": {
     "title": "Import finished",
-    "created": "Created: {{locations}} buildings and {{elevators}} elevators.",
+    "created": "Created: {{locations}} buildings and {{elevators}} elevators and escalators.",
     "skipped": "Rows skipped: {{number}}.",
     "replay": "This import was already completed. Nothing was created twice.",
     "goToLocations": "Go to locations",
@@ -87,7 +87,8 @@
     "location_exists": "This building already exists (same name and address). It is skipped.",
     "duplicate_elevator_in_file": "The elevator \"{{label}}\" appears more than once in this building. It is skipped.",
     "location_value_differs": "{{field}} differs from the first row of this building. The first value is used.",
-    "elevator_limit_exceeded": "This elevator does not fit into your plan limit of {{limit}} elevators."
+    "elevator_limit_exceeded": "This elevator or escalator does not fit into your plan limit of {{limit}} elevators and escalators.",
+    "invalid_unit_type": "The type must be elevator or escalator (or empty)."
   },
   "fields": {
     "name": "Name",
@@ -104,7 +105,8 @@
     "cabin_door_type": "Cabin door type",
     "lock_type": "Lock type",
     "machine_room_key": "Elevator machine room key",
-    "comment": "Comment"
+    "comment": "Comment",
+    "unit_type": "Type"
   },
   "entry": {
     "button": "Import from Excel",

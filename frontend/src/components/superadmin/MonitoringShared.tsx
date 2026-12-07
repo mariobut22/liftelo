@@ -2,16 +2,20 @@ import type { ReactNode } from 'react'
 import type { UseQueryResult } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
+import { ServerOff } from 'lucide-react'
+
 import { Button } from '../ui/button'
+import EmptyState from '../ui/empty-state'
+import { CardSkeleton, KpiSkeleton, ListSkeleton } from '../ui/skeletons'
 import { cn } from '../../lib/utils'
 
 /** Card used by all monitoring panels (same look as the cards on the dashboard). */
 export function PanelCard({ title, aside, children, className }: { title?: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn('rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:p-6', className)}>
+    <section className={cn('rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6', className)}>
       {title || aside ? (
         <div className="mb-3 flex items-start justify-between gap-2">
-          {title ? <h2 className="text-lg font-medium text-gray-700">{title}</h2> : <span />}
+          {title ? <h2 className="text-lg font-semibold text-zinc-900">{title}</h2> : <span />}
           {aside}
         </div>
       ) : null}
@@ -22,8 +26,8 @@ export function PanelCard({ title, aside, children, className }: { title?: strin
 
 export function Stat({ label, value, hint, tone = 'default' }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'default' | 'good' | 'warn' | 'bad' }) {
   return (
-    <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-      <p className="text-xs text-gray-500">{label}</p>
+    <div className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
+      <p className="text-xs text-zinc-500 sm:text-sm">{label}</p>
       <p
         className={cn(
           'mt-1 text-2xl font-semibold tabular-nums text-zinc-900',
@@ -34,25 +38,40 @@ export function Stat({ label, value, hint, tone = 'default' }: { label: string; 
       >
         {value}
       </p>
-      {hint ? <p className="mt-1 text-xs text-gray-500">{hint}</p> : null}
+      {hint ? <p className="mt-1 text-xs text-zinc-500">{hint}</p> : null}
     </div>
   )
 }
 
 /** Loading / error (translated ApiError message) / retry wrapper around a TanStack query. */
-export function QueryBoundary<T>({ query, children }: { query: UseQueryResult<T, Error>; children: (data: T) => ReactNode }) {
+export function QueryBoundary<T>({ query, children, list = false }: { query: UseQueryResult<T, Error>; children: (data: T) => ReactNode; /** inside a card: a few list rows instead of KPI tiles + card */ list?: boolean }) {
   const { t } = useTranslation('superadmin')
   if (query.isLoading) {
-    return <p className="py-10 text-center text-sm text-gray-500">{t('monitoring.loading')}</p>
+    return (
+      <div className="space-y-4 sm:space-y-6" aria-busy="true" data-testid="panel-skeleton">
+        <span role="status" className="sr-only">{t('monitoring.loading')}</span>
+        {list ? (
+          <ListSkeleton rows={3} />
+        ) : (
+          <>
+            <KpiSkeleton />
+            <CardSkeleton rows={3} />
+          </>
+        )}
+      </div>
+    )
   }
   if (query.isError || !query.data) {
     return (
-      <div className="flex flex-col items-center gap-3 py-10 text-center">
-        <p className="text-sm text-rose-600">{query.error?.message || t('monitoring.loadError')}</p>
-        <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
-          {t('superadminDashboard.retry')}
-        </Button>
-      </div>
+      <EmptyState
+        icon={ServerOff}
+        title={query.error?.message || t('monitoring.loadError')}
+        action={
+          <Button variant="outline" onClick={() => void query.refetch()}>
+            {t('superadminDashboard.retry')}
+          </Button>
+        }
+      />
     )
   }
   return <>{children(query.data)}</>
@@ -70,7 +89,7 @@ export function BarChart({ values, labels, barClass, ariaLabel }: { values: numb
             className={cn('w-full rounded-t', barClass, value === 0 && 'opacity-30')}
             style={{ height: `${Math.max(value === 0 ? 2 : 6, (value / max) * 100 * 0.78)}%` }}
           />
-          <span className={cn('w-full truncate text-center text-[10px] text-gray-500', index % 2 === 1 && 'max-sm:invisible')}>{labels[index]}</span>
+          <span className={cn('w-full truncate text-center text-[10px] text-zinc-500', index % 2 === 1 && 'max-sm:invisible')}>{labels[index]}</span>
         </div>
       ))}
     </div>

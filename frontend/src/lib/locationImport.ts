@@ -20,6 +20,7 @@ export type ImportPreviewRow = {
   name: string
   address: string
   elevator: string | null
+  unit_type?: 'elevator' | 'escalator'
   messages: ImportRowMessage[]
 }
 

@@ -1,5 +1,7 @@
 import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
+import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { cn } from '../../lib/utils'
 
@@ -47,8 +49,12 @@ function useVisualViewportVars() {
 
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, ...props }, ref) => {
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & {
+    /** Hide the corner close button (only for dialogs that must not be dismissed or bring their own chrome). */
+    hideClose?: boolean
+  }
+>(({ className, children, hideClose = false, ...props }, ref) => {
+  const { t } = useTranslation()
   useVisualViewportVars()
   return (
   <DialogPortal>
@@ -60,7 +66,18 @@ const DialogContent = React.forwardRef<
         className
       )}
       {...props}
-    />
+    >
+      {children}
+      {hideClose ? null : (
+        <DialogPrimitive.Close
+          aria-label={t('common:actions.close')}
+          data-testid="dialog-close"
+          className="absolute right-2 top-2 z-10 inline-flex h-11 w-11 items-center justify-center rounded-lg text-zinc-500 transition-colors hover:bg-zinc-100 hover:text-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </DialogPrimitive.Close>
+      )}
+    </DialogPrimitive.Content>
   </DialogPortal>
   )
 })
@@ -72,7 +89,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn('text-lg font-semibold text-zinc-900', className)}
+    className={cn('pr-8 text-lg font-semibold text-zinc-900', className)}
     {...props}
   />
 ))

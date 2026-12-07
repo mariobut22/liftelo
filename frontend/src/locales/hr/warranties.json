@@ -98,7 +98,8 @@
     "saveFailed": "Jamstvo se nije moglo spremiti."
   },
   "notice": {
-    "active": "Jamstvo aktivno na ovom dizalu: {{title}} do {{date}} — popravak je možda pokriven jamstvom"
+    "active": "Jamstvo aktivno na ovom dizalu: {{title}} do {{date}} — popravak je možda pokriven jamstvom",
+    "active_escalator": "Jamstvo aktivno na ovom eskalatoru: {{title}} do {{date}} — popravak je možda pokriven jamstvom"
   },
   "home": {
     "title": "Jamstva",
