@@ -621,7 +621,7 @@ function InterventionForm({ draft, presetLocationId: presetLocationProp, presetE
                     <UnitTypeBadge unit={unitOf(field.elevator_id)} />
                     <select
                       {...register(`elevator_items.${index}.status` as const)}
-                      className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
+                      className="w-full min-w-0 max-w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
                     >
                       {statusOptions.map((option) => (
                         <option key={option} value={option}>

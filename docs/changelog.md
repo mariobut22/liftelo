@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Forme RMS i intervencije: padajući status po dizalu ne prelazi rub kartice
+- **Tko:** project lead · **Mario:** screenshot s mobitela (tamni način): izbornik statusa pod dizalom bio je širi od kartice. `RmsForm.tsx` i `InterventionForm.tsx`: select statusa po dizalu je `w-full min-w-0 max-w-full` (dugi nazivi kao "Potreban popravak - dizalo nije u funkciji" se skraćuju unutar kartice). Samo CSS.
+
 ## 2026-12-07 – Status intervencije: šifra u bazi je sada `Intervencija`
 - **Tko:** project lead · **Mario:** "šifru u bazi prebaci u Intervencija, uredno". Vrijednost spremljena u `interventions.status` / `intervention_items.status` je `Intervencija` (prikaz: hr "Intervencija", en "Intervention"). Sudara li se s čime: ne, nijedan drugi status ni kod ne uspoređuje tu riječ (naziv dokumenta u `pdfFilename.js` je odvojena stvar).
 - Raniji spremljeni naziv `Izolirani slučaj` (samo moguće testne intervencije na stagingu) i dalje se čita kao isti status (`LEGACY_ISOLATED_CASE` u `lib/rmsStatus.ts`, ključ u `backend/utils/i18n/statusLabels.js`), bez migracije, jer su zapisi povijesti INSERT-only i ne prepisuju se. Nema produkcijskih podataka s tom vrijednošću (nije izdano).
