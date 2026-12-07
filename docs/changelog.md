@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Izdanje na produkciju (PR #14) i migracije 12c/12d/12e
+- **Tko:** project lead · **Mario:** merge PR #14 (develop → main), deploy uspio. Production migrate: `release_2026_12c` pokrenuo Mario (production); `12d` i `12e` Mario je pokrenuo, ali su greškom otišle na STAGING (mobilna aplikacija GitHuba šalje zadani target); na produkciju ih je pokrenuo project lead preko `gh api` (ref `develop`, target production, potvrda, uz Marijin izričit zahtjev). Svaki run napravio je provjereni backup baze i uploadsa prije primjene; cijene provjerene (14900, 29900, 64900). SQL izlaz (brojevi NULL/duplikata iz 12d) piše se u datoteku na serveru, ne u GitHub log.
+- **Odluka (Mario):** eskalatori se broje u isti limit kao dizala; zabilježeno u `docs/decisions.md` i `docs/project-status.md`.
+
 ## 2026-12-07 – Popravak: potpisi nestajali nakon potpisivanja (mobitel)
 - **Tko:** project lead · **Mario:** screenshot, potpisi su nestali čim se potpiše.
 - **Uzrok:** biblioteka `react-signature-canvas` briše platno na SVAKI `resize` događaj prozora (`clearOnResize` je zadano uključen). Mobilni preglednici šalju `resize` kad se traka preglednika sklopi/otvori, kad se otvori tipkovnica (npr. dok se upisuje ime klijenta) ili pri skrolanju, pa se potpis izbrisao odmah nakon crtanja. Reproducirano: bez popravka 5161 → 0 točkica nakon običnog `resize` događaja.
