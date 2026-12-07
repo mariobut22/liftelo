@@ -1204,8 +1204,8 @@ export interface CreateRmsPayload {
   }>
   /** Defects found on elevators whose item has a repair status (see lib/findings.ts) */
   findings?: FindingRequestEntry[]
-  /** Already open faults reported as fixed in this visit (the server decides resolve vs. comment by role) */
-  finding_updates?: Array<{ finding_id: number; action: 'fixed' }>
+  /** One answer per open fault of the included elevators. An RMS never resolves a fault (the server ignores a legacy 'fixed'). */
+  finding_updates?: Array<{ finding_id: number; action: 'still_present' | 'waiting_part' | 'in_progress' }>
 }
 
 export interface CreateWorkOrderItem {
@@ -1253,7 +1253,7 @@ export interface CreateInterventionPayload {
   findings?: FindingRequestEntry[]
   /** Work / material table rows (sent as a JSON string); locked once the intervention is signed */
   work_lines?: WorkLinePayload[]
-  /** Already open faults reported as fixed in this intervention (sent as a JSON string; the server decides resolve vs. comment by role) */
+  /** Open faults this intervention resolves ("This intervention resolves:" ticks); sent as a JSON string, each gets a resolved event linked to the intervention */
   finding_updates?: Array<{ finding_id: number; action: 'fixed' }>
   /** UUID generated once per record; every retry re-sends the same id so the server never stores it twice */
   client_request_id?: string
@@ -1270,19 +1270,6 @@ export function createRms(payload: CreateRmsPayload) {
     body: JSON.stringify(payload),
     signal: onlineRequestSignal(),
   })
-}
-
-/** "Prefill from last RMS": comments per elevator + general note of the most recent visits of the location (never signatures/photos/dates/findings). */
-export interface RmsPrefill {
-  found: boolean
-  visit_id?: number
-  visit_date?: string
-  notes_general?: string
-  items?: Array<{ elevator_label: string; comment: string; visit_id: number }>
-}
-
-export function getRmsPrefill(locationId: number) {
-  return apiFetch<RmsPrefill>(`/api/rms-visits/prefill/location/${locationId}`, { signal: onlineRequestSignal() })
 }
 
 /** "Prefill from last intervention of this elevator": description, that elevator's comment and the work / material lines. */

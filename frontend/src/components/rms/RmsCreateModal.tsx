@@ -21,17 +21,18 @@ import useAuthStore from '../../store/authStore'
 import { useCreateRms } from '../../hooks/mutations/useCreateRms'
 import SignaturePad, { type SignaturePadHandle } from '../SignaturePad'
 import ClientSignatureBlock, { type ClientSignatureBlockHandle } from '../signature/ClientSignatureBlock'
-import i18n, { getLocale } from '../../i18n'
+import i18n from '../../i18n'
 import { evaluateClientSignature } from '../../lib/reportSignatures'
-import { getRmsPrefill, signReport, type CreateRmsPayload } from '../../services/api'
+import { signReport, type CreateRmsPayload } from '../../services/api'
 import { canQueueOffline, enqueueItem, isNetworkFailure, isOffline, newRecordId, signatureBlob } from '../../lib/offline/enqueue'
 import { RMS_STATUS } from '../../lib/rmsStatus'
 import FindingFields from '../findings/FindingFields'
-import OpenFaultsNotice from '../findings/OpenFaultsNotice'
+import OpenFaultsSummary from '../findings/OpenFaultsSummary'
+import RmsFaultAnswers from '../findings/RmsFaultAnswers'
 import WarrantyNotice from '../warranties/WarrantyNotice'
 import { useActiveWarrantiesForLocation } from '../../hooks/queries/useWarranties'
 import { useOpenFindingsForLocation } from '../../hooks/queries/useFindings'
-import { buildFindingEntries, emptyFindingDraft, isRepairStatus, missingFindingDescriptions, useFindingsRole, type FindingDraft } from '../../lib/findings'
+import { buildFindingEntries, emptyFindingDraft, faultsOfElevator, isRepairStatus, missingFindingDescriptions, unansweredFaultIds, type FindingDraft, type RmsFaultAnswer } from '../../lib/findings'
 
 const statusOptions = [
   { value: RMS_STATUS.ok, labelKey: 'create.statusOptions.ok' },
@@ -107,9 +108,10 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
   const [isSigning, setIsSigning] = useState(false)
   // set when the user tried to save with a repair status but no description of the fault
   const [showFindingErrors, setShowFindingErrors] = useState(false)
-  // already open faults answered "fixed in this visit" (default = still present, nothing is sent)
-  const [fixedFindingIds, setFixedFindingIds] = useState<number[]>([])
-  const [prefillLoading, setPrefillLoading] = useState(false)
+  // answer per already open fault (required for every fault of the elevators in this RMS; an RMS never resolves a fault)
+  const [faultAnswers, setFaultAnswers] = useState<Record<number, RmsFaultAnswer | undefined>>({})
+  // set when the user tried to save with unanswered open faults
+  const [showAnswerErrors, setShowAnswerErrors] = useState(false)
   const techSignatureRef = useRef<SignaturePadHandle | null>(null)
   const clientBlockRef = useRef<ClientSignatureBlockHandle | null>(null)
   // one id per record: every retry (also after a lost connection) re-sends it, so the server never stores the visit twice
@@ -144,8 +146,8 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
   const unitsCtx = setCtx(elevators) // 'mixed' once the location has an escalator (generic "units" wording)
   const unitOf = (id?: number) => (id ? elevators?.find((elevator) => elevator.id === id) : undefined)
   const warrantiesFor = (label: string) => (activeWarrantyData?.items ?? []).filter((warranty) => warranty.elevator_label === label)
-  const findingsRole = useFindingsRole()
-  const openFaultsFor = (label: string) => (openFaultsData?.items ?? []).filter((fault) => fault.elevator_label === label)
+  const openFaults = openFaultsData?.items ?? []
+  const openFaultsFor = (elevator: { elevator_id?: number; elevator_label: string }) => faultsOfElevator(openFaults, elevator)
   const { fields, replace, append } = useFieldArray({ control, name: 'items' })
   const watchedItems = watch('items')
   // Exact-elevator preselection (QR scan): only that elevator, until the user adds the others
@@ -188,32 +190,6 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
       }))
     )
   }, [elevators, replace, presetElevatorId, presetLocationId, selectedLocationId])
-
-  // "Prefill from last RMS": copies comments (per elevator) and the general note into EMPTY fields only; statuses, dates, signatures,
-  // photos and faults are never copied. Nothing is saved: the user edits and saves a new visit as usual.
-  const prefillFromLast = async () => {
-    if (!selectedLocationId || prefillLoading) return
-    setPrefillLoading(true)
-    try {
-      const data = await getRmsPrefill(selectedLocationId)
-      if (!data.found) {
-        toast.info(t('create.prefill.nothing'))
-        return
-      }
-      const lastComments = new Map((data.items ?? []).map((item) => [item.elevator_label, item.comment]))
-      ;(watch('items') ?? []).forEach((item, index) => {
-        const comment = lastComments.get(item.elevator_label)
-        if (comment && !item.comment?.trim()) setValue(`items.${index}.comment`, comment, { shouldDirty: true })
-      })
-      if (data.notes_general && !watch('notes')?.trim()) setValue('notes', data.notes_general, { shouldDirty: true })
-      const date = data.visit_date ? new Date(data.visit_date).toLocaleDateString(getLocale()) : ''
-      toast.success(t('create.prefill.done', { date }))
-    } catch {
-      toast.error(t('create.prefill.failed'))
-    } finally {
-      setPrefillLoading(false)
-    }
-  }
 
   const addOtherElevators = () => {
     showAllRef.current = true
@@ -279,6 +255,15 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
       return
     }
 
+    // Every open fault of the elevators in this RMS needs an answer (still the same / waiting for part / in progress)
+    const unanswered = unansweredFaultIds(openFaults, values.items, faultAnswers)
+    if (unanswered.length > 0) {
+      setShowAnswerErrors(true)
+      toast.error(tFindings('answers.toastMissing', { count: unanswered.length }))
+      window.setTimeout(() => document.querySelector('[data-unanswered="true"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50)
+      return
+    }
+
     // The technician signature locks the report; the client signs now (name + role required) or later. Check BEFORE anything is
     // created so a retry never leaves a half-done visit
     const techSignature = techSignatureRef.current?.getPngDataUrl() || null
@@ -307,11 +292,10 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
       findings: buildFindingEntries(values.items),
     }
     if (payload.findings?.length === 0) delete payload.findings
-    const reportedFixed = values.items
-      .flatMap((item) => openFaultsFor(item.elevator_label))
-      .filter((fault) => fixedFindingIds.includes(fault.id))
-      .map((fault) => ({ finding_id: fault.id, action: 'fixed' as const }))
-    if (reportedFixed.length > 0) payload.finding_updates = reportedFixed
+    const answered = values.items
+      .flatMap((item) => openFaultsFor(item))
+      .flatMap((fault) => (faultAnswers[fault.id] ? [{ finding_id: fault.id, action: faultAnswers[fault.id] as RmsFaultAnswer }] : []))
+    if (answered.length > 0) payload.finding_updates = answered
 
     // No connection (or it dies halfway): keep the whole entry on this device, it is sent automatically later
     const saveOnDevice = async (serverId: number | null, afterFailedAttempt: boolean) => {
@@ -383,7 +367,8 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
       setIsSigned(false)
       setIsSigning(false)
       setShowFindingErrors(false)
-      setFixedFindingIds([])
+      setFaultAnswers({})
+      setShowAnswerErrors(false)
       requestIdRef.current = newRecordId()
       techSignatureRef.current?.clear()
       clientBlockRef.current?.clear()
@@ -454,6 +439,8 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
                 </FormGrid>
               </FormSection>
 
+            {selectedLocationId ? <OpenFaultsSummary faults={openFaults} units={elevators} /> : null}
+
             <FormSection title={t('create.sections.periods.title')} description={t('create.sections.periods.description')}>
                 <FormGrid columns={1}>
                   <div className="space-y-2">
@@ -483,14 +470,6 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
               </FormSection>
 
               <FormSection title={t('create.sections.elevators.title', { context: unitsCtx })} description={t('create.sections.elevators.description', { context: unitsCtx })}>
-                {selectedLocationId && fields.length > 0 ? (
-                  <div className="space-y-1">
-                    <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" onClick={prefillFromLast} disabled={prefillLoading} data-testid="prefill-rms">
-                      {prefillLoading ? t('create.prefill.loading') : t('create.prefill.button')}
-                    </Button>
-                    <p className="text-xs text-zinc-500">{t('create.prefill.hint')}</p>
-                  </div>
-                ) : null}
                 {elevatorsLoading ? (
                   <div className="text-sm text-zinc-500">{t('create.loading.elevators', { context: unitsCtx })}</div>
                 ) : fields.length === 0 ? (
@@ -517,22 +496,19 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
                           className="flex-1 min-w-[220px]"
                         />
                         <WarrantyNotice warranties={warrantiesFor(field.elevator_label)} elevatorLabel={field.elevator_label} unit={unitOf(field.elevator_id)} />
-                        <OpenFaultsNotice
+                        <RmsFaultAnswers
                           idPrefix={`rms-open-${index}`}
                           elevatorLabel={field.elevator_label}
                           unit={unitOf(field.elevator_id)}
-                          faults={openFaultsFor(field.elevator_label)}
-                          mode="rms"
-                          role={findingsRole}
-                          fixedIds={fixedFindingIds}
-                          onToggleFixed={(id, fixed) =>
-                            setFixedFindingIds((prev) => (fixed ? [...new Set([...prev, id])] : prev.filter((value) => value !== id)))
-                          }
+                          faults={openFaultsFor(field)}
+                          answers={faultAnswers}
+                          showErrors={showAnswerErrors}
+                          onAnswer={(id, answer) => setFaultAnswers((prev) => ({ ...prev, [id]: answer }))}
                         />
                         {isRepairStatus(watchedItems?.[index]?.status) ? (
                           <FindingFields
                             idPrefix={`rms-finding-${index}`}
-                            openFaults={openFaultsFor(field.elevator_label)}
+                            openFaults={openFaultsFor(field)}
                             elevatorLabel={field.elevator_label}
                             status={watchedItems[index].status}
                             values={watchedItems[index]}

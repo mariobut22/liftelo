@@ -170,6 +170,8 @@ const findingsByLocation = () => {
 const findingEvent = (role, f, body) => {
   if (body.event_type !== 'comment' && role !== 'admin') return { __status: 403, body: { error: 'x', code: 'findings_admin_only' } }
   const to = { status_changed: body.state, parts_ordered: 'waiting_part', resolved: 'resolved', reopened: 'open', comment: null }[body.event_type]
+  // admin manual close needs a reason of at least 5 characters (backend: 400 finding_close_reason_required)
+  if (body.event_type === 'resolved' && String(body.note || '').trim().length < 5) return { __status: 400, body: { error: 'x', code: 'finding_close_reason_required' } }
   if (body.event_type === 'reopened' && f.state !== 'resolved') return { __status: 409, body: { error: 'x', code: 'invalid_finding_transition' } }
   if (to) { f.state = to; if (to === 'resolved') f.resolved_at = new Date().toISOString() }
   if (body.event_type === 'parts_ordered') { f.parts_ordered = true; f.parts_ordered_at = new Date().toISOString() }

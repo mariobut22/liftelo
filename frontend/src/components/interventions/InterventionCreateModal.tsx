@@ -29,13 +29,13 @@ import { canQueueOffline, enqueueItem, isNetworkFailure, isOffline, newRecordId,
 import { RMS_STATUS_VALUES, rmsStatusLabel } from '../../lib/rmsStatus'
 import { useTranslation } from 'react-i18next'
 import FindingFields from '../findings/FindingFields'
-import OpenFaultsNotice from '../findings/OpenFaultsNotice'
+import ResolveFaultsChecklist from '../findings/ResolveFaultsChecklist'
 import WarrantyNotice from '../warranties/WarrantyNotice'
 import { useActiveWarrantiesForLocation } from '../../hooks/queries/useWarranties'
 import { useOpenFindingsForLocation } from '../../hooks/queries/useFindings'
 import WorkLinesField from '../work-lines/WorkLinesField'
 import { countFilledRows, draftsFromWorkLines, toWorkLinePayload, validateWorkLines, type WorkLineDraft } from '../../lib/workLines'
-import { buildFindingEntries, emptyFindingDraft, isRepairStatus, missingFindingDescriptions, useFindingsRole, type FindingDraft } from '../../lib/findings'
+import { buildFindingEntries, emptyFindingDraft, faultsOfElevator, isRepairStatus, missingFindingDescriptions, type FindingDraft } from '../../lib/findings'
 
 interface InterventionFormValues {
   technician: string
@@ -76,9 +76,8 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
   const [isSigning, setIsSigning] = useState(false)
   // set when the user tried to save with a repair status but no description of the fault
   const [showFindingErrors, setShowFindingErrors] = useState(false)
-  // already open faults the technician answered "fixed" for (default = still present, nothing is sent)
-  const [fixedFindingIds, setFixedFindingIds] = useState<number[]>([])
-  const findingsRole = useFindingsRole()
+  // open faults the technician ticked under "This intervention resolves:" (each gets a resolved event linked to this intervention)
+  const [resolvedFindingIds, setResolvedFindingIds] = useState<number[]>([])
   // label of the elevator row whose "prefill from last intervention" request is running
   const [prefillingLabel, setPrefillingLabel] = useState<string | null>(null)
   // work / material table (popup); sent with the create request, locked once the intervention is signed
@@ -116,7 +115,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
   const { data: openFaultsData } = useOpenFindingsForLocation(selectedLocationId)
   const unitsCtx = setCtx(elevators) // 'mixed' once the location has an escalator (generic "units" wording)
   const unitOf = (id?: number) => (id ? elevators?.find((elevator) => elevator.id === id) : undefined)
-  const openFaultsFor = (label: string) => (openFaultsData?.items ?? []).filter((fault) => fault.elevator_label === label)
+  const openFaultsFor = (elevator: { elevator_id?: number; elevator_label: string }) => faultsOfElevator(openFaultsData?.items ?? [], elevator)
   // warranties in force on the chosen location: an info notice per elevator ("repair may be covered"); hidden when unavailable
   const { data: activeWarrantyData } = useActiveWarrantiesForLocation(selectedLocationId)
   const warrantiesFor = (label: string) => (activeWarrantyData?.items ?? []).filter((warranty) => warranty.elevator_label === label)
@@ -282,11 +281,11 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
       client_request_id: requestIdRef.current,
     }
     if (payload.findings?.length === 0) delete payload.findings
-    const reportedFixed = values.elevator_items
-      .flatMap((item) => openFaultsFor(item.elevator_label))
-      .filter((fault) => fixedFindingIds.includes(fault.id))
+    const resolves = values.elevator_items
+      .flatMap((item) => openFaultsFor(item))
+      .filter((fault) => resolvedFindingIds.includes(fault.id))
       .map((fault) => ({ finding_id: fault.id, action: 'fixed' as const }))
-    if (reportedFixed.length > 0) payload.finding_updates = reportedFixed
+    if (resolves.length > 0) payload.finding_updates = resolves
     const workLinePayload = toWorkLinePayload(workLines)
     if (workLinePayload.length > 0) payload.work_lines = workLinePayload
     draftRef.current = { payload, label: location.name }
@@ -415,7 +414,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
       setIsSigned(false)
       setIsSigning(false)
       setShowFindingErrors(false)
-      setFixedFindingIds([])
+      setResolvedFindingIds([])
       setWorkLines([])
       techSignatureRef.current?.clear()
       clientBlockRef.current?.clear()
@@ -533,22 +532,19 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
                       <p className="mt-1 text-xs text-zinc-500">{t('interventions:interventionCreateModal.prefill.hint', { context: unitCtx(unitOf(field.elevator_id)) })}</p>
                     </div>
                     <WarrantyNotice warranties={warrantiesFor(field.elevator_label)} elevatorLabel={field.elevator_label} unit={unitOf(field.elevator_id)} />
-                    <OpenFaultsNotice
+                    <ResolveFaultsChecklist
                       idPrefix={`int-open-${index}`}
                       elevatorLabel={field.elevator_label}
-                      unit={unitOf(field.elevator_id)}
-                      faults={openFaultsFor(field.elevator_label)}
-                      mode="intervention"
-                      role={findingsRole}
-                      fixedIds={fixedFindingIds}
-                      onToggleFixed={(id, fixed) =>
-                        setFixedFindingIds((prev) => (fixed ? [...new Set([...prev, id])] : prev.filter((value) => value !== id)))
+                      faults={openFaultsFor(field)}
+                      resolveIds={resolvedFindingIds}
+                      onToggle={(id, checked) =>
+                        setResolvedFindingIds((prev) => (checked ? [...new Set([...prev, id])] : prev.filter((value) => value !== id)))
                       }
                     />
                     {isRepairStatus(watchedItems?.[index]?.status) ? (
                       <FindingFields
                         idPrefix={`int-finding-${index}`}
-                        openFaults={openFaultsFor(field.elevator_label)}
+                        openFaults={openFaultsFor(field)}
                         elevatorLabel={field.elevator_label}
                         status={watchedItems[index].status}
                         values={watchedItems[index]}

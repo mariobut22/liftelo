@@ -95,6 +95,26 @@ export const missingFindingDescriptions = (
     )
     .map((item) => item.elevator_label)
 
+/** Answers an RMS visit can give for a fault that is open on an included elevator (an RMS never resolves a fault). */
+export const RMS_FAULT_ANSWERS = ['still_present', 'waiting_part', 'in_progress'] as const
+export type RmsFaultAnswer = (typeof RMS_FAULT_ANSWERS)[number]
+
+/** Open faults of ONE elevator: matched by stable id; only faults without an elevator id fall back to the label. */
+export const faultsOfElevator = <F extends { elevator_id: number | null; elevator_label: string }>(
+  faults: F[],
+  elevator: { elevator_id?: number; elevator_label: string }
+): F[] =>
+  faults.filter((fault) =>
+    fault.elevator_id && elevator.elevator_id ? fault.elevator_id === elevator.elevator_id : fault.elevator_label === elevator.elevator_label
+  )
+
+/** Ids of open faults (on the elevators included in the RMS) that have no answer yet - blocks saving. */
+export const unansweredFaultIds = <F extends { id: number; elevator_id: number | null; elevator_label: string }>(
+  faults: F[],
+  items: Array<{ elevator_id?: number; elevator_label: string }>,
+  answers: Record<number, RmsFaultAnswer | undefined>
+): number[] => items.flatMap((item) => faultsOfElevator(faults, item)).filter((fault) => !answers[fault.id]).map((fault) => fault.id)
+
 export type FindingsRole = 'admin' | 'technician' | 'viewer'
 
 /** Role of the signed-in user in the active company (superadmin counts as admin). */

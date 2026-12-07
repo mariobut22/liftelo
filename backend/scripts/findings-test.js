@@ -370,7 +370,7 @@ async function main() {
     && await notifCount(admin2A.id) === nBeforeRes.admin2A && await notifCount(tech2A.id) === nBeforeRes.tech2A);
   one = (await api('GET', `/api/findings/${fOos}`, { cookie: c.adminA })).body;
   check('resolved finding: resolved_at set, state resolved', one.state === 'resolved' && Boolean(one.resolved_at));
-  r = await ev(c.adminA, fOos, { event_type: 'resolved' });
+  r = await ev(c.adminA, fOos, { event_type: 'resolved', note: 'closed for test reasons' });
   check('resolve twice -> 409', r.status === 409);
   r = await ev(c.adminA, fOos, { event_type: 'status_changed', state: 'open' });
   check('status_changed from resolved -> 409', r.status === 409);
@@ -397,7 +397,7 @@ async function main() {
     await count("SELECT COUNT(*) c FROM audit_logs WHERE company_id = ? AND action IN ('finding_status_changed','finding_parts_ordered','finding_resolved','finding_reopened')", [A]) >= 4
     && await count("SELECT COUNT(*) c FROM audit_logs WHERE company_id = ? AND action = 'finding_comment'", [A]) === 0);
   // concurrency: two admins resolve at the same time -> exactly one wins
-  const race = await Promise.all([ev(c.adminA, fIns, { event_type: 'resolved' }), ev(c.admin2A, fIns, { event_type: 'resolved' })]);
+  const race = await Promise.all([ev(c.adminA, fIns, { event_type: 'resolved', note: 'closed for test reasons' }), ev(c.admin2A, fIns, { event_type: 'resolved', note: 'closed for test reasons' })]);
   check('two simultaneous resolves: one 201, one 409', race.map((x) => x.status).sort().join() === '201,409', JSON.stringify(race.map((x) => x.status)));
 
   console.log('\n[append-only]');
@@ -420,7 +420,7 @@ async function main() {
   check("company B cannot read A's finding -> 404", r.status === 404 && r.body?.code === 'finding_not_found');
   const eventsBefore = await count('SELECT COUNT(*) c FROM finding_events WHERE company_id = ?', [A]);
   for (const type of ['resolved', 'comment', 'parts_ordered', 'reopened']) {
-    r = await ev(c.adminB, fOos, { event_type: type, note: 'x' });
+    r = await ev(c.adminB, fOos, { event_type: type, note: 'valid note' });
     check(`company B admin cannot add "${type}" to A's finding -> 404`, r.status === 404 && r.body?.code === 'finding_not_found');
   }
   r = await ev(c.techB, fOos, { event_type: 'comment', note: 'x' });
@@ -449,7 +449,7 @@ async function main() {
   const tRec = await mkF(c.adminA, locT, elT2, 'T2 recommendation', 'recommendation');
   const tOther = await mkF(c.adminA, locT2, elT3, 'T3 other location', 'in_service', { needs_part: true });
   const tResolved = await mkF(c.adminA, locT, elT2, 'T2 old fixed fault', 'out_of_service');
-  await ev(c.adminA, tResolved, { event_type: 'resolved' });
+  await ev(c.adminA, tResolved, { event_type: 'resolved', note: 'closed for test reasons' });
   const tB = await mkF(c.adminB, locB, elB, 'B only fault', 'out_of_service');
 
   r = await api('GET', '/api/findings/by-location', { cookie: c.adminA });
@@ -469,8 +469,8 @@ async function main() {
   check('company B sees only its own location', r.status === 200 && r.body.items.length === 1 && r.body.items[0].location_id === locB && r.body.items[0].open === 3, JSON.stringify(r.body));
   r = await api('GET', '/api/findings/by-location');
   check('anonymous by-location -> 401', r.status === 401);
-  await ev(c.adminA, tRec, { event_type: 'resolved' });
-  await ev(c.adminA, tIns, { event_type: 'resolved' });
+  await ev(c.adminA, tRec, { event_type: 'resolved', note: 'closed for test reasons' });
+  await ev(c.adminA, tIns, { event_type: 'resolved', note: 'closed for test reasons' });
   await ev(c.adminA, tIns, { event_type: 'reopened' });
   r = await api('GET', '/api/findings/by-location', { cookie: c.adminA });
   check('state is derived: resolved drops out, reopened comes back', r.body.items.find((x) => x.location_id === locT)?.open === 2, JSON.stringify(r.body.items.find((x) => x.location_id === locT)));
@@ -538,17 +538,17 @@ async function main() {
   const techInt = r.body.id;
   await sleep(600);
   const evIns = await eventsOf(tIns);
-  check('technician "fixed" = a COMMENT event linked to the intervention, state unchanged (no resolve right)',
-    evIns.length === evBefore + 1 && evIns.at(-1).event_type === 'comment' && evIns.at(-1).state === null && evIns.at(-1).intervention_id === techInt && evIns.at(-1).user_id === techA.id && /#\d+/.test(evIns.at(-1).note), JSON.stringify(evIns.at(-1)));
-  check('finding is still open after the technician report', await stateOf(tIns) === 'open');
+  check('technician "fixed" (ticked in the intervention) = a RESOLVED event linked to the intervention',
+    evIns.length === evBefore + 1 && evIns.at(-1).event_type === 'resolved' && evIns.at(-1).state === 'resolved' && evIns.at(-1).intervention_id === techInt && evIns.at(-1).user_id === techA.id && /#\d+/.test(evIns.at(-1).note), JSON.stringify(evIns.at(-1)));
+  check('finding is resolved after the technician intervention', await stateOf(tIns) === 'resolved');
   check('"still present" wrote nothing and created no new finding', (await eventsOf(tOos)).every((e) => e.intervention_id !== techInt)
     && await count('SELECT COUNT(*) c FROM findings WHERE company_id = ? AND elevator_id = ?', [A, elT1]) === 2);
   const adminNotifs = await notifsOf(adminA.id);
-  check('admins are notified (in-app, link to the finding); recipient language respected',
+  check('admins are notified that it was resolved (in-app, link to the finding); recipient language respected',
     await notifCount(adminA.id) === adminNotifBefore + 1 && await notifCount(admin2A.id) === admin2NotifBefore + 1
-    && adminNotifs.at(-1).link === `/dashboard/findings?id=${tIns}` && adminNotifs.at(-1).title === 'Kvar prijavljen kao popravljen'
-    && (await notifsOf(admin2A.id)).at(-1).title === 'Fault reported as fixed', JSON.stringify(adminNotifs.at(-1)));
-  check('the technician is not notified of his own report', await notifCount(techA.id) === techANotifBefore);
+    && adminNotifs.at(-1).link === `/dashboard/findings?id=${tIns}` && adminNotifs.at(-1).title === 'Kvar riješen'
+    && (await notifsOf(admin2A.id)).at(-1).title === 'Fault resolved', JSON.stringify(adminNotifs.at(-1)));
+  check('the technician is not notified of his own resolve', await notifCount(techA.id) === techANotifBefore);
   r = await api('POST', '/api/interventions', { cookie: c.techA, form: upForm(uid, [{ finding_id: tIns, action: 'fixed' }]) });
   await sleep(300);
   check('replay (same client_request_id) -> duplicate, no second event, no second notification',
@@ -586,7 +586,7 @@ async function main() {
   r = await api('POST', '/api/interventions', { cookie: c.adminA, form: adminInt2 });
   check('reporting an already resolved finding is skipped (no second resolved event, intervention still saved)', r.status === 200 && (await eventsOf(tOos)).length === evNow);
   r = await api('POST', '/api/interventions', { cookie: c.viewerA, form: upForm(uuid(), [{ finding_id: tIns, action: 'fixed' }]) });
-  check('viewer cannot create an intervention (and so cannot report fixed) -> 403', r.status === 403 && r.body?.code === 'viewer_read_only');
+  check('viewer cannot create an intervention (and so cannot resolve faults) -> 403', r.status === 403 && r.body?.code === 'viewer_read_only');
   check('append-only: events of T finding were only inserted (ids ascending, none removed)', (await eventsOf(tOos)).length >= 3);
 
   console.log('\n[several findings for one elevator in one request]');
@@ -634,6 +634,110 @@ async function main() {
     (await api('GET', '/api/findings?state=all&limit=200', { cookie: c.adminB })).body.items.every((x) => !/^(M |Big |Old single|MI )/.test(x.description))
     && await count("SELECT COUNT(*) c FROM findings WHERE company_id = ? AND (description LIKE 'M %' OR description LIKE 'Big %' OR description LIKE 'MI %')", [B]) === 0);
   check('details: total new findings = 4 + 1 + 50 + 2', await count('SELECT COUNT(*) c FROM findings WHERE company_id = ?', [A]) - mBefore === 57);
+
+  console.log('\n[close rules: only an intervention or an admin with a reason resolves; RMS answers per fault]');
+  const locN = await mkLocation(A, `FindLocN-${tag}`);
+  const elN1 = await mkElevator(locN, A, 'N-1');
+  const elN2 = await mkElevator(locN, A, 'N-2');
+  const n1a = await mkF(c.adminA, locN, elN1, 'N1 door fault', 'in_service', { category: 'doors' });
+  const n1b = await mkF(c.adminA, locN, elN1, 'N1 light fault', 'recommendation');
+  const n2 = await mkF(c.adminA, locN, elN2, 'N2 drive fault', 'out_of_service');
+  const nAdmin = await mkF(c.adminA, locN, elN2, 'N2 admin closes this', 'in_service');
+  const nAudit = async (id) => q("SELECT metadata FROM audit_logs WHERE company_id = ? AND action = 'finding_resolved' AND metadata LIKE ?", [A, `%"finding_id":${id}%`]);
+  // admin manual close needs a reason
+  r = await ev(c.adminA, nAdmin, { event_type: 'resolved' });
+  check('admin close without a reason -> 400 finding_close_reason_required', r.status === 400 && r.body?.code === 'finding_close_reason_required' && await stateOf(nAdmin) === 'open', JSON.stringify(r));
+  r = await ev(c.adminA, nAdmin, { event_type: 'resolved', note: 'abc   ' });
+  check('admin close with a 3 character reason (padded with spaces) -> 400', r.status === 400 && r.body?.code === 'finding_close_reason_required');
+  r = await ev(c.adminA, nAdmin, { event_type: 'resolved', note: 'abcd' });
+  check('admin close with a 4 character reason -> 400', r.status === 400 && r.body?.code === 'finding_close_reason_required' && (await q('SELECT id FROM finding_events WHERE finding_id = ? AND event_type = ?', [nAdmin, 'resolved'])).length === 0);
+  r = await ev(c.techA, nAdmin, { event_type: 'resolved', note: 'technician tries to close' });
+  check('technician cannot resolve through the events endpoint -> 403 findings_admin_only', r.status === 403 && r.body?.code === 'findings_admin_only' && await stateOf(nAdmin) === 'open');
+  r = await ev(c.techA, nAdmin, { event_type: 'status_changed', state: 'in_progress' });
+  check('technician cannot change the state through the events endpoint -> 403', r.status === 403 && await stateOf(nAdmin) === 'open');
+  r = await ev(c.techA, nAdmin, { event_type: 'comment', note: 'still broken' });
+  check('technician can still add a comment -> 201', r.status === 201);
+  r = await ev(c.adminA, nAdmin, { event_type: 'resolved', note: 'duplicate of N2 drive fault' });
+  check('admin close with a 5+ character reason -> 201, resolved', r.status === 201 && r.body.state === 'resolved' && await stateOf(nAdmin) === 'resolved');
+  const closeEv = (await eventsOf(nAdmin)).find((e) => e.event_type === 'resolved');
+  check('close event stores the reason as note, no intervention link, by the admin', closeEv?.note === 'duplicate of N2 drive fault' && closeEv.intervention_id === null && closeEv.user_id === adminA.id, JSON.stringify(closeEv));
+  check('audit log has the close with its reason', (await nAudit(nAdmin)).some((row) => String(row.metadata).includes('duplicate of N2 drive fault') && String(row.metadata).includes('"closed_by":"admin"')));
+  check('the fault is never deleted: row + history still there', await count('SELECT COUNT(*) c FROM findings WHERE id = ? AND company_id = ?', [nAdmin, A]) === 1 && (await eventsOf(nAdmin)).length >= 3);
+  r = await ev(c.adminB, n2, { event_type: 'resolved', note: 'company B tries to close' });
+  check("company B admin cannot close A's fault -> 404", r.status === 404 && r.body?.code === 'finding_not_found' && await stateOf(n2) === 'open');
+
+  // RMS: per-fault answers; an RMS never resolves
+  const rmsJson = (rid, updates, items) => ({
+    location_id: locN, visit_date: '2026-11-06', client_request_id: rid,
+    items: items || [{ elevator_label: 'N-1', elevator_id: elN1, status: 'O.K.' }, { elevator_label: 'N-2', elevator_id: elN2, status: 'O.K.' }],
+    ...(updates === undefined ? {} : { finding_updates: updates })
+  });
+  const rmsBefore = await count('SELECT COUNT(*) c FROM rms_visits WHERE company_id = ?', [A]);
+  const n1aEv = (await eventsOf(n1a)).length;
+  const n2Ev = (await eventsOf(n2)).length;
+  const rid1 = uuid();
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsJson(rid1, [{ finding_id: n1a, action: 'waiting_part' }, { finding_id: n1b, action: 'in_progress' }, { finding_id: n2, action: 'fixed' }]) });
+  check('RMS with answers (waiting_part, in_progress, legacy "fixed") -> 201 (old payload does not crash)', r.status === 201, JSON.stringify(r));
+  const visit1 = r.body.id;
+  const e1a = await eventsOf(n1a);
+  check('waiting_part answer = a status_changed event with that state, by the technician, no intervention link',
+    e1a.length === n1aEv + 1 && e1a.at(-1).event_type === 'status_changed' && e1a.at(-1).state === 'waiting_part' && e1a.at(-1).user_id === techA.id && e1a.at(-1).intervention_id === null && new RegExp(`#${visit1}$`).test(e1a.at(-1).note), JSON.stringify(e1a.at(-1)));
+  check('state derived: n1a waiting_part, n1b in_progress', await stateOf(n1a) === 'waiting_part' && await stateOf(n1b) === 'in_progress');
+  check('legacy "fixed" from an RMS is IGNORED: the fault stays open, no event', await stateOf(n2) === 'open' && (await eventsOf(n2)).length === n2Ev);
+  check('audit log has the RMS visit id for the status change', await count("SELECT COUNT(*) c FROM audit_logs WHERE company_id = ? AND action = 'finding_status_changed' AND metadata LIKE ?", [A, `%"rms_visit_id":${visit1}%`]) === 2);
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsJson(rid1, [{ finding_id: n1a, action: 'in_progress' }]) });
+  check('replay of the RMS (same client_request_id) -> duplicate, no extra event', r.status === 200 && r.body?.duplicate === true && (await eventsOf(n1a)).length === n1aEv + 1);
+  r = await api('POST', '/api/rms-visits', { cookie: c.adminA, json: rmsJson(uuid(), [{ finding_id: n2, action: 'fixed' }]) });
+  check('an ADMIN cannot resolve through an RMS either (legacy "fixed" ignored, RMS saved)', r.status === 201 && await stateOf(n2) === 'open' && (await eventsOf(n2)).length === n2Ev);
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsJson(uuid(), [{ finding_id: n1a, action: 'still_present' }, { finding_id: n1b, action: 'in_progress' }, { finding_id: n2, action: 'still_present' }]) });
+  check('"still the same" and an unchanged state write nothing', r.status === 201 && (await eventsOf(n1a)).length === n1aEv + 1 && (await eventsOf(n2)).length === n2Ev);
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsJson(uuid()) });
+  check('RMS without any answer is not rejected by the server (the rule is enforced in the UI; old clients / replays keep working)', r.status === 201);
+  const rmsAfter = await count('SELECT COUNT(*) c FROM rms_visits WHERE company_id = ?', [A]);
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsJson(uuid(), [{ finding_id: tB, action: 'waiting_part' }]) });
+  check("RMS answering B's fault -> 404 finding_not_found, nothing stored", r.status === 404 && r.body?.code === 'finding_not_found' && await count('SELECT COUNT(*) c FROM rms_visits WHERE company_id = ?', [A]) === rmsAfter);
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsJson(uuid(), [{ finding_id: tOther, action: 'in_progress' }]) });
+  check('RMS answering a fault of another location -> 404', r.status === 404 && r.body?.code === 'finding_not_found' && await count('SELECT COUNT(*) c FROM rms_visits WHERE company_id = ?', [A]) === rmsAfter);
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsJson(uuid(), [{ finding_id: n1a, action: 'resolved' }]) });
+  check('unknown action -> 400 invalid_request', r.status === 400 && r.body?.code === 'invalid_request');
+  check('the RMS prefill endpoint is gone', (await api('GET', `/api/rms-visits/prefill/location/${locN}`, { cookie: c.techA })).status === 404);
+
+  // intervention: tick the faults it resolves
+  const iBefore = await count('SELECT COUNT(*) c FROM interventions WHERE company_id = ?', [A]);
+  const locNName = `FindLocN-${tag}`;
+  r = await api('POST', '/api/interventions', { cookie: c.techA, form: upForm(uuid(), [{ finding_id: n2, action: 'fixed' }], { loc: locNName, items: [{ elevator_label: 'N-1', elevator_id: elN1, status: 'O.K.' }] }) });
+  check('ticking a fault of an elevator NOT in the intervention -> 400 finding_elevator_not_in_intervention, nothing stored',
+    r.status === 400 && r.body?.code === 'finding_elevator_not_in_intervention' && await count('SELECT COUNT(*) c FROM interventions WHERE company_id = ?', [A]) === iBefore && await stateOf(n2) === 'open', JSON.stringify(r));
+  r = await api('POST', '/api/interventions', { cookie: c.techA, form: upForm(uuid(), [{ finding_id: tB, action: 'fixed' }], { loc: locNName, items: [{ elevator_label: 'N-1', elevator_id: elN1, status: 'O.K.' }] }) });
+  check("ticking company B's fault -> 404 finding_not_found", r.status === 404 && r.body?.code === 'finding_not_found' && await count('SELECT COUNT(*) c FROM interventions WHERE company_id = ?', [A]) === iBefore);
+  r = await api('POST', '/api/interventions', { cookie: c.techA, form: upForm(uuid(), [{ finding_id: tOther, action: 'fixed' }], { loc: locNName, items: [{ elevator_label: 'N-1', elevator_id: elN1, status: 'O.K.' }] }) });
+  check('ticking a fault of another location -> 404', r.status === 404 && r.body?.code === 'finding_not_found');
+  r = await api('POST', '/api/interventions', { cookie: c.techA, form: upForm(uuid(), [{ finding_id: n1a, action: 'still_present' }, { finding_id: n2, action: 'still_present' }], { loc: locNName, items: [{ elevator_label: 'N-1', elevator_id: elN1, status: 'O.K.' }, { elevator_label: 'N-2', elevator_id: elN2, status: 'O.K.' }] }) });
+  check('"still present" (unticked) is a no-op even for an elevator that is in the intervention', r.status === 200 && await stateOf(n2) === 'open' && await stateOf(n1a) === 'waiting_part');
+  const iRid = uuid();
+  const tickItems = [{ elevator_label: 'N-1', elevator_id: elN1, status: 'O.K.' }];
+  const [rA, rB] = await Promise.all([
+    api('POST', '/api/interventions', { cookie: c.techA, form: upForm(iRid, [{ finding_id: n1a, action: 'fixed' }, { finding_id: n1b, action: 'fixed' }], { loc: locNName, items: tickItems }) }),
+    api('POST', '/api/interventions', { cookie: c.techA, form: upForm(iRid, [{ finding_id: n1a, action: 'fixed' }, { finding_id: n1b, action: 'fixed' }], { loc: locNName, items: tickItems }) })
+  ]);
+  await sleep(600);
+  const intId = [rA, rB].find((x) => x.status === 200 && !x.body.duplicate)?.body?.id;
+  check('two simultaneous identical requests: one creates, one is a duplicate', Boolean(intId) && [rA, rB].filter((x) => x.body?.duplicate === true).length === 1, JSON.stringify([rA, rB]));
+  const resolvedEvents = (id) => q("SELECT * FROM finding_events WHERE finding_id = ? AND company_id = ? AND event_type = 'resolved' AND intervention_id = ?", [id, A, intId]);
+  check('each ticked fault has exactly ONE resolved event linked to the intervention (idempotent, no duplicates)', (await resolvedEvents(n1a)).length === 1 && (await resolvedEvents(n1b)).length === 1);
+  check('both are resolved; the unticked fault on the other elevator is still open', await stateOf(n1a) === 'resolved' && await stateOf(n1b) === 'resolved' && await stateOf(n2) === 'open');
+  r = await api('POST', '/api/interventions', { cookie: c.techA, form: upForm(iRid, [{ finding_id: n1a, action: 'fixed' }, { finding_id: n1b, action: 'fixed' }], { loc: locNName, items: tickItems }) });
+  check('later replay (offline outbox) -> duplicate, still one event each', r.status === 200 && r.body?.duplicate === true && (await resolvedEvents(n1a)).length === 1);
+  const detail = (await api('GET', `/api/findings/${n1a}`, { cookie: c.adminA })).body;
+  check('history shows the intervention id and the technician as author', detail.events.some((e) => e.event_type === 'resolved' && e.intervention_id === intId && e.user_id === techA.id));
+  r = await api('POST', '/api/interventions', { cookie: c.adminA, form: upForm(uuid(), [{ finding_id: n2, action: 'fixed' }], { loc: locNName, items: [{ elevator_label: 'N-2', elevator_id: elN2, status: 'O.K.' }] }) });
+  check('admin can tick a fault too (elevator included)', r.status === 200 && await stateOf(n2) === 'resolved');
+  r = await api('POST', '/api/interventions', { cookie: c.adminA, form: upForm(uuid(), [{ finding_id: n2, action: 'fixed' }], { loc: locNName, items: [{ elevator_label: 'N-2', elevator_id: elN2, status: 'O.K.' }] }) });
+  check('an already resolved fault is skipped (no second resolved event, intervention saved)', r.status === 200 && (await q("SELECT id FROM finding_events WHERE finding_id = ? AND company_id = ? AND event_type = 'resolved'", [n2, A])).length === 1);
+  r = await api('POST', '/api/interventions', { cookie: c.techA, form: upForm(uuid(), [{ finding_id: n1a, action: 'fixed' }], { loc: locNName, items: tickItems }) });
+  check('technician ticking an already resolved fault is fine (skipped)', r.status === 200);
+  check('tenant isolation: B has no events on A faults; company B sees none of the N faults', await count('SELECT COUNT(*) c FROM finding_events WHERE company_id = ? AND finding_id IN (?, ?, ?)', [B, n1a, n1b, n2]) === 0
+    && (await api('GET', '/api/findings?state=all&limit=200', { cookie: c.adminB })).body.items.every((x) => !/^N[12] /.test(x.description)));
 
   console.log('\n[subscription lock]');
   await q("UPDATE company_subscriptions SET status = 'past_due' WHERE company_id = ?", [A]);

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /*
  * End-to-end test of the FIELD-ENTRY FLOW additions against a THROWAWAY MySQL/MariaDB (dev-only, no extra dependencies):
- *   - GET /api/rms-visits/prefill/location/:id          ("Prefill from last RMS")
+ *   - GET /api/rms-visits/prefill/location/:id          (REMOVED 2026-12-07: must be 404; the RMS form no longer prefills)
  *   - GET /api/interventions/prefill/elevator           ("Prefill from last intervention of this elevator")
- *   - POST /api/rms-visits  finding_updates             ("fixed in this visit" per open fault, admin resolves / technician comments)
+ *   - POST /api/rms-visits  finding_updates             (answer per open fault: waiting_part / in_progress; an RMS never resolves, legacy "fixed" is ignored)
  * Same setup/refusal rules as findings-test.js (database "tt" / "*_test" on localhost, FRESH database with liftelo.sql +
  * ALL migrations).
  *
@@ -127,13 +127,9 @@ async function main() {
   const uuid = () => require('crypto').randomUUID();
   const rmsBody = (loc, id, items, extra = {}) => ({ location_id: loc, visit_date: '2026-11-06', client_request_id: id, items, ...extra });
 
-  console.log('\n[RMS prefill endpoint]');
+  console.log('\n[RMS prefill endpoint: removed]');
   let r = await api('GET', `/api/rms-visits/prefill/location/${locEmpty}`, { cookie: c.techA });
-  check('location without visits -> found false', r.status === 200 && r.body?.found === false, JSON.stringify(r));
-  r = await api('GET', '/api/rms-visits/prefill/location/abc', { cookie: c.techA });
-  check('invalid id -> 400', r.status === 400);
-  r = await api('GET', `/api/rms-visits/prefill/location/${locA}`);
-  check('not signed in -> 401', r.status === 401, String(r.status));
+  check('the RMS prefill endpoint no longer exists -> 404', r.status === 404, JSON.stringify(r));
 
   // visit 1: both elevators; visit 2 (later): only EL-1 with a new comment and a general note
   r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), [
@@ -151,20 +147,8 @@ async function main() {
   r = await api('POST', '/api/rms-visits', { cookie: c.adminB, json: rmsBody(locB, uuid(), [{ elevator_label: 'EL-B', status: 'O.K.', comment: 'SECRET-B' }], { notes_general: 'SECRET-B note' }) });
   check('seed RMS visit of company B -> 201', r.status === 201);
 
-  r = await api('GET', `/api/rms-visits/prefill/location/${locA}`, { cookie: c.techA });
-  const rp = r.body || {};
-  check('latest visit is used for the note and the id', r.status === 200 && rp.found === true && rp.visit_id === visit2 && rp.notes_general === 'second note', JSON.stringify(r));
-  const byLabel = Object.fromEntries((rp.items || []).map((i) => [i.elevator_label, i]));
-  check('EL-1 comment from the latest visit', byLabel['EL-1']?.comment === 'new comment 1' && byLabel['EL-1']?.visit_id === visit2);
-  check('EL-2 comment falls back to its own latest visit', byLabel['EL-2']?.comment === 'EL-2 comment from visit 1' && byLabel['EL-2']?.visit_id === visit1);
-  const keys = new Set(Object.keys(rp).concat(...(rp.items || []).map((i) => Object.keys(i))));
-  check('response carries no signatures / photos / findings / status fields',
-    !['signature_status', 'signed_at', 'status', 'findings', 'photos', 'signature'].some((k) => keys.has(k)), [...keys].join(','));
-  r = await api('GET', `/api/rms-visits/prefill/location/${locA}`, { cookie: c.viewerA });
-  check('viewer may read the template (read-only)', r.status === 200 && r.body?.found === true);
-  r = await api('GET', `/api/rms-visits/prefill/location/${locB}`, { cookie: c.techA });
-  check("tenant isolation: company A cannot read company B's location -> found false, no leak", r.status === 200 && r.body?.found === false && !JSON.stringify(r.body).includes('SECRET-B'), JSON.stringify(r));
-  check('prefill is read-only: still exactly 2 visits of company A at the location', await count('SELECT COUNT(*) c FROM rms_visits WHERE company_id = ? AND location_id = ?', [A, locA]) === 2);
+  void visit1; void visit2;
+  check('2 seed visits of company A stored', await count('SELECT COUNT(*) c FROM rms_visits WHERE company_id = ? AND location_id = ?', [A, locA]) === 2);
 
   console.log('\n[Intervention prefill endpoint]');
   const intForm = (techUser, location, notes, items, lines, id) => {
@@ -207,7 +191,7 @@ async function main() {
   check('not signed in -> 401', r.status === 401);
   check('prefill is read-only: 2 interventions of company A', await count('SELECT COUNT(*) c FROM interventions WHERE company_id = ?', [A]) === 2);
 
-  console.log('\n[RMS finding_updates: "fixed in this visit"]');
+  console.log('\n[RMS finding_updates: answers per open fault, never resolves]');
   // two open faults at locA (EL-1 oos, EL-2 in service) and one at locA2 + one in company B
   r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), [
     { elevator_label: 'EL-1', status: OOS, comment: 'broken' }, { elevator_label: 'EL-2', status: INS, comment: 'noisy' }
@@ -229,9 +213,9 @@ async function main() {
   const ok = [{ elevator_label: 'EL-1', status: 'O.K.' }];
 
   const before = await visitsNow();
-  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), ok, { finding_updates: [{ finding_id: fB, action: 'fixed' }] }) });
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), ok, { finding_updates: [{ finding_id: fB, action: 'in_progress' }] }) });
   check("other company's finding -> 404 finding_not_found", r.status === 404 && r.body?.code === 'finding_not_found', JSON.stringify(r));
-  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), ok, { finding_updates: [{ finding_id: fOther, action: 'fixed' }] }) });
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), ok, { finding_updates: [{ finding_id: fOther, action: 'in_progress' }] }) });
   check('finding of another location of the same company -> 404', r.status === 404 && r.body?.code === 'finding_not_found');
   r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), ok, { finding_updates: 'nope' }) });
   check('finding_updates not an array -> 400', r.status === 400 && r.body?.code === 'invalid_request');
@@ -241,39 +225,33 @@ async function main() {
 
   const adminNotifBefore = await count("SELECT COUNT(*) c FROM notifications WHERE user_id = ? AND type = 'finding'", [adminA.id]);
   const rid = uuid();
-  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, rid, ok, { finding_updates: [{ finding_id: fDoor, action: 'fixed' }, { finding_id: fNoise, action: 'still_present' }] }) });
-  check('technician reports EL-1 fault fixed + EL-2 still present -> 201', r.status === 201, JSON.stringify(r));
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, rid, ok, { finding_updates: [{ finding_id: fDoor, action: 'in_progress' }, { finding_id: fNoise, action: 'still_present' }] }) });
+  check('technician answers EL-1 fault in progress + EL-2 still present -> 201', r.status === 201, JSON.stringify(r));
   const techVisit = r.body.id;
   await sleep(500);
   const evDoor = await eventsOf(fDoor);
-  check('technician "fixed" = COMMENT event (no state change), no intervention link, RMS visit number in the note',
-    evDoor.length === 2 && evDoor[1].event_type === 'comment' && evDoor[1].state === null && evDoor[1].intervention_id === null
+  check('"in progress" = status_changed event with state in_progress, no intervention link, RMS visit number in the note',
+    evDoor.length === 2 && evDoor[1].event_type === 'status_changed' && evDoor[1].state === 'in_progress' && evDoor[1].intervention_id === null
     && evDoor[1].user_id === techA.id && new RegExp(`RMS (visit|posjetu) #${techVisit}$`).test(evDoor[1].note), JSON.stringify(evDoor[1]));
-  check('fault stays open until the admin confirms', await stateOf(fDoor) === 'open');
+  check('state derived: in_progress', await stateOf(fDoor) === 'in_progress');
   check('"still present" wrote nothing', (await eventsOf(fNoise)).length === 1);
-  check('admin was notified to confirm (message names the RMS visit)',
-    await count("SELECT COUNT(*) c FROM notifications WHERE user_id = ? AND type = 'finding'", [adminA.id]) === adminNotifBefore + 1
-    && (await q("SELECT message FROM notifications WHERE user_id = ? AND type = 'finding' ORDER BY id DESC LIMIT 1", [adminA.id]))[0].message.includes(`#${techVisit}`));
+  check('no notification (a status answer is not a resolve)', await count("SELECT COUNT(*) c FROM notifications WHERE user_id = ? AND type = 'finding'", [adminA.id]) === adminNotifBefore);
 
-  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, rid, ok, { finding_updates: [{ finding_id: fDoor, action: 'fixed' }] }) });
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, rid, ok, { finding_updates: [{ finding_id: fDoor, action: 'waiting_part' }] }) });
   check('same client_request_id replay (offline outbox) -> 200 duplicate', r.status === 200 && r.body?.duplicate === true && r.body.id === techVisit, JSON.stringify(r));
   await sleep(300);
   check('replay added no second event and no second visit', (await eventsOf(fDoor)).length === 2 && await visitsNow() === before + 1);
 
-  const adminBefore = await visitsNow();
+  // OLD offline payloads: action 'fixed' must not crash the sync and must not resolve anything (technician and admin alike)
+  r = await api('POST', '/api/rms-visits', { cookie: c.techA, json: rmsBody(locA, uuid(), ok, { finding_updates: [{ finding_id: fDoor, action: 'fixed' }, { finding_id: fNoise, action: 'fixed' }] }) });
+  check('legacy payload with "fixed" (technician) -> 201, RMS saved', r.status === 201, JSON.stringify(r));
   r = await api('POST', '/api/rms-visits', { cookie: c.adminA, json: rmsBody(locA, uuid(), ok, { finding_updates: [{ finding_id: fDoor, action: 'fixed' }, { finding_id: fNoise, action: 'fixed' }] }) });
-  check('admin reports both faults fixed -> 201', r.status === 201, JSON.stringify(r));
-  const adminVisit = r.body.id;
-  await sleep(500);
-  const evDoor2 = await eventsOf(fDoor);
-  check('admin "fixed" = resolved event, state resolved, note names the RMS visit', evDoor2.at(-1).event_type === 'resolved' && evDoor2.at(-1).state === 'resolved' && new RegExp(`RMS (visit|posjetu) #${adminVisit}$`).test(evDoor2.at(-1).note) && evDoor2.at(-1).intervention_id === null, JSON.stringify(evDoor2.at(-1)));
-  check('both faults are now resolved (state derived from the latest event)', await stateOf(fDoor) === 'resolved' && await stateOf(fNoise) === 'resolved');
-  check('append-only: earlier events untouched (ids ascending, previous count kept)', evDoor2.length === 3 && evDoor2[0].event_type === 'opened' && evDoor2[1].event_type === 'comment');
-  check('audit log keeps the RMS visit id', await count("SELECT COUNT(*) c FROM audit_logs WHERE company_id = ? AND action = 'finding_resolved' AND metadata LIKE ?", [A, `%"rms_visit_id":${adminVisit}%`]) === 2);
-  r = await api('POST', '/api/rms-visits', { cookie: c.adminA, json: rmsBody(locA, uuid(), ok, { finding_updates: [{ finding_id: fDoor, action: 'fixed' }] }) });
-  check('already resolved fault is skipped (visit still saved, no extra event)', r.status === 201 && (await eventsOf(fDoor)).length === 3);
-  void adminBefore;
-  r = await api('POST', '/api/rms-visits', { cookie: c.viewerA, json: rmsBody(locA, uuid(), ok, { finding_updates: [{ finding_id: fNoise, action: 'fixed' }] }) });
+  check('legacy payload with "fixed" (admin) -> 201, RMS saved', r.status === 201, JSON.stringify(r));
+  await sleep(300);
+  check('"fixed" is ignored: both faults stay open, no resolved / comment events', await stateOf(fDoor) === 'in_progress' && await stateOf(fNoise) === 'open'
+    && (await eventsOf(fDoor)).length === 2 && (await eventsOf(fNoise)).length === 1);
+  check('append-only: earlier events untouched', (await eventsOf(fDoor))[0].event_type === 'opened');
+  r = await api('POST', '/api/rms-visits', { cookie: c.viewerA, json: rmsBody(locA, uuid(), ok, { finding_updates: [{ finding_id: fNoise, action: 'waiting_part' }] }) });
   check('viewer cannot create an RMS visit -> 403', r.status === 403, JSON.stringify(r));
 
   console.log(`\n${passed} passed, ${failed} failed`);

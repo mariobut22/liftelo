@@ -321,6 +321,8 @@
       "finding_not_found": "Kvar nije pronađen.",
       "finding_note_required": "Prvo napišite bilješku.",
       "finding_requires_repair_status": "Kvar se može dodati samo dizalu označenom kao potreban popravak.",
+      "finding_close_reason_required": "Za zatvaranje kvara potreban je razlog od najmanje 5 znakova.",
+      "finding_elevator_not_in_intervention": "Kvar pripada dizalu koje nije dio ove intervencije.",
       "findings_admin_only": "Kvar može mijenjati samo administrator.",
       "work_lines_unavailable": "Tablica radova i materijala još nije dostupna na ovom poslužitelju.",
       "work_order_closed": "Ovaj radni nalog je zatvoren i više se ne može mijenjati.",

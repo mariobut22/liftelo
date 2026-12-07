@@ -322,97 +322,142 @@ const getOpenForElevator = async (companyId, elevator) => {
   return rows.map(serializeFinding);
 };
 
-const FINDING_UPDATE_ACTIONS = ['still_present', 'fixed'];
+const FINDING_UPDATE_ACTIONS = ['still_present', 'fixed', 'waiting_part', 'in_progress'];
 const MAX_FINDING_UPDATES = 50;
 
-/** Validates the `finding_updates` field of an intervention request: [{ finding_id, action: 'still_present' | 'fixed' }]. */
-const prepareFindingUpdates = (raw) => {
-  if (raw === undefined || raw === null || raw === '') return { updates: [] };
+/**
+ * Validates the `finding_updates` field: [{ finding_id, action }].
+ * mode 'rms':          still_present (no change) | waiting_part | in_progress (status_changed event). An RMS can NOT resolve a fault:
+ *                      'fixed' is accepted (old offline payloads) but ignored, never applied (counted in `ignoredFixed`).
+ * mode 'intervention': fixed (resolved event linked to the intervention); every other action is a no-op.
+ */
+const prepareFindingUpdates = (raw, mode = 'intervention') => {
+  if (raw === undefined || raw === null || raw === '') return { updates: [], ignoredFixed: 0 };
   if (!Array.isArray(raw) || raw.length > MAX_FINDING_UPDATES) {
     return { error: { status: 400, code: 'invalid_request', error: 'finding_updates must be an array' } };
   }
   const seen = new Set();
   const updates = [];
+  let ignoredFixed = 0;
   for (const entry of raw) {
     const id = Number.parseInt(entry?.finding_id, 10);
     if (!Number.isInteger(id) || id <= 0 || !FINDING_UPDATE_ACTIONS.includes(entry?.action) || seen.has(id)) {
       return { error: { status: 400, code: 'invalid_request', error: 'Invalid finding update' } };
     }
     seen.add(id);
-    // 'still_present' is the default and changes nothing (no event, no new finding)
-    if (entry.action === 'fixed') updates.push({ finding_id: id, action: 'fixed' });
-  }
-  return { updates };
-};
-
-class FindingUpdateError extends Error {}
-
-/**
- * Applies "fixed" reports from an intervention inside the caller's transaction (INSERT-only events).
- * admin -> a 'resolved' event (state resolved, intervention_id linked); technician -> a 'comment' event (no state change)
- * and the admins are notified to confirm. Findings already resolved are skipped; unknown / other company / other
- * location -> FindingUpdateError (caller rolls back, 404 finding_not_found).
- */
-const applyFindingFixedReports = async (connection, { companyId, userId, role, locationId, interventionId = null, rmsVisitId = null, updates, noteLanguage }) => {
-  // from an RMS visit: no intervention link (finding_events has no RMS column); the visit number is in the note + audit log
-  const fromRms = !interventionId && Boolean(rmsVisitId);
-  const sourceNumber = fromRms ? rmsVisitId : interventionId;
-  const resolved = [];
-  const reported = [];
-  for (const update of updates) {
-    const [[finding]] = await connection.query(
-      'SELECT id, location_id, location_name, elevator_label, created_by_user_id FROM findings WHERE id = ? AND company_id = ? LIMIT 1 FOR UPDATE',
-      [update.finding_id, companyId]
-    );
-    if (!finding || Number(finding.location_id) !== Number(locationId)) throw new FindingUpdateError('finding_not_found');
-    const [[current]] = await connection.query(
-      `SELECT state FROM finding_events WHERE finding_id = ? AND company_id = ? AND state IS NOT NULL
-       ORDER BY created_at DESC, id DESC LIMIT 1`,
-      [finding.id, companyId]
-    );
-    if ((current?.state || 'open') === 'resolved') continue;
-    const info = { id: finding.id, elevator_label: finding.elevator_label, location_name: finding.location_name, created_by_user_id: finding.created_by_user_id };
-    if (role === 'admin') {
-      await connection.query(
-        `INSERT INTO finding_events (finding_id, company_id, event_type, state, note, user_id, intervention_id)
-         VALUES (?, ?, 'resolved', 'resolved', ?, ?, ?)`,
-        [finding.id, companyId, translate(fromRms ? 'notifications:findingResolvedInRms.note' : 'notifications:findingResolvedInIntervention.note', noteLanguage, { intervention: sourceNumber, visit: sourceNumber }), userId, interventionId]
-      );
-      await logAudit({
-        userId, companyId, action: 'finding_resolved',
-        metadata: { finding_id: finding.id, from: current?.state || 'open', to: 'resolved', ...(fromRms ? { rms_visit_id: rmsVisitId } : { intervention_id: interventionId }) },
-        connection, throwOnError: true
-      });
-      resolved.push(info);
-    } else {
-      await connection.query(
-        `INSERT INTO finding_events (finding_id, company_id, event_type, state, note, user_id, intervention_id)
-         VALUES (?, ?, 'comment', NULL, ?, ?, ?)`,
-        [finding.id, companyId, translate(fromRms ? 'notifications:findingReportedFixedNoteRms.note' : 'notifications:findingReportedFixedNote.note', noteLanguage, { intervention: sourceNumber, visit: sourceNumber }), userId, interventionId]
-      );
-      reported.push(info);
+    if (mode === 'rms') {
+      if (entry.action === 'fixed') ignoredFixed += 1;
+      else if (entry.action !== 'still_present') updates.push({ finding_id: id, action: entry.action });
+    } else if (entry.action === 'fixed') {
+      updates.push({ finding_id: id, action: 'fixed' });
     }
   }
-  return { resolved, reported };
+  return { updates, ignoredFixed };
 };
 
-/** Technician said "fixed": all admins (not the actor) get an in-app notice to confirm and resolve. */
-const notifyFindingReportedFixed = async ({ companyId, actorUserId, findings, interventionId = null, rmsVisitId = null }) => {
-  if (!findings.length) return;
-  const admins = (await getMemberIds(companyId, ['admin'])).filter((u) => u.id !== actorUserId);
-  await insertNotifications(companyId, findings.map((f) => ({
-    recipients: admins,
-    titleKey: 'notifications:findingReportedFixed.title',
-    messageKey: !interventionId && rmsVisitId ? 'notifications:findingReportedFixedRms.message' : 'notifications:findingReportedFixed.message',
-    params: { elevator: f.elevator_label, location: f.location_name || '', intervention: interventionId, visit: rmsVisitId },
-    link: `/dashboard/findings?id=${f.id}`
-  })));
+class FindingUpdateError extends Error {
+  constructor(code) {
+    super(code);
+    this.code = code;
+  }
+}
+
+const lockFinding = async (connection, companyId, id) => {
+  const [[finding]] = await connection.query(
+    'SELECT id, location_id, location_name, elevator_id, elevator_label, created_by_user_id FROM findings WHERE id = ? AND company_id = ? LIMIT 1 FOR UPDATE',
+    [id, companyId]
+  );
+  return finding || null;
+};
+
+const currentStateOf = async (connection, companyId, findingId) => {
+  const [[current]] = await connection.query(
+    `SELECT state FROM finding_events WHERE finding_id = ? AND company_id = ? AND state IS NOT NULL
+     ORDER BY created_at DESC, id DESC LIMIT 1`,
+    [findingId, companyId]
+  );
+  return current?.state || 'open';
+};
+
+const itemIncludesFinding = (items, finding) => items.some((item) => (
+  (finding.elevator_id && item.elevator_id && Number(item.elevator_id) === Number(finding.elevator_id))
+  || ((!finding.elevator_id || !item.elevator_id) && item.elevator_label === finding.elevator_label)
+));
+
+/** Read-only pre-check (before anything is written): every ticked fault is this company's, at this location, on an included elevator. */
+const validateResolutionTargets = async (conn, { companyId, locationId, updates, items }) => {
+  const ids = updates.map((u) => u.finding_id);
+  const [rows] = await conn.query(
+    `SELECT id, elevator_id, elevator_label FROM findings WHERE company_id = ? AND location_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
+    [companyId, locationId, ...ids]
+  );
+  if (rows.length !== ids.length) return { status: 404, code: 'finding_not_found', error: 'Finding not found' };
+  if (rows.some((f) => !itemIncludesFinding(items, f))) {
+    return { status: 400, code: 'finding_elevator_not_in_intervention', error: 'The fault belongs to an elevator that is not part of this intervention' };
+  }
+  return null;
+};
+
+/**
+ * RMS answers for open faults: 'waiting_part' | 'in_progress' -> a 'status_changed' event (INSERT-only, no intervention link;
+ * the visit number is in the note + audit log). Already resolved or already in that state = skipped. Unknown / other company /
+ * other location -> FindingUpdateError (caller rolls back, 404 finding_not_found).
+ */
+const applyRmsFindingUpdates = async (connection, { companyId, userId, locationId, rmsVisitId, updates, noteLanguage }) => {
+  let changed = 0;
+  for (const update of updates) {
+    const finding = await lockFinding(connection, companyId, update.finding_id);
+    if (!finding || Number(finding.location_id) !== Number(locationId)) throw new FindingUpdateError('finding_not_found');
+    const from = await currentStateOf(connection, companyId, finding.id);
+    const to = nextState(from, 'status_changed', update.action);
+    if (!to) continue;
+    await connection.query(
+      `INSERT INTO finding_events (finding_id, company_id, event_type, state, note, user_id)
+       VALUES (?, ?, 'status_changed', ?, ?, ?)`,
+      [finding.id, companyId, to, translate('notifications:findingStatusInRms.note', noteLanguage, { visit: rmsVisitId }), userId]
+    );
+    await logAudit({
+      userId, companyId, action: 'finding_status_changed',
+      metadata: { finding_id: finding.id, from, to, rms_visit_id: rmsVisitId }, connection, throwOnError: true
+    });
+    changed += 1;
+  }
+  return { changed };
+};
+
+/**
+ * Faults ticked in an intervention ("This intervention resolves"): a 'resolved' event with intervention_id (INSERT-only), for admin
+ * AND technician. Every fault must be this company's, at this location and on an elevator included in the intervention
+ * (`items`: [{elevator_id, elevator_label}]). Errors (caller rolls back, nothing is written): 404 finding_not_found,
+ * 400 finding_elevator_not_in_intervention. Already resolved faults are skipped (idempotent).
+ */
+const applyInterventionResolutions = async (connection, { companyId, userId, locationId, interventionId, updates, items, noteLanguage }) => {
+  const resolved = [];
+  for (const update of updates) {
+    const finding = await lockFinding(connection, companyId, update.finding_id);
+    if (!finding || Number(finding.location_id) !== Number(locationId)) throw new FindingUpdateError('finding_not_found');
+    if (!itemIncludesFinding(items, finding)) throw new FindingUpdateError('finding_elevator_not_in_intervention');
+    const from = await currentStateOf(connection, companyId, finding.id);
+    if (from === 'resolved') continue;
+    await connection.query(
+      `INSERT INTO finding_events (finding_id, company_id, event_type, state, note, user_id, intervention_id)
+       VALUES (?, ?, 'resolved', 'resolved', ?, ?, ?)`,
+      [finding.id, companyId, translate('notifications:findingResolvedInIntervention.note', noteLanguage, { intervention: interventionId }), userId, interventionId]
+    );
+    await logAudit({
+      userId, companyId, action: 'finding_resolved',
+      metadata: { finding_id: finding.id, from, to: 'resolved', intervention_id: interventionId },
+      connection, throwOnError: true
+    });
+    resolved.push({ id: finding.id, elevator_label: finding.elevator_label, location_name: finding.location_name, created_by_user_id: finding.created_by_user_id });
+  }
+  return { resolved };
 };
 
 module.exports = {
   CATEGORIES, SEVERITIES, STATES, OPEN_STATES, SEVERITY_RANK, REPAIR_SEVERITY,
   hasFindingsTables, normalizeFinding, prepareRequestFindings, insertFindings, resolveElevatorId,
   DERIVED_SELECT, serializeFinding, nextState, notifyNewFindings, notifyFindingEvent, cleanText,
-  getOpenByLocation, getOpenForElevator, prepareFindingUpdates, applyFindingFixedReports, notifyFindingReportedFixed,
+  getOpenByLocation, getOpenForElevator, prepareFindingUpdates, applyRmsFindingUpdates, applyInterventionResolutions, validateResolutionTargets,
   FindingUpdateError, getCompanyLanguage
 };

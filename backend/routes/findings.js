@@ -259,6 +259,7 @@ router.post('/', async (req, res) => {
 // POST /api/findings/:id/events { event_type, state?, note? }
 //  comment (admin or technician, note required) | status_changed (state open|waiting_part|in_progress) | parts_ordered
 //  | resolved | reopened (only from resolved) -- everything except comment is ADMIN ONLY.
+const MIN_CLOSE_REASON = 5;
 const EVENT_TYPES = ['comment', 'status_changed', 'parts_ordered', 'resolved', 'reopened'];
 router.post('/:id/events', async (req, res) => {
   const companyId = req.companyId;
@@ -275,6 +276,10 @@ router.post('/:id/events', async (req, res) => {
   }
   const note = cleanText(req.body?.note, 2000) || null;
   if (eventType === 'comment' && !note) return res.status(400).json({ error: 'A comment needs text', code: 'finding_note_required' });
+  // Admin manual close ("remove from the list") needs a reason (min 5 chars, like the superadmin dialog); the fault itself is never deleted.
+  if (eventType === 'resolved' && (!note || note.length < MIN_CLOSE_REASON)) {
+    return res.status(400).json({ error: 'A reason of at least 5 characters is required to close a fault', code: 'finding_close_reason_required' });
+  }
   if (!Number.isInteger(id) || id <= 0) return res.status(404).json({ error: 'Finding not found', code: 'finding_not_found' });
 
   const connection = await db.getConnection();
@@ -320,7 +325,7 @@ router.post('/:id/events', async (req, res) => {
     if (eventType !== 'comment') {
       await logAudit({
         userId, companyId, action: `finding_${eventType}`,
-        metadata: { finding_id: id, from: fromState, to: toState }, connection, throwOnError: true
+        metadata: { finding_id: id, from: fromState, to: toState, ...(eventType === 'resolved' ? { reason: note, closed_by: 'admin' } : {}) }, connection, throwOnError: true
       });
     }
     await connection.commit();

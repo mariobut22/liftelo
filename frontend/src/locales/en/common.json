@@ -321,6 +321,8 @@
       "finding_not_found": "Fault not found.",
       "finding_note_required": "Write a note first.",
       "finding_requires_repair_status": "A fault can only be added to an elevator marked as needing repair.",
+      "finding_close_reason_required": "A reason of at least 5 characters is required to close a fault.",
+      "finding_elevator_not_in_intervention": "This fault belongs to an elevator that is not part of this intervention.",
       "findings_admin_only": "Only an administrator can change a fault.",
       "work_lines_unavailable": "The work and material table is not available yet on this server.",
       "work_order_closed": "This work order is closed and can no longer be changed.",

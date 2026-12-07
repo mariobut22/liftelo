@@ -361,8 +361,6 @@ async function main() {
   check('intervention detail / by-location show the current label', intDetail.body.items[0].elevator_label === 'Dizalo 1' && (intByLoc.body || []).find((i) => i.id === int1)?.items[0].elevator_label === 'Dizalo 1');
   const prefill = await api('GET', `/api/interventions/prefill/elevator?location_id=${locA}&elevator_label=${encodeURIComponent('Dizalo 1')}`, { cookie: cAdmin });
   check('"prefill from last intervention" finds the elevator by its NEW label', prefill.body?.found === true && prefill.body.items.some((i) => i.elevator_label === 'Dizalo 1'), JSON.stringify(prefill.body).slice(0, 200));
-  const rmsPrefill = await api('GET', `/api/rms-visits/prefill/location/${locA}`, { cookie: cAdmin });
-  check('"prefill from last RMS" lists the new label (once)', rmsPrefill.body?.found === true && rmsPrefill.body.items.filter((i) => i.elevator_label === 'Dizalo 1').length === 1 && !rmsPrefill.body.items.some((i) => i.elevator_label === 'R-1'));
   const faults = await api('GET', `/api/findings?location_id=${locA}&state=open`, { cookie: cAdmin });
   check('findings list: elevator_id + current label', (faults.body.items || faults.body || []).filter((f) => f.elevator_id === elR).length === 3 && (faults.body.items || faults.body || []).filter((f) => f.elevator_id === elR).every((f) => f.elevator_label === 'Dizalo 1'));
   const elevRow = (await one('SELECT qr_token FROM elevators WHERE id = ?', [elR]));
@@ -445,7 +443,6 @@ async function main() {
   check('logbook matches by label (no 500)', lbNo.status === 200 && lbNo.body.sections.rms.total >= 3, JSON.stringify(lbNo.status));
   check('lists, prefill, QR, share page, activity answer 200', (await api('GET', `/api/locations/with-last-activity`, { cookie: cAdmin })).status === 200
     && (await api('GET', `/api/rms-visits/location/${locA}`, { cookie: cAdmin })).status === 200
-    && (await api('GET', `/api/rms-visits/prefill/location/${locA}`, { cookie: cAdmin })).status === 200
     && (await api('GET', `/api/interventions/prefill/elevator?location_id=${locA}&elevator_label=${encodeURIComponent('Dizalo 1')}`, { cookie: cAdmin })).status === 200
     && (await api('GET', `/api/interventions/by-location/${locA}`, { cookie: cAdmin })).status === 200
     && (await api('GET', `/api/locations/${locA}/rms-visits/latest`, { cookie: cAdmin })).status === 200

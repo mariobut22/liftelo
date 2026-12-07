@@ -27,7 +27,7 @@ const { createNotification } = require('../utils/createNotification');
 const { prepareWorkLines, hasWorkLinesTable, insertWorkLines, loadWorkLines, serializeWorkLine, WorkLineError } = require('../utils/workLines');
 const {
   hasFindingsTables, prepareRequestFindings, insertFindings, notifyNewFindings,
-  prepareFindingUpdates, applyFindingFixedReports, notifyFindingReportedFixed, notifyFindingEvent, getCompanyLanguage
+  prepareFindingUpdates, applyInterventionResolutions, validateResolutionTargets, FindingUpdateError, notifyFindingEvent, getCompanyLanguage
 } = require('../utils/findings');
 const { getCompanyRole } = require('../utils/membership');
 const { hasItemElevatorId, resolveItemElevators, itemElevatorJoin, itemLabelSql, itemCurrentLabelSql, applyCurrentLabel } = require('../utils/elevatorLink');
@@ -103,7 +103,7 @@ router.post('/', imagesUpload, async (req, res) => {
       return res.status(503).json({ error: 'Findings are not available yet', code: 'findings_unavailable' });
     }
     let createdFindings = [];
-    // "Fixed" reports for faults that were already open on these elevators (finding_updates = [{ finding_id, action }])
+    // Faults ticked as fixed by this intervention (finding_updates = [{ finding_id, action: 'fixed' }]); admin AND technician resolve them here
     const parsedUpdates = parseJsonField(req.body?.finding_updates);
     // unparsable JSON (parseJsonField -> null) is rejected instead of being treated as "no updates"
     const preparedUpdates = prepareFindingUpdates(parsedUpdates === null && req.body?.finding_updates ? false : parsedUpdates);
@@ -113,7 +113,7 @@ router.post('/', imagesUpload, async (req, res) => {
     if (preparedUpdates.updates.length > 0 && !(await hasFindingsTables())) {
       return res.status(503).json({ error: 'Findings are not available yet', code: 'findings_unavailable' });
     }
-    let appliedUpdates = { resolved: [], reported: [] };
+    let appliedUpdates = { resolved: [] };
 
     // Work / material table: validated here, written in the same transaction (INSERT-only; locked once signed)
     let workLines = [];
@@ -164,16 +164,13 @@ router.post('/', imagesUpload, async (req, res) => {
     const elevatorIdByLabel = new Map();
     itemsToStore.forEach((item, index) => { if (linked.resolved[index].elevator_id) elevatorIdByLabel.set(item.elevator_label, linked.resolved[index].elevator_id); });
 
-    // Every reported finding must be this company's and belong to this location (else 404, nothing is written)
+    // Every ticked fault must be this company's, at this location and on an elevator included in this intervention (nothing is written otherwise)
     if (preparedUpdates.updates.length > 0) {
-      const ids = preparedUpdates.updates.map((u) => u.finding_id);
-      const [owned] = await db.query(
-        `SELECT id FROM findings WHERE company_id = ? AND location_id = ? AND id IN (${ids.map(() => '?').join(',')})`,
-        [companyId, location_id, ...ids]
-      );
-      if (owned.length !== ids.length) {
-        return res.status(404).json({ error: 'Finding not found', code: 'finding_not_found' });
-      }
+      const targetError = await validateResolutionTargets(db, {
+        companyId, locationId: location_id, updates: preparedUpdates.updates,
+        items: itemsToStore.map((item, index) => ({ elevator_label: linked.resolved[index].elevator_label, elevator_id: linked.resolved[index].elevator_id }))
+      });
+      if (targetError) return res.status(targetError.status).json({ error: targetError.error, code: targetError.code });
     }
 
     fs.mkdirSync(uploadsRoot('interventions'), { recursive: true });
@@ -298,11 +295,10 @@ router.post('/', imagesUpload, async (req, res) => {
       }
 
       if (preparedUpdates.updates.length > 0) {
-        const userId = req.session?.user_id ?? null;
-        const role = req.session?.global_role === 'superadmin' ? 'admin' : await getCompanyRole(userId, companyId);
-        appliedUpdates = await applyFindingFixedReports(connection, {
-          companyId, userId, role: role === 'admin' ? 'admin' : 'technician', locationId: location_id, interventionId,
-          updates: preparedUpdates.updates, noteLanguage: await getCompanyLanguage(companyId)
+        appliedUpdates = await applyInterventionResolutions(connection, {
+          companyId, userId: req.session?.user_id ?? null, locationId: location_id, interventionId,
+          updates: preparedUpdates.updates, noteLanguage: await getCompanyLanguage(companyId),
+          items: itemsToStore.map((item, index) => ({ elevator_label: linked.resolved[index].elevator_label, elevator_id: linked.resolved[index].elevator_id }))
         });
       }
 
@@ -312,11 +308,6 @@ router.post('/', imagesUpload, async (req, res) => {
         notifyFindingEvent({ companyId, actorUserId: req.session?.user_id ?? null, eventType: 'resolved', finding })
           .catch((notifyErr) => console.error('Finding notification failed:', notifyErr));
       }
-      if (appliedUpdates.reported.length > 0) {
-        notifyFindingReportedFixed({ companyId, actorUserId: req.session?.user_id ?? null, findings: appliedUpdates.reported, interventionId })
-          .catch((notifyErr) => console.error('Finding notification failed:', notifyErr));
-      }
-
       if (createdFindings.length > 0) {
         notifyNewFindings({ companyId, actorUserId: req.session?.user_id ?? null, findings: createdFindings })
           .catch((notifyErr) => console.error('Finding notification failed:', notifyErr));
@@ -350,6 +341,9 @@ router.post('/', imagesUpload, async (req, res) => {
     } catch (pdfError) {
       await connection.rollback();
       removeFiles(writtenFiles);
+      if (pdfError instanceof FindingUpdateError) {
+        return res.status(pdfError.code === 'finding_not_found' ? 404 : 400).json({ error: 'Invalid fault reference', code: pdfError.code });
+      }
       console.error('❌ PDF error:', pdfError);
       res.status(500).json({ error: 'Failed to create PDF' });
     }

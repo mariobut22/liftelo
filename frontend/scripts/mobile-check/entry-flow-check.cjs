@@ -2,10 +2,11 @@
  *   cd frontend && npx vite --port 5611 --strictPort &
  *   BASE=http://localhost:5611 node scripts/mobile-check/entry-flow-check.cjs <outDir outside repo> [width=375] [height=812] [lang=en]   (exit 1 on failure)
  * Covers:
- *  1. "Prefill from last RMS" / "Prefill from last intervention" (one tap, clearly labelled): copies comments + notes (+ work lines) into EMPTY
- *     fields only, never signatures / date / statuses / findings, nothing is sent (no POST), "no earlier record" and load failure answers.
- *  2. "Fixed in this visit" per open fault in the RMS form (technician: office confirms hint, admin: resolved hint) and in the intervention
- *     form: body carries finding_updates; the offline outbox payload keeps them.
+ *  1. RMS form: NO "Prefill from last RMS" button any more; "Prefill from last intervention" (one tap) still copies comments + notes (+ work lines)
+ *     into EMPTY fields only, never signatures / date / statuses / findings, nothing is sent (no POST), "no earlier record" answer.
+ *  2. RMS form: summary of ALL open faults of the location at the TOP, an answer (still the same / waiting for part / in progress) is REQUIRED for
+ *     every open fault of the elevators in the RMS (blocks saving, inline highlight + toast), NO "fixed" option; body carries finding_updates;
+ *     the offline outbox payload keeps them. Intervention form: "This intervention resolves:" checkboxes -> finding_updates [{id, fixed}].
  *  3. "Waiting to send" entries at the top of the RMS and intervention LISTS (offline outbox in IndexedDB), badge pending / needs attention,
  *     they disappear when synced and the real record shows exactly once.
  *  No horizontal overflow on the dialogs and lists. The browser is "offline" by overriding navigator.onLine (the dev server has no service worker). */
@@ -38,7 +39,6 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     mock.setLanguage(lang)
     mock.resetFindings()
     const srv = {
-      prefillRms: { found: true, visit_id: 7, visit_date: '2026-10-01', notes_general: 'Last general note', items: [{ elevator_label: 'Lift A', comment: 'Last comment A', visit_id: 7 }, { elevator_label: 'Lift B', comment: 'Last comment B', visit_id: 7 }] },
       prefillInt: { found: true, intervention_id: 9, notes: 'Last description', items: [{ elevator_label: 'Lift A', comment: 'Last int comment A' }], work_lines: [{ id: 1, position: 1, name: 'Contactor', quantity: 2, unit: 'pcs', hours: 1.5 }] },
       prefillFail: false, prefillCalls: [], posts: [], signs: [], rmsList: null, intList: null, intStatus: 200, nextId: 500,
     }
@@ -63,10 +63,6 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
       const p = url.pathname
       const method = req.method()
       const ok = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
-      if (method === 'GET' && /^\/api\/rms-visits\/prefill\/location\/\d+$/.test(p)) {
-        srv.prefillCalls.push(p)
-        return srv.prefillFail ? route.abort('connectionreset') : ok(srv.prefillRms)
-      }
       if (method === 'GET' && p === '/api/interventions/prefill/elevator') {
         srv.prefillCalls.push(p + url.search)
         return srv.prefillFail ? route.abort('connectionreset') : ok(srv.prefillInt)
@@ -149,58 +145,59 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     const h = await helpers(page)
     const today = new Date().toISOString().slice(0, 10)
 
-    // ============================== 1a. RMS prefill
+    // ============================== 1a. RMS: no prefill, summary on top, required answers
     await page.goto(BASE + '/dashboard/home', { waitUntil: 'networkidle' })
     check(`${role}: RMS dialog opens`, await h.openFab('#rms-address'))
-    check(`${role}: no prefill button before a location is chosen`, await page.locator('[data-testid=prefill-rms]').count() === 0)
+    check(`${role}: no summary before a location is chosen`, await page.locator('[data-testid=open-faults-summary]').count() === 0)
     await h.pickLocation('#rms-address', null, 2)
-    await page.waitForSelector('[data-testid=prefill-rms]')
-    check(`${role}: one-tap "${RMS.create.prefill.button}" button with an explanation`, (await page.locator('[data-testid=prefill-rms]').innerText()) === RMS.create.prefill.button && (await page.locator('[role=dialog]').innerText()).includes(RMS.create.prefill.hint))
-    await page.fill('input[name="items.1.comment"]', 'Typed by me')
-    await page.fill('#rms-date', '2026-11-20')
-    await shot('rms_prefill_before')
-    await page.click('[data-testid=prefill-rms]')
-    await page.waitForFunction(() => document.querySelector('input[name="items.0.comment"]')?.value === 'Last comment A', null, { timeout: 5000 }).catch(() => {})
-    check(`${role}: comment of Lift A copied from the last RMS`, await page.inputValue('input[name="items.0.comment"]') === 'Last comment A')
-    check(`${role}: what the user already typed is NOT overwritten`, await page.inputValue('input[name="items.1.comment"]') === 'Typed by me')
-    check(`${role}: general note copied`, await page.inputValue('#rms-notes') === 'Last general note')
-    check(`${role}: the visit date is not copied`, await page.inputValue('#rms-date') === '2026-11-20' && srv.prefillRms.visit_date !== '2026-11-20')
-    check(`${role}: statuses stay O.K., no finding form appears`, (await page.locator('[data-testid=finding-fields]').count()) === 0 && (await page.locator('[role=dialog] form select').first().inputValue()) === 'O.K.')
-    check(`${role}: confirmation toast tells to check and edit`, (await h.toastText()).includes(fmt(RMS.create.prefill.done, { date: '' }).split('(')[0].trim()), await h.toastText())
-    check(`${role}: prefill only READ (exactly one GET, no POST)`, srv.prefillCalls.length === 1 && srv.posts.length === 0)
-    await shot('rms_prefill_after')
+    await page.waitForSelector('[data-testid=open-faults-summary]')
+    check(`${role}: NO "prefill from last RMS" button`, await page.locator('[data-testid=prefill-rms]').count() === 0 && !(await page.locator('[role=dialog]').innerText()).includes(lang === 'hr' ? 'Predispuni iz zadnjeg RMS' : 'Prefill from last RMS'))
+    const summary = page.locator('[data-testid=open-faults-summary]')
+    const titleKey = lang === 'hr' ? 'title_few' : 'title_other'
+    check(`${role}: summary says how many open faults the location has ("${fmt(FND.rmsSummary[titleKey], { count: 2 })}")`, (await summary.innerText()).includes(fmt(FND.rmsSummary[titleKey], { count: 2 })), await summary.innerText())
+    check(`${role}: summary lists both faults grouped by elevator (2 groups)`, await summary.locator('[data-testid=summary-fault]').count() === 2 && await summary.locator('[data-testid=open-faults-group]').count() === 2)
+    check(`${role}: summary shows description, severity and age`, (await summary.innerText()).includes('Trepće svjetlo u kabini.') && (await summary.innerText()).includes(FND.severity.in_service))
+    const sumBeforeElevators = await page.evaluate(() => {
+      const sum = document.querySelector('[data-testid=open-faults-summary]')
+      const ans = document.querySelector('[data-testid=rms-fault-answers]')
+      return Boolean(sum && ans && (sum.compareDocumentPosition(ans) & Node.DOCUMENT_POSITION_FOLLOWING))
+    })
+    check(`${role}: summary sits ABOVE the elevator rows`, sumBeforeElevators)
+    await shot('rms_summary')
     await overflow('RMS dialog')
-    srv.prefillRms = { found: false }
-    await page.click('[data-testid=prefill-rms]')
-    await sleep(400)
-    check(`${role}: no earlier RMS -> friendly message`, (await h.toastText()).includes(RMS.create.prefill.nothing), await h.toastText())
-    srv.prefillFail = true
-    await page.click('[data-testid=prefill-rms]')
-    await sleep(600)
-    check(`${role}: load failure -> message, form still usable`, (await h.toastText()).includes(RMS.create.prefill.failed) && await page.inputValue('input[name="items.1.comment"]') === 'Typed by me')
-    srv.prefillFail = false
-
-    // ============================== 2a. "fixed in this visit" in the RMS form
-    await page.waitForSelector('[role=dialog] [data-testid=open-faults-notice]')
-    const notice = page.locator('[role=dialog] [data-testid=open-faults-notice]').first()
-    check(`${role}: RMS notice offers still present (default) / fixed in this visit`, await notice.locator('input[type=radio]').count() === 2 && await notice.locator('[data-testid=fault-present]').isChecked())
-    check(`${role}: choice is worded "${FND.notice.fixed}"`, (await notice.innerText()).includes(FND.notice.fixed))
-    await notice.locator('[data-testid=fault-fixed]').check()
-    const hint = role === 'admin' ? FND.notice.fixedAdminHintRms : FND.notice.fixedTechnicianHintRms
-    check(`${role}: hint after choosing fixed (${role === 'admin' ? 'resolved by this visit' : 'office confirms'})`, (await notice.innerText()).includes(hint))
-    await shot('rms_fixed')
+    const answers = page.locator('[role=dialog] [data-testid=rms-fault-answers]')
+    check(`${role}: each elevator with an open fault has its answer block (2)`, await answers.count() === 2)
+    check(`${role}: three answers per fault, none preselected`, await page.locator('[role=dialog] [data-testid=open-fault]').first().locator('input[type=radio]').count() === 3 && await page.locator('[role=dialog] [data-testid^=fault-answer-]:checked').count() === 0)
+    check(`${role}: answers are "${FND.answers.still_present}" / "${FND.answers.waiting_part}" / "${FND.answers.in_progress}", NO "fixed" option`,
+      (await answers.first().innerText()).includes(FND.answers.still_present) && (await answers.first().innerText()).includes(FND.answers.waiting_part) && (await answers.first().innerText()).includes(FND.answers.in_progress)
+      && await page.locator('[role=dialog] [data-testid=fault-fixed]').count() === 0)
+    check(`${role}: the page offers no way to resolve a fault in the RMS (no "fixed" wording)`, !/fixed in this visit|Popravljeno u ovom posjetu/i.test(await page.locator('[role=dialog]').innerText()))
     await h.sign()
+    await h.submit()
+    await sleep(500)
+    check(`${role}: saving with unanswered faults is BLOCKED (dialog stays, nothing sent)`, await page.locator('[role=dialog]').count() === 1 && srv.posts.length === 0)
+    check(`${role}: toast says every open fault needs an answer`, (await h.toastText()).includes(fmt(FND.answers[lang === 'hr' ? 'toastMissing_few' : 'toastMissing_other'], { count: 2 })), await h.toastText())
+    check(`${role}: both unanswered faults are highlighted inline with a message`, await page.locator('[data-unanswered=true]').count() === 2 && await page.locator('[data-testid=fault-answer-required]').count() === 2)
+    await shot('rms_unanswered')
+    await answers.nth(0).locator('[data-testid=fault-answer-waiting_part]').check()
+    check(`${role}: answering one fault clears only its highlight`, await page.locator('[data-unanswered=true]').count() === 1)
+    await h.submit()
+    await sleep(400)
+    check(`${role}: one fault still unanswered -> still blocked`, srv.posts.length === 0 && await page.locator('[role=dialog]').count() === 1)
+    await answers.nth(1).locator('[data-testid=fault-answer-still_present]').check()
+    check(`${role}: all answered -> no highlight left`, await page.locator('[data-unanswered=true]').count() === 0)
+    await page.fill('input[name="items.1.comment"]', 'Typed by me')
+    await shot('rms_answered')
     await h.submit()
     await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
     const rmsPost = srv.posts.find((p) => p.url === '/api/rms-visits')
     const rmsBody = rmsPost ? JSON.parse(rmsPost.body) : {}
-    check(`${role}: RMS request carries finding_updates [{3, fixed}] and the typed comment`, JSON.stringify(rmsBody.finding_updates) === JSON.stringify([{ finding_id: 3, action: 'fixed' }]) && rmsBody.items?.[1]?.comment === 'Typed by me' && rmsBody.visit_date === '2026-11-20', JSON.stringify(rmsBody.finding_updates))
-    check(`${role}: request has no signature / photo fields (only text)`, !JSON.stringify(rmsBody).includes('signature') && !('photos' in rmsBody) && rmsBody.notes_general === 'Last general note')
+    check(`${role}: RMS request carries one answer per fault [{3, waiting_part}, {4, still_present}] and the typed comment`, JSON.stringify(rmsBody.finding_updates) === JSON.stringify([{ finding_id: 3, action: 'waiting_part' }, { finding_id: 4, action: 'still_present' }]) && rmsBody.items?.[1]?.comment === 'Typed by me', JSON.stringify(rmsBody.finding_updates))
+    check(`${role}: request has no signature / photo fields (only text) and never "fixed"`, !JSON.stringify(rmsBody).includes('signature') && !('photos' in rmsBody) && !JSON.stringify(rmsBody).includes('fixed'))
     check(`${role}: signing step ran after the create`, srv.signs.some((s) => /rms\/500\/sign/.test(s)))
     void today
 
     // ============================== 1b. intervention prefill + fixed
-    srv.prefillRms = { found: true, items: [] }
     await page.goto(BASE + '/dashboard/home', { waitUntil: 'networkidle' })
     check(`${role}: intervention dialog opens`, await h.openFab('#int-location'))
     await h.pickLocation('#int-location', null, 3)
@@ -224,26 +221,37 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await page.locator('[data-testid=prefill-intervention]').nth(1).click()
     await sleep(400)
     check(`${role}: no earlier intervention -> friendly message`, (await h.toastText()).includes(INT.interventionCreateModal.prefill.nothing))
-    await page.keyboard.press('Escape')
-    await sleep(300)
     check(`${role}: prefilling created nothing (no intervention POST)`, srv.posts.filter((p) => p.url === '/api/interventions').length === 0)
+
+    // "This intervention resolves:" checkboxes under the elevator (Lift A has fault 3, Lift B fault 4)
+    const resolveBlocks = page.locator('[role=dialog] [data-testid=resolve-faults]')
+    check(`${role}: each elevator with an open fault shows "${FND.resolveList.title}" with a checkbox per fault`, await resolveBlocks.count() === 2 && (await resolveBlocks.first().innerText()).includes(FND.resolveList.title) && await resolveBlocks.first().locator('input[type=checkbox]').count() === 1 && await resolveBlocks.first().locator('input[type=checkbox]:checked').count() === 0)
+    check(`${role}: no radio "fixed / still present" answers in the intervention form any more`, await page.locator('[role=dialog] [data-testid=fault-fixed]').count() === 0)
+    await shot('intervention_resolves')
+    await resolveBlocks.first().locator('input[type=checkbox]').check()
+    await h.sign()
+    await h.submit()
+    await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
+    const intPost = srv.posts.find((p) => p.url === '/api/interventions')
+    const intUpdates = intPost && /name="finding_updates"\r\n\r\n(.*)\r\n/.exec(intPost.body)
+    check(`${role}: intervention request carries finding_updates [{3, fixed}] only for the ticked fault`, Boolean(intUpdates) && JSON.stringify(JSON.parse(intUpdates[1])) === JSON.stringify([{ finding_id: 3, action: 'fixed' }]), intUpdates ? intUpdates[1] : 'none')
 
     if (role !== 'technician') { await ctx.close(); continue }
 
     // ============================== 3. waiting to send in the lists (offline outbox)
-    srv.prefillRms = { found: true, visit_date: '2026-10-01', notes_general: '', items: [] }
     await page.goto(BASE + '/dashboard/home', { waitUntil: 'networkidle' })
     check('RMS dialog opens (offline test)', await h.openFab('#rms-address'))
     await h.pickLocation('#rms-address', null, 2)
-    await page.waitForSelector('[role=dialog] [data-testid=open-faults-notice]')
+    await page.waitForSelector('[role=dialog] [data-testid=rms-fault-answers]')
+    await page.locator('[role=dialog] [data-testid=rms-fault-answers]').nth(0).locator('[data-testid=fault-answer-in_progress]').check()
+    await page.locator('[role=dialog] [data-testid=rms-fault-answers]').nth(1).locator('[data-testid=fault-answer-still_present]').check()
     await h.goOffline()
-    await page.locator('[role=dialog] [data-testid=open-faults-notice]').first().locator('[data-testid=fault-fixed]').check()
     await h.sign()
     await h.submit()
     await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
     check('offline: RMS saved on the device (toast), nothing sent', (await h.toastText()).includes(OFF.toast.saved) && srv.posts.filter((p) => p.url === '/api/rms-visits').length === 1 /* the online one from step 2a */)
     let items = await h.idbItems()
-    check('outbox payload keeps finding_updates (fixed in this visit works offline)', items.length === 1 && items[0].kind === 'rms' && JSON.stringify(items[0].payload.finding_updates) === JSON.stringify([{ finding_id: 3, action: 'fixed' }]), JSON.stringify(items.map((i) => i.payload.finding_updates)))
+    check('outbox payload keeps the per-fault answers (works offline)', items.length === 1 && items[0].kind === 'rms' && JSON.stringify(items[0].payload.finding_updates) === JSON.stringify([{ finding_id: 3, action: 'in_progress' }, { finding_id: 4, action: 'still_present' }]), JSON.stringify(items.map((i) => i.payload.finding_updates)))
 
     // an intervention too (will be refused by the server: needs attention)
     check('intervention dialog opens (offline test)', await h.openFab('#int-location'))

@@ -167,7 +167,14 @@ const count = (kind) => server.log.filter((e) => e.kind === kind).length
       await page.locator('[role=dialog] input[id$="signer-role"]').fill('Building manager')
     }
   }
-  const submit = async () => { const b = page.locator('[role=dialog] button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
+  // open faults (also the ones cached for offline use) need an answer before an RMS can be saved: answer "still the same" for each
+  const answerFaults = async () => {
+    const faults = page.locator('[role=dialog] [data-testid=rms-fault-answers] [data-testid=open-fault]')
+    for (let k = 0; k < (await faults.count()); k++) {
+      if ((await faults.nth(k).locator('input[type=radio]:checked').count()) === 0) await faults.nth(k).locator('[data-testid=fault-answer-still_present]').check()
+    }
+  }
+  const submit = async () => { await answerFaults(); const b = page.locator('[role=dialog] button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
   async function fillRms(locationName) {
     await page.fill('#rms-address', locationName)
     await page.locator('li', { hasText: locationName }).first().click().catch(() => {})

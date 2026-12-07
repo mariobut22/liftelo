@@ -57,5 +57,8 @@
   "elevatorRecordExpiring": {
     "title": "Rok dizala uskoro istječe",
     "message": "{{title}} na {{elevator}} ({{location}}) istječe {{date}} (preostalo dana: {{days}}). Pravodobno dogovorite obnovu ili pregled."
+  },
+  "findingStatusInRms": {
+    "note": "Stanje postavljeno u RMS posjetu #{{visit}}"
   }
 }

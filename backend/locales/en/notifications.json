@@ -57,5 +57,8 @@
   "elevatorRecordExpiring": {
     "title": "Elevator deadline ending soon",
     "message": "{{title}} on {{elevator}} ({{location}}) expires on {{date}} ({{days}} days left). Arrange the renewal or inspection in time."
+  },
+  "findingStatusInRms": {
+    "note": "Status set in RMS visit #{{visit}}"
   }
 }
