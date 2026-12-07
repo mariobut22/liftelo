@@ -15,12 +15,24 @@
     "note": "Napomena",
     "technician": "Serviser",
     "secondTechnician": "Drugi serviser",
-    "createdAt": "Datum kreiranja"
+    "createdAt": "Datum kreiranja",
+    "earlierFault": "Otvoreni kvar od prije"
   },
   "values": {
     "notAvailable": "N/A"
   },
   "items": {
     "none": "Nema dizala za lokaciju."
+  },
+  "earlier": {
+    "openedOn": "otvoreno {{date}}",
+    "waitingPart": "čeka dio",
+    "inProgress": "u tijeku",
+    "answer": "u ovom RMS-u: {{answer}}",
+    "answers": {
+      "waiting_part": "Čeka dio",
+      "in_progress": "U tijeku"
+    },
+    "more": "... i još {{count}}"
   }
 }

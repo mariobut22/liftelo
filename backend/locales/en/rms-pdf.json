@@ -15,12 +15,24 @@
     "note": "Note",
     "technician": "Technician",
     "secondTechnician": "Second technician",
-    "createdAt": "Date created"
+    "createdAt": "Date created",
+    "earlierFault": "Open fault from before"
   },
   "values": {
     "notAvailable": "N/A"
   },
   "items": {
     "none": "No elevators for location."
+  },
+  "earlier": {
+    "openedOn": "opened {{date}}",
+    "waitingPart": "waiting for part",
+    "inProgress": "in progress",
+    "answer": "in this RMS: {{answer}}",
+    "answers": {
+      "waiting_part": "Waiting for part",
+      "in_progress": "In progress"
+    },
+    "more": "... and {{count}} more"
   }
 }

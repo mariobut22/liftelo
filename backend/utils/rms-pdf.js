@@ -17,6 +17,9 @@ const { newDocument, createFormalDocument, registerFonts, COLORS } = require('./
 const { formatLocationBlock, loadLocationForHeader } = require('./locationType');
 const { translate } = require('./i18n/translate');
 const { rmsPeriod } = require('./rmsLabel');
+const { hasFindingsTables } = require('./findings');
+
+const MAX_REMINDERS_PER_ELEVATOR = 10;
 
 const getPdfTranslations = (language = 'hr') =>
   loadTranslations({ namespace: 'rms-pdf', language, defaultLanguage: 'hr' });
@@ -39,6 +42,51 @@ async function loadVisitFindings(companyId, visitId) {
     throw err;
   }
 }
+
+// "From before" reminder: faults of this location that were already OPEN when this RMS was created. A stable snapshot: the state is derived
+// from the events written BEFORE the RMS (created_at strictly earlier), so closing a fault later never changes an RMS that was issued
+// earlier. Faults entered in this RMS itself are never included. Read-only; any failure (no tables, query error) = no reminder rows.
+async function loadEarlierOpenFindings(companyId, rms) {
+  try {
+    if (!rms.location_id || !rms.created_at || !(await hasFindingsTables())) return { rows: [], answers: new Map() };
+    const [rows] = await db.query(
+      `SELECT f.id, f.elevator_id, f.elevator_label, f.description, f.created_at,
+         (SELECT e.state FROM finding_events e
+           WHERE e.finding_id = f.id AND e.company_id = f.company_id AND e.state IS NOT NULL AND e.created_at < v.created_at
+           ORDER BY e.created_at DESC, e.id DESC LIMIT 1) AS state_then
+       FROM findings f
+       INNER JOIN rms_visits v ON v.id = ? AND v.company_id = f.company_id
+       WHERE f.company_id = ? AND f.location_id = ? AND f.created_at < v.created_at
+         AND NOT EXISTS (SELECT 1 FROM rms_visit_items i WHERE f.source_type = 'rms_visit_item' AND i.id = f.source_id AND i.visit_id = ? AND i.company_id = f.company_id)
+       HAVING state_then IS NULL OR state_then <> 'resolved'
+       ORDER BY f.created_at ASC, f.id ASC`,
+      [rms.id, companyId, rms.location_id, rms.id]
+    );
+    // answers given in THIS RMS (waiting_part / in_progress); the audit row carries the RMS id ("still the same" is not recorded anywhere)
+    const [audit] = await db.query(
+      `SELECT metadata FROM audit_logs WHERE company_id = ? AND action = 'finding_status_changed'
+         AND CAST(JSON_UNQUOTE(JSON_EXTRACT(metadata, '$.rms_visit_id')) AS UNSIGNED) = ?`,
+      [companyId, Number(rms.id)]
+    );
+    const answers = new Map();
+    for (const row of audit) {
+      try {
+        const meta = typeof row.metadata === 'string' ? JSON.parse(row.metadata) : row.metadata;
+        if (meta && Number(meta.rms_visit_id) === Number(rms.id) && ['waiting_part', 'in_progress'].includes(meta.to)) answers.set(Number(meta.finding_id), meta.to);
+      } catch { /* unreadable audit row: no answer shown */ }
+    }
+    return { rows, answers };
+  } catch (err) {
+    console.warn('[rms-pdf] earlier open faults skipped:', err.message);
+    return { rows: [], answers: new Map() };
+  }
+}
+
+const formatDmy = (value) => {
+  const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Zagreb', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(new Date(value));
+  const get = (type) => parts.find((p) => p.type === type)?.value;
+  return `${get('day')}. ${get('month')}. ${get('year')}.`;
+};
 
 async function generatePdfForRms(rmsId, companyId, options = {}) {
   const query = `
@@ -86,6 +134,7 @@ async function generatePdfForRms(rmsId, companyId, options = {}) {
   let elevators = [];
   let latestVisitItemsByLabel = {};
   let visitFindings = [];
+  let earlier = { rows: [], answers: new Map() };
 
   if (rms.location_id) {
     const [elevatorRows] = await db.query(
@@ -102,6 +151,7 @@ async function generatePdfForRms(rmsId, companyId, options = {}) {
     // matched to the CURRENT elevators by id (survives renames); rows without an id by their label
     latestVisitItemsByLabel = itemsByCurrentLabel(itemRows || [], elevators);
     visitFindings = await loadVisitFindings(companyId, rms.id);
+    earlier = await loadEarlierOpenFindings(companyId, rms);
   }
   const locationRow = rms.location_id ? await loadLocationForHeader(companyId, rms.location_id) : null;
 
@@ -156,14 +206,30 @@ async function generatePdfForRms(rmsId, companyId, options = {}) {
       formal.paragraph(t.items.none);
     } else {
       const faultsByElevator = groupRowsByElevator(visitFindings, elevators);
+      const earlierByElevator = groupRowsByElevator(earlier.rows, elevators);
+      const hasReminders = [...earlierByElevator.values()].some((list) => list.length > 0);
       elevators.forEach((elevator) => {
         const item = latestVisitItemsByLabel[elevator.label] || {};
         const rows = (faultsByElevator.get(elevator.id) || []).map((f) => ({ label: t.labels.fault, text: f.description }));
         if (item.comment) rows.push({ label: t.labels.note, text: item.comment });
+        // reminder: faults already open before this RMS (oldest first), purely informational
+        const reminders = earlierByElevator.get(elevator.id) || [];
+        reminders.slice(0, MAX_REMINDERS_PER_ELEVATOR).forEach((f) => {
+          const detail = [translate('rms-pdf:earlier.openedOn', companyLanguage, { date: formatDmy(f.created_at) })];
+          if (f.state_then === 'waiting_part') detail.push(translate('rms-pdf:earlier.waitingPart', companyLanguage));
+          if (f.state_then === 'in_progress') detail.push(translate('rms-pdf:earlier.inProgress', companyLanguage));
+          const answer = earlier.answers.get(Number(f.id));
+          if (answer) detail.push(translate('rms-pdf:earlier.answer', companyLanguage, { answer: translate(`rms-pdf:earlier.answers.${answer}`, companyLanguage) }));
+          rows.push({ label: t.labels.earlierFault, text: f.description, detail: detail.join(' · ') });
+        });
+        if (reminders.length > MAX_REMINDERS_PER_ELEVATOR) {
+          rows.push({ label: '', text: translate('rms-pdf:earlier.more', companyLanguage, { count: reminders.length - MAX_REMINDERS_PER_ELEVATOR }) });
+        }
         formal.unitBlock({
           name: elevator.label,
           statusText: `${t.labels.status}: ${rmsStatusLabel(item.status, companyLanguage, elevator.unit_type) || t.values.notAvailable}`,
-          rows
+          rows,
+          labelWidth: hasReminders ? 112 : undefined
         });
       });
     }
