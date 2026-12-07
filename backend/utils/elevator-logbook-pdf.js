@@ -7,6 +7,7 @@ const db = require('../db');
 const { getResolvedLanguage, getLocaleForLanguage } = require('./i18n/getResolvedLanguage');
 const { translate } = require('./i18n/translate');
 const { rmsStatusLabel, workOrderStatusLabel } = require('./i18n/statusLabels');
+const { rmsLabel } = require('./rmsLabel');
 const { loadBranding, drawCompanyLogo } = require('./pdfBranding');
 const { parseYmd } = require('./warranties');
 const { recordDisplayName } = require('./elevatorRecords');
@@ -45,7 +46,6 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
     const d = /^\d{4}-\d{2}-\d{2}$/.test(String(value)) && parseYmd(String(value)) ? new Date(`${value}T12:00:00`) : new Date(value);
     return Number.isNaN(d.getTime()) ? tr('values.none') : new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(d);
   };
-  const fmtMonth = (key) => (key ? new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(`${key}-15T12:00:00`)) : '');
   const dash = (value) => (value === null || value === undefined || value === '' ? tr('values.none') : String(value));
   const stateText = (state, daysLeft) => {
     if (state === 'no_expiry' || daysLeft === null || daysLeft === undefined) return tr(`states.${state}`);
@@ -158,8 +158,8 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
     const stateRows = [];
     const rmsState = s.next_rms.state;
     stateRows.push({
-      item: tr('deadlines.nextRms'), date: fmtDate(s.next_rms.due_date), state: tr(`states.${rmsState}`), color: STATE_COLOR[rmsState],
-      info: [s.next_rms.overdue_since ? tr('deadlines.rmsInfo', { month: fmtMonth(s.next_rms.overdue_since) }) : null, s.next_rms.last_visit_date ? tr('deadlines.lastRms', { date: fmtDate(s.next_rms.last_visit_date) }) : null].filter(Boolean).join('; ')
+      item: s.next_rms.due_date ? `${tr('deadlines.nextRms')}: ${rmsLabel(s.next_rms.due_date)}` : tr('deadlines.nextRms'), date: fmtDate(s.next_rms.due_date), state: tr(`states.${rmsState}`), color: STATE_COLOR[rmsState],
+      info: [s.next_rms.overdue_since ? tr('deadlines.rmsInfo', { label: rmsLabel(s.next_rms.overdue_since) }) : null, s.next_rms.last_visit_date ? tr('deadlines.lastRms', { label: rmsLabel(s.next_rms.last_visit_date), date: fmtDate(s.next_rms.last_visit_date) }) : null].filter(Boolean).join('; ')
     });
     if (s.annual_inspection) {
       stateRows.push({ item: tr('deadlines.annual'), date: fmtDate(s.annual_inspection.valid_until), state: stateText(s.annual_inspection.state, s.annual_inspection.days_left), color: STATE_COLOR[s.annual_inspection.state], info: fmtDate(s.annual_inspection.performed_on) });
@@ -231,10 +231,10 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
     // --- history
     sectionTitle('rms');
     table([
-      { label: tr('columns.date'), w: 1.4, get: (r) => fmtDate(r.effective_date) },
+      { label: tr('columns.date'), w: 2.7, get: (r) => `${rmsLabel(r.effective_date)} · ${fmtDate(r.effective_date)}` },
       { label: tr('columns.technician'), w: 1.8, get: (r) => r.technician_name },
       { label: tr('columns.status'), w: 2.4, get: (r) => rmsStatusLabel(r.status, language) },
-      { label: tr('columns.comment'), w: 4, get: (r) => r.comment }
+      { label: tr('columns.comment'), w: 3.3, get: (r) => r.comment }
     ], sec.rms.items, { total: sec.rms.total });
     sectionTitle('interventions');
     table([

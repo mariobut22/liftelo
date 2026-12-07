@@ -76,6 +76,7 @@
     "elevatorUpdated": "Dizalo je ažurirano.",
     "failedUpdateElevator": "Ažuriranje dizala nije uspjelo.",
     "editElevator": "Uredi dizalo",
+    "labelLockedHint": "Naziv se ne može mijenjati jer dizalo ima povijest (RMS, intervencije, kvarovi); povijest je povezana po nazivu.",
     "updateElevatorDetails": "Ažurirajte podatke o dizalu.",
     "statusPerElevator": "Status po dizalu",
     "noRmsVisits": "Nema RMS posjeta.",

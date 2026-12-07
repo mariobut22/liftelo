@@ -21,6 +21,8 @@ const T = require(`../../src/locales/${lang}/logbook.json`)
 let failures = 0
 let passes = 0
 const check = (name, ok, extra = '') => { if (ok) passes += 1; else failures += 1; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`) }
+const rmsLabelOf = (dt) => `RMS ${String(dt.getMonth() + 1).padStart(2, '0')}/${String(dt.getFullYear()).slice(2)}` // "RMS MM/YY" of the effective date's month
+const daysFromNow = (n) => { const dt = new Date(); dt.setDate(dt.getDate() + n); return dt }
 const ymd = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
 
 ;(async () => {
@@ -78,6 +80,11 @@ const ymd = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2,
     check('deadline annual: expiring badge', (await page.locator('[data-testid=deadline-annual] [data-testid=record-badge]').getAttribute('data-state')) === 'expiring')
     check('deadline extinguishers: 2 devices', (await page.locator('[data-testid=deadline-extinguishers]').innerText()).includes('2'))
     check('deadline RMS: state chip due soon', (await page.locator('[data-testid=deadline-rms-state]').getAttribute('data-state')) === 'due_soon')
+    // RMS label "RMS MM/YY" (same in en and hr): next-due month, last RMS, and every row of the RMS history
+    const rmsCard = await page.locator('[data-testid=deadline-rms]').innerText()
+    const monthEnd = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)
+    check('deadline RMS: next due month as "RMS MM/YY" next to the due date', rmsCard.includes(`${rmsLabelOf(monthEnd)} · `) && /\d{4}/.test(rmsCard), rmsCard)
+    check('deadline RMS: last RMS shown as "RMS MM/YY · date"', rmsCard.includes(rmsLabelOf(daysFromNow(-20)) + ' · '), rmsCard)
     const counts = {}
     for (const id of ['inspections', 'fire_extinguishers', 'replaced_parts', 'other', 'rms', 'interventions', 'findings', 'work_orders', 'warranties']) counts[id] = await count(page, id)
     check('tab counts', JSON.stringify(counts) === JSON.stringify({ inspections: 2, fire_extinguishers: 2, replaced_parts: 2, other: 1, rms: 2, interventions: 1, findings: 1, work_orders: 1, warranties: 2 }), JSON.stringify(counts))
@@ -107,6 +114,9 @@ const ymd = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2,
       await tab(page, id).click()
       check(`history tab ${id}: rows render`, await page.locator(`[role=tabpanel] [data-testid=${sel}]`).count() >= 1)
     }
+    await tab(page, 'rms').click()
+    const rmsLabels = await page.locator('[role=tabpanel] [data-testid=logbook-rms-label]').allInnerTexts()
+    check('RMS history: every row starts with "RMS MM/YY · " + the date of that RMS', rmsLabels.length === 2 && rmsLabels[0].startsWith(rmsLabelOf(daysFromNow(-20)) + ' · ') && rmsLabels[1].startsWith(rmsLabelOf(daysFromNow(-50)) + ' · ') && rmsLabels.every((x) => /^RMS \d{2}\/\d{2} · \S/.test(x)), JSON.stringify(rmsLabels))
     await noOverflow(page, 'admin history tab')
     // ---- add: annual inspection (live preview, month-end safe)
     await tab(page, 'inspections').click()

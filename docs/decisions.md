@@ -67,3 +67,7 @@ Najnovije na vrhu. Odluke donosi Mario; agenti ih samo bilježe. Format: datum �
 - Stanje jamstva (aktivno / uskoro istječe <= 60 dana / isteklo) se NE sprema, računa se iz `installed_on + duration_months` i današnjeg datuma (kao status u ostatku aplikacije; nema cron-a koji bi zastarjelo stanje ispravljao).
 - Jamstvo se nikad ne briše: "ukloni" postavlja `voided_at/voided_by` (povijest tvrtke ostaje, uklonjeno je skriveno; admin ih može prikazati). Svaka promjena (dodavanje, uređivanje, uklanjanje) zapisuje se u `audit_logs` s before/after. Uređivanje je dopušteno adminu (matični podatak, nije povijest izvještaja).
 - Podsjetnik adminima 30 dana prije isteka je samo in-app (+ push), nikad e-mail.
+
+## 2026-12-07 – Povijest dizala je vezana po (lokacija + naziv): preimenovanje se blokira dok povijest postoji (Mario)
+- RMS stavke, stavke intervencija i kvarovi vežu se na dizalo samo po (lokacija + naziv dizala), pa bi promjena naziva ("D1" -> "Dizalo 1") tiho odvojila svu povijest (knjižicu, rokove RMS-a, preglede). Zato `PUT /api/elevators/:id` odbija promjenu naziva (409 `elevator_label_locked`) čim dizalo ima ikakvu povijest po nazivu; ostala polja se i dalje mijenjaju. Povijest se ne migrira niti prepisuje (append-only).
+- Pravo dugoročno rješenje (NIJE napravljeno): stabilan `elevator_id` u `rms_visit_items`, `intervention_items` i `findings` (backfill iz lokacija + naziv) pa povezivanje po id-u; tada naziv može slobodno biti promijenjen i zaštita otpada.

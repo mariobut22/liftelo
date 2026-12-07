@@ -47,9 +47,9 @@
     "other": "Other records",
     "warranties": "Warranties",
     "findings": "Open faults",
-    "rmsDue": "due by {{date}}",
-    "rmsOverdue": "overdue since {{month}}",
-    "rmsLast": "last RMS {{date}}",
+    "rmsDue": "{{label}} · due by {{date}}",
+    "rmsOverdue": "overdue since {{label}}",
+    "rmsLast": "last {{label}} · {{date}}",
     "rmsNever": "no RMS recorded yet",
     "rmsState": {
       "ok": "On schedule",

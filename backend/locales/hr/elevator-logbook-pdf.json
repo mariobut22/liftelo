@@ -55,8 +55,8 @@
     "noWarranties": "Nema važećih",
     "findingsInfo": "otvoreno: {{count}} (izvan funkcije: {{urgent}})",
     "noFindings": "Nema otvorenih",
-    "rmsInfo": "kasni od {{month}}",
-    "lastRms": "zadnji RMS {{date}}"
+    "rmsInfo": "kasni od {{label}}",
+    "lastRms": "zadnji {{label}} · {{date}}"
   },
   "columns": {
     "date": "Datum",

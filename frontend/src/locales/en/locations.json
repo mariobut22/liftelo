@@ -76,6 +76,7 @@
     "elevatorUpdated": "Elevator updated.",
     "failedUpdateElevator": "Failed to update the elevator.",
     "editElevator": "Edit elevator",
+    "labelLockedHint": "The label cannot be changed because the elevator has history (RMS, interventions, faults); the history is linked by label.",
     "updateElevatorDetails": "Update the elevator details.",
     "statusPerElevator": "Status per elevator",
     "noRmsVisits": "No RMS visits.",

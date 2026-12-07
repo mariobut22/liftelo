@@ -5,6 +5,7 @@ const { geocodeAddress } = require('../utils/geocoding');
 const { isRmsExpected } = require('../utils/rms-expectations');
 const { isCompanyAdmin } = require('../utils/membership');
 const { ElevatorLimitError, assertCanAddElevators } = require('../utils/elevatorLimits');
+const { labelsWithHistory } = require('../utils/elevatorHistory');
 
 // Dohvati sve lokacije
 router.get('/', async (req, res) => {
@@ -219,7 +220,9 @@ router.get('/:id/elevators', async (req, res) => {
       'SELECT * FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC',
       [locationId, companyId]
     );
-    res.json(rows);
+    // has_history: RMS / intervention / finding history is linked by label, so such an elevator cannot be renamed (PUT /api/elevators/:id)
+    const withHistory = rows.length ? await labelsWithHistory(companyId, locationId) : new Set();
+    res.json(rows.map((row) => ({ ...row, has_history: withHistory.has(String(row.label).trim().toLowerCase()) })));
   } catch (err) {
     console.error('Greška pri dohvaćanju dizala:', err);
     res.status(500).json({ error: 'Failed to load elevators' });

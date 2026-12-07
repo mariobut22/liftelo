@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const db = require('../db');
 const { logAudit } = require('../utils/auditLog');
 const { getOpenForElevator } = require('../utils/findings');
+const { hasLabelHistory } = require('../utils/elevatorHistory');
 
 // ---- QR labels -------------------------------------------------------------------------------------------------
 // The QR code encodes https://<app>/q/<qr_token>. The token is an opaque random value (never the numeric id) and is
@@ -252,9 +253,30 @@ router.put('/:id', async (req, res) => {
 
   try {
     // Tenant isolation: only update an elevator that belongs to the caller's company
-    const [[ownedElevator]] = await db.query('SELECT id FROM elevators WHERE id = ? AND company_id = ? LIMIT 1', [req.params.id, companyId]);
+    const [[ownedElevator]] = await db.query('SELECT id, label, location_id FROM elevators WHERE id = ? AND company_id = ? LIMIT 1', [req.params.id, companyId]);
     if (!ownedElevator) {
       return res.status(404).json({ error: 'Elevator not found', code: 'elevator_not_found' });
+    }
+    // The label is optional (omitted = unchanged). History (RMS, interventions, findings) is linked to the elevator by
+    // (location + label), so a real rename is refused once any history exists, BEFORE anything is written.
+    let newLabel = ownedElevator.label;
+    if (label !== undefined) {
+      const trimmed = typeof label === 'string' ? label.trim() : '';
+      if (!trimmed) return res.status(400).json({ error: 'Label is required', code: 'label_required' });
+      if (trimmed !== String(ownedElevator.label).trim()) {
+        if (await hasLabelHistory(companyId, ownedElevator.location_id, ownedElevator.label)) {
+          return res.status(409).json({
+            error: 'The label cannot be changed because the elevator has history (RMS, interventions, findings) linked by label',
+            code: 'elevator_label_locked'
+          });
+        }
+        const [[clash]] = await db.query(
+          'SELECT id FROM elevators WHERE company_id = ? AND location_id = ? AND label = ? AND id <> ? LIMIT 1',
+          [companyId, ownedElevator.location_id, trimmed, ownedElevator.id]
+        );
+        if (clash) return res.status(409).json({ error: 'An elevator with this label already exists', code: 'elevator_label_exists' });
+        newLabel = trimmed;
+      }
     }
     await db.query(
       `UPDATE elevators
@@ -267,7 +289,7 @@ router.put('/:id', async (req, res) => {
            comment = ?
        WHERE id = ? AND company_id = ?`,
       [
-        label,
+        newLabel,
         serial_number || null,
         control_group_type || null,
         cabin_door_type || null,

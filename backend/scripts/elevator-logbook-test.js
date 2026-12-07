@@ -45,6 +45,7 @@ const bcrypt = require(path.join(BACKEND, 'node_modules', 'bcrypt'));
 const db = require(path.join(BACKEND, 'db'));
 const { computeNextRms } = require(path.join(BACKEND, 'utils', 'elevatorLogbook'));
 const R = require(path.join(BACKEND, 'utils', 'elevatorRecords'));
+const { rmsLabel } = require(path.join(BACKEND, 'utils', 'rmsLabel'));
 
 let passed = 0;
 let failed = 0;
@@ -85,6 +86,10 @@ async function main() {
   const hash = await bcrypt.hash(pw, 4);
   const q = async (sql, params = []) => (await db.query(sql, params))[0];
   const count = async (sql, params) => Number((await q(sql, params))[0].c);
+
+  console.log('\n[RMS label "RMS MM/YY"]');
+  check('rmsLabel: month/two-digit year of the effective date or month key', rmsLabel('2026-08-07') === 'RMS 08/26' && rmsLabel('2026-09') === 'RMS 09/26' && rmsLabel('2027-01-31') === 'RMS 01/27' && rmsLabel('2026-12-31 10:00:00') === 'RMS 12/26');
+  check('rmsLabel: empty / invalid -> empty string', rmsLabel(null) === '' && rmsLabel('') === '' && rmsLabel('2026-13-01') === '' && rmsLabel('x') === '');
 
   console.log('\n[next RMS maths]');
   const nx = (frequency, months, today) => computeNextRms({ frequency, doneMonths: new Set(months), today });
@@ -417,14 +422,14 @@ async function main() {
   try { text = execFileSync('pdftotext', ['-layout', tmpPdf, '-'], { encoding: 'utf8' }); } catch { text = ''; }
   const pdfInfo = (() => { try { return execFileSync('pdfinfo', [tmpPdf], { encoding: 'utf8' }); } catch { return ''; } })();
   check('PDF is A4', !pdfInfo || /595\.\d+ x 841\.\d+/.test(pdfInfo), pdfInfo);
-  check('PDF text (en): title, location, elevator, sections, record data and RMS / intervention rows', /ELEVATOR SERVICE LOGBOOK/.test(text) && /EL-A1/.test(text) && /DEADLINES OVERVIEW/.test(text) && /INSPECTIONS/.test(text) && /FIRE EXTINGUISHERS/.test(text) && /REPLACED PARTS/.test(text) && /Kontaktor K2/.test(text) && /Atest ormarica/.test(text) && /RMS HISTORY/.test(text) && /nov a1 vrata/.test(text) && /zamijenjen kontaktor/.test(text) && /Vrata ne zatvaraju/.test(text) && /Jamstvo A1 regulator/.test(text), text.slice(0, 600));
+  check('PDF text (en): title, location, elevator, sections, record data and RMS / intervention rows', /ELEVATOR SERVICE LOGBOOK/.test(text) && /EL-A1/.test(text) && /DEADLINES OVERVIEW/.test(text) && /INSPECTIONS/.test(text) && /FIRE EXTINGUISHERS/.test(text) && /REPLACED PARTS/.test(text) && /Kontaktor K2/.test(text) && /Atest ormarica/.test(text) && /RMS HISTORY/.test(text) && /RMS 11\/26 · /.test(text) && /RMS 12\/26/.test(text) && /last RMS 11\/26/.test(text) && /nov a1 vrata/.test(text) && /zamijenjen kontaktor/.test(text) && /Vrata ne zatvaraju/.test(text) && /Jamstvo A1 regulator/.test(text), text.slice(0, 600));
   check('PDF has no signature block and no other-elevator / other-company data', !/signature|potpis/i.test(text) && !/B SECRET|only a2|Kvar na A2|Jamstvo A2|FA-60/.test(text));
   const pdfHr = await api('GET', `/api/elevators/${elA1}/logbook/pdf/x.pdf?${tq}&lang=hr`, { cookie: cTech, raw: true });
   fs.writeFileSync(tmpPdf, pdfHr.buffer);
   if (process.env.LOGBOOK_KEEP_PDF_DIR) fs.writeFileSync(path.join(process.env.LOGBOOK_KEEP_PDF_DIR, 'logbook-hr.pdf'), pdfHr.buffer);
   let textHr = '';
   try { textHr = execFileSync('pdftotext', ['-layout', tmpPdf, '-'], { encoding: 'utf8' }); } catch { textHr = ''; }
-  check('PDF (hr, technician may export): Croatian headings, Croatian letters render, name segment ignored', pdfHr.status === 200 && /SERVISNA KNJIŽICA DIZALA/.test(textHr) && /PREGLED ROKOVA/.test(textHr) && /POVIJEST RMS/.test(textHr) && /Zamijenjeni dio|ZAMIJENJENI DIJELOVI/.test(textHr), textHr.slice(0, 300));
+  check('PDF (hr, technician may export): Croatian headings, Croatian letters render, name segment ignored', pdfHr.status === 200 && /SERVISNA KNJIŽICA DIZALA/.test(textHr) && /PREGLED ROKOVA/.test(textHr) && /POVIJEST RMS/.test(textHr) && /RMS 11\/26 · /.test(textHr) && /RMS 12\/26/.test(textHr) && /zadnji RMS 11\/26/.test(textHr) && /Zamijenjeni dio|ZAMIJENJENI DIJELOVI/.test(textHr), textHr.slice(0, 300));
   const pdfEmpty = await api('GET', `/api/elevators/${elA3}/logbook/pdf/x.pdf?${tq}`, { cookie: cAdmin, raw: true });
   check('PDF of an elevator without any data is still valid', pdfEmpty.status === 200 && pdfEmpty.buffer.slice(0, 5).toString() === '%PDF-');
   const lbMany = await mkRms(A, locA2, '2026-01-05 10:00:00', techA.id, [['EL-A3', 'O.K.', 'many']]);

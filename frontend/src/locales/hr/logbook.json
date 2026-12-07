@@ -47,9 +47,9 @@
     "other": "Ostali zapisi",
     "warranties": "Jamstva",
     "findings": "Otvoreni kvarovi",
-    "rmsDue": "rok {{date}}",
-    "rmsOverdue": "kasni od {{month}}",
-    "rmsLast": "zadnji RMS {{date}}",
+    "rmsDue": "{{label}} · rok {{date}}",
+    "rmsOverdue": "kasni od {{label}}",
+    "rmsLast": "zadnji {{label}} · {{date}}",
     "rmsNever": "još nema RMS-a",
     "rmsState": {
       "ok": "U roku",

@@ -23,7 +23,7 @@ const locations = [1, 2, 3].map((i) => ({
   id: i, name: i === 1 ? long : `Lokacija ${i}`, address: 'Ulica kralja Zvonimira 12, 51000 Rijeka', rms_frequency: 1,
   contact_person: 'Ivan Horvat', contact_phone: '+385 91 234 5678', upravitelj: 'Upravitelj d.o.o.', kljuc_strojarnice: 'Portir', notes: 'Napomena',
   latitude: 45.3, longitude: 14.4, status: 'ok', last_activity: d(2),
-  elevators: [{ id: i * 10 + 1, label: 'Lift A', serial_number: 'SN-12345' }, { id: i * 10 + 2, label: 'Lift B', serial_number: 'SN-54321' }],
+  elevators: [{ id: i * 10 + 1, label: 'Lift A', serial_number: 'SN-12345', has_history: true }, { id: i * 10 + 2, label: 'Lift B', serial_number: 'SN-54321', has_history: false }],
   elevator_statuses: [{ elevator_label: 'Lift A', status: 'ok' }, { elevator_label: 'Lift B', status: 'warning' }],
 }))
 const user = (role) => ({ id: userId, username: role === 'superadmin' ? 'superadmin' : 'marijana.kovacevic', email: 'mario.verylongemailaddress@example-company.com', role, global_role: role === 'superadmin' ? 'superadmin' : 'user', is_active: 1, full_name: 'Marijana Kovačević', company_id: 1, language: userLanguage === undefined ? language : userLanguage, status: 'active', created_at: d(30), last_login: d(1) })
@@ -435,6 +435,8 @@ let recordsDb = seedRecords()
 let recordNextId = 100
 let recordsFail = false
 const recordPosts = []
+const elevatorPuts = [] // bodies of PUT /api/elevators/:id (rename guard check)
+let hideHistoryFlag = false // true = the elevator list omits has_history (stale client): the server is then the only guard
 const recordDeletes = []
 const pdfRequests = []
 const recView = (r, all) => {
@@ -647,6 +649,16 @@ function resolve(method, url, scenario) {
     if (decodeURIComponent(m0[1]) !== SHARE_TOKEN) return { __status: 404, body: { error: 'Not found', code: 'share_not_found' } }
     return sharePayload
   }
+  // elevator rename guard (location-profile-check.cjs): PUT /elevators/:id records the body; a real label change of an elevator with history -> 409 elevator_label_locked
+  if (method === 'PUT' && (m0 = p.match(/^\/elevators\/(\d+)$/))) {
+    let body = {}
+    try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+    elevatorPuts.push({ id: Number(m0[1]), body })
+    const el = locations.flatMap((l) => l.elevators).find((e) => e.id === Number(m0[1]))
+    if (!el) return { __status: 404, body: { error: 'Elevator not found', code: 'elevator_not_found' } }
+    if (body.label !== undefined && String(body.label).trim() !== el.label && el.has_history) return { __status: 409, body: { error: 'The label cannot be changed', code: 'elevator_label_locked' } }
+    return { message: 'Elevator updated' }
+  }
   if (p === '/locations/all-elevators') return locations.flatMap((l) => l.elevators.map((e) => ({ id: e.id, location_id: l.id, label: e.label, serial_number: e.serial_number || null }))) // offline read cache
   let m
   if ((m = p.match(/^\/locations\/(\d+)$/))) return locations[0]
@@ -654,7 +666,7 @@ function resolve(method, url, scenario) {
     if (!billing.usage.can_add_elevator) return { __status: 409, body: { error: 'Elevator limit reached', code: 'elevator_limit_reached', limit: billing.usage.elevator_limit, used: billing.usage.elevators_used } }
     return { message: 'Elevator added' }
   }
-  if ((m0 = p.match(/^\/locations\/(\d+)\/elevators/))) return (locations.find((l) => l.id === Number(m0[1])) || locations[0]).elevators // each location has its own elevator ids (QR scan test preselects an exact elevator)
+  if ((m0 = p.match(/^\/locations\/(\d+)\/elevators/))) return (locations.find((l) => l.id === Number(m0[1])) || locations[0]).elevators.map((e) => (hideHistoryFlag ? { ...e, has_history: undefined } : e)) // each location has its own elevator ids (QR scan test preselects an exact elevator)
   // location profile (location-profile-check.cjs): latest RMS per elevator, active status and the RMS list of the location
   if ((m0 = p.match(/^\/locations\/(\d+)\/rms-visits\/latest$/))) return { id: 1, location_id: Number(m0[1]), visit_date: d(1).slice(0, 10), created_at: d(1), items: [{ id: 1, elevator_label: 'Lift A', status: 'O.K.', comment: null }, { id: 2, elevator_label: 'Lift B', status: 'Potreban popravak - Dizalo u funkciji', comment: 'Bučan pogon' }] }
   if (p.match(/^\/locations\/\d+\/active-status$/)) return { status: 'Potreban popravak - Dizalo u funkciji', source: 'rms', updatedAt: d(1) }
@@ -882,6 +894,7 @@ module.exports = {
   setWarrantiesFail: (v) => { warrantiesFail = v },
   resetRecords: () => { recordsDb = seedRecords(); recordNextId = 100; recordsFail = false; recordPosts.length = 0; recordDeletes.length = 0; pdfRequests.length = 0 }, // logbook-check.cjs
   setRecordsFail: (v) => { recordsFail = v },
+  elevatorPuts, setHideHistoryFlag: (v) => { hideHistoryFlag = v }, // location-profile-check.cjs (rename guard)
   recordPosts, recordDeletes, pdfRequests, // bodies of POST, ids of DELETE /api/elevator-records, URLs of GET .../logbook/pdf
   warrantyPosts, warrantyPuts, warrantyDeletes, // bodies of POST/PUT and ids of DELETE /api/warranties
   setDeadlines: (v) => { deadlinesFixture = v }, // rms-deadlines-check.cjs: fixture of GET /rms/deadlines (null = default)
@@ -915,6 +928,7 @@ module.exports = {
     if (req.method() === 'POST' && (url.pathname === '/api/elevators/qr-labels' || url.pathname.startsWith('/api/findings'))) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'POST' && url.pathname === '/api/elevator-records') url.searchParams.set('__body', req.postData() || '{}')
     if (['POST', 'PUT'].includes(req.method()) && url.pathname.startsWith('/api/warranties')) url.searchParams.set('__body', req.postData() || '{}')
+    if (req.method() === 'PUT' && /^\/api\/elevators\/\d+$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && url.pathname === '/api/company/branding') url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && /^\/api\/work-orders\/\d+\/items$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
     if (['POST', 'PATCH'].includes(req.method()) && (url.pathname === '/api/work-orders' || url.pathname.startsWith('/api/work-order-recurrences'))) url.searchParams.set('__body', req.postData() || '{}')

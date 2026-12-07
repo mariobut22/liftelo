@@ -55,8 +55,8 @@
     "noWarranties": "None in force",
     "findingsInfo": "{{count}} open ({{urgent}} out of service)",
     "noFindings": "None open",
-    "rmsInfo": "overdue since {{month}}",
-    "lastRms": "last RMS {{date}}"
+    "rmsInfo": "overdue since {{label}}",
+    "lastRms": "last {{label}} · {{date}}"
   },
   "columns": {
     "date": "Date",

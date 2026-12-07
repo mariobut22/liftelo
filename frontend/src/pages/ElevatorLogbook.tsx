@@ -21,6 +21,7 @@ import { RECORD_TYPES, TECHNICIAN_TYPES, recordName } from '../lib/elevatorRecor
 import { pdfUrl } from '../lib/pdf'
 import { cn } from '../lib/utils'
 import { formatYmd } from '../lib/warranties'
+import { rmsLabel } from '../lib/rmsLabel'
 import { ApiError, voidElevatorRecord, type ElevatorRecord, type ElevatorRecordType } from '../services/api'
 import useAuthStore from '../store/authStore'
 
@@ -355,10 +356,10 @@ function ElevatorLogbookPage() {
           <h2 className="mb-2 text-sm font-semibold text-zinc-900">{t('deadlines.title')}</h2>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <DeadlineCard icon={CalendarClock} title={t('deadlines.nextRms')} testId="deadline-rms" onOpen={() => selectTab('rms')} tone={rms.state === 'overdue' ? 'bg-rose-100 text-rose-600' : rms.state === 'due_soon' ? 'bg-amber-100 text-amber-600' : undefined}>
-              <span className="block text-sm font-semibold text-zinc-900">{rms.due_date ? t('deadlines.rmsDue', { date: formatYmd(rms.due_date, i18n.language) }) : '—'}</span>
+              <span className="block text-sm font-semibold text-zinc-900">{rms.due_date ? t('deadlines.rmsDue', { label: rmsLabel(rms.due_date), date: formatYmd(rms.due_date, i18n.language) }) : '—'}</span>
               <span className={cn(chipClass, RMS_TONE[rms.state])} data-testid="deadline-rms-state" data-state={rms.state}>{t(`deadlines.rmsState.${rms.state}`)}</span>
               <span className="block text-xs text-zinc-500">
-                {[rms.overdue_since ? t('deadlines.rmsOverdue', { month: formatYmd(`${rms.overdue_since}-01`, i18n.language).replace(/^\d+\.\s?/, '') }) : null, rms.last_visit_date ? t('deadlines.rmsLast', { date: formatYmd(rms.last_visit_date, i18n.language) }) : t('deadlines.rmsNever')].filter(Boolean).join(' · ')}
+                {[rms.overdue_since ? t('deadlines.rmsOverdue', { label: rmsLabel(rms.overdue_since) }) : null, rms.last_visit_date ? t('deadlines.rmsLast', { label: rmsLabel(rms.last_visit_date), date: formatYmd(rms.last_visit_date, i18n.language) }) : t('deadlines.rmsNever')].filter(Boolean).join(' · ')}
               </span>
             </DeadlineCard>
             <DeadlineCard icon={ShieldCheck} title={t('deadlines.annual')} testId="deadline-annual" onOpen={() => selectTab('inspections')}>

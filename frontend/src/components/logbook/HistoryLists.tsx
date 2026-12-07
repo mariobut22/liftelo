@@ -7,6 +7,7 @@ import WarrantyBadge from '../warranties/WarrantyBadge'
 import { useFormat } from '../../lib/format'
 import { statusLabel } from '../../lib/statusLabels'
 import { formatYmd } from '../../lib/warranties'
+import { rmsLabel } from '../../lib/rmsLabel'
 import { cn } from '../../lib/utils'
 import type { ElevatorLogbook } from '../../services/api'
 
@@ -30,7 +31,7 @@ export function RmsHistory({ items }: { items: Sections['rms']['items'] }) {
         <li key={row.id}>
           <Link to={`/dashboard/rms/${row.id}`} className={rowClass} data-testid="logbook-rms-row" data-id={row.id}>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-semibold text-zinc-900">{formatYmd(row.effective_date, i18n.language)}</span>
+              <span className="text-sm font-semibold text-zinc-900" data-testid="logbook-rms-label">{rmsLabel(row.effective_date)} · {formatYmd(row.effective_date, i18n.language)}</span>
               <RmsStatusBadge status={row.status} t={t} />
             </div>
             {row.technician_name ? <p className="text-xs text-zinc-600">{t('row.rmsBy', { name: row.technician_name })}</p> : null}
