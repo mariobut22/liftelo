@@ -51,6 +51,7 @@
     "line7": "Ograničenja: najviše 500 redaka s podacima i 2 MB po datoteci. Formati: .xlsx ili .csv (UTF-8, razdjelnik ; ili ,).",
     "line8": "Zgrade koje već postoje (isti Naziv i Adresa) ne stvaraju se ponovno.",
     "line9": "Koordinate na karti se ne uvoze; kasnije kod zgrade upotrijebite 'Pronađi na karti'.",
-    "line10": "Vrsta uređaja (neobavezno): dizalo ili eskalator; prazno = dizalo. Eskalator nema vrstu upravljanja, vrata kabine, vrstu brave ni ključ strojarnice (ti se stupci zanemaruju)."
+    "line10": "Vrsta uređaja (neobavezno): dizalo ili eskalator; prazno = dizalo. Eskalator nema vrstu upravljanja, vrata kabine, vrstu brave ni ključ strojarnice (ti se stupci zanemaruju).",
+    "line11": "Dodatni stupci za zgradu (neobavezno, dodajte ih u zaglavlje): Tip lokacije (Stambena zgrada ili Firma; prazno = Stambena zgrada), Poštanski broj i Grad. Dokumenti (PDF) ispisuju \"Stambena zgrada <naziv>\" ili samo naziv firme, adresu i \"<poštanski broj> <grad>\"; nepoznat tip lokacije označava redak kao grešku."
   }
 }

@@ -312,5 +312,13 @@
     "csvElevators": "Elevators",
     "csvFile": "locations",
     "csvElevators_mixed": "Units"
+  },
+  "locationType": {
+    "label": "Location type",
+    "residential": "Residential building",
+    "company": "Company",
+    "postalCode": "Postal code",
+    "city": "City",
+    "badgeLabel": "Type: {{type}}"
   }
 }

@@ -487,6 +487,9 @@ export function updateLocation(
 export function createLocation(payload: {
   name: string
   address: string
+  location_type?: 'residential' | 'company'
+  postal_code?: string | null
+  city?: string | null
   contact_person?: string | null
   contact_phone?: string | null
   notes?: string | null

@@ -6,6 +6,7 @@ const { isRmsExpected } = require('../utils/rms-expectations');
 const { isCompanyAdmin } = require('../utils/membership');
 const { ElevatorLimitError, assertCanAddElevators } = require('../utils/elevatorLimits');
 const { UNIT_TYPES, isUnitType, hasUnitTypeColumn, unitTypeSql } = require('../utils/unitType');
+const { hasLocationTypeColumns, locationTypeSql, parseLocationFields, needsColumns } = require('../utils/locationType');
 const { hasItemElevatorId, itemElevatorJoin, itemLabelSql, itemCurrentLabelSql, applyCurrentLabel } = require('../utils/elevatorLink');
 
 // Dohvati sve lokacije
@@ -13,7 +14,7 @@ router.get('/', async (req, res) => {
   try {
     const companyId = req.companyId;
     const [results] = await db.query(
-      `SELECT id, name, address, latitude, longitude, contact_person, contact_phone, notes,
+      `SELECT id, name, address, ${locationTypeSql('locations', await hasLocationTypeColumns())}, latitude, longitude, contact_person, contact_phone, notes,
               rms_frequency, company_id, upravitelj, kljuc_strojarnice
        FROM locations
        WHERE company_id = ?`,
@@ -47,10 +48,12 @@ router.get('/all-elevators', async (req, res) => {
 // VAŽNO: Ova ruta mora biti PRIJE /:id rute
 router.get('/with-last-activity', async (req, res) => {
   const companyId = req.companyId;
+  const typeColumns = locationTypeSql('l', await hasLocationTypeColumns());
   const sql = `
     SELECT l.id,
            l.name,
            l.address,
+           ${typeColumns},
            l.latitude,
            l.longitude,
            MAX(activity.date) AS last_activity,
@@ -321,7 +324,18 @@ router.post('/:id/elevators', async (req, res) => {
 router.post('/', async (req, res) => {
   const { name, address, contact_person, contact_phone, upravitelj, kljuc_strojarnice } = req.body;
 
+  const parsedFields = parseLocationFields(req.body);
+  if (parsedFields.error) return res.status(parsedFields.error.status).json(parsedFields.error.body);
+  let typeValues = parsedFields.values;
+
   try {
+    if (!(await hasLocationTypeColumns())) {
+      // before the migration: only the harmless defaults are accepted (and ignored)
+      if (needsColumns(typeValues)) {
+        return res.status(503).json({ error: 'Location type and postal address need a pending database migration', code: 'location_type_unavailable' });
+      }
+      typeValues = {};
+    }
     let latitude = null;
     let longitude = null;
 
@@ -342,8 +356,9 @@ router.post('/', async (req, res) => {
     }
 
     const companyId = req.companyId;
+    const typeKeys = Object.keys(typeValues);
     const [result] = await db.query(
-      'INSERT INTO locations (name, address, latitude, longitude, contact_person, contact_phone, company_id, upravitelj, kljuc_strojarnice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      `INSERT INTO locations (name, address, latitude, longitude, contact_person, contact_phone, company_id, upravitelj, kljuc_strojarnice${typeKeys.map((k) => `, ${k}`).join('')}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?${typeKeys.map(() => ', ?').join('')})`,
       [
         name,
         address,
@@ -353,7 +368,8 @@ router.post('/', async (req, res) => {
         contact_phone,
         companyId,
         trimmedUpravitelj || null,
-        trimmedKljuc || null
+        trimmedKljuc || null,
+        ...typeKeys.map((k) => typeValues[k])
       ]
     );
     res.status(201).json({ id: result.insertId, latitude, longitude });
@@ -375,7 +391,19 @@ router.put('/:id', async (req, res) => {
   const trimmedUpravitelj = typeof upravitelj === 'string' ? upravitelj.trim() : null;
   const trimmedKljuc = typeof kljuc_strojarnice === 'string' ? kljuc_strojarnice.trim() : null;
 
+  // location_type / postal_code / city: only the fields that are sent are written (old clients and offline drafts leave them alone)
+  const parsedFields = parseLocationFields(req.body);
+  if (parsedFields.error) return res.status(parsedFields.error.status).json(parsedFields.error.body);
+  let typeValues = parsedFields.values;
+
   try {
+    if (!(await hasLocationTypeColumns())) {
+      // before the migration: only the harmless defaults are accepted (and ignored)
+      if (needsColumns(typeValues)) {
+        return res.status(503).json({ error: 'Location type and postal address need a pending database migration', code: 'location_type_unavailable' });
+      }
+      typeValues = {};
+    }
     // Ako se adresa promijenila, pokušaj geocodirati novu adresu
     let latitude = null;
     let longitude = null;
@@ -391,8 +419,9 @@ router.put('/:id', async (req, res) => {
       }
     }
 
+    const typeKeys = Object.keys(typeValues);
     await db.query(
-      'UPDATE locations SET name = ?, address = ?, latitude = ?, longitude = ?, contact_person = ?, contact_phone = ?, notes = ?, rms_frequency = COALESCE(?, rms_frequency), upravitelj = ?, kljuc_strojarnice = ? WHERE id = ? AND company_id = ?',
+      `UPDATE locations SET name = ?, address = ?, latitude = ?, longitude = ?, contact_person = ?, contact_phone = ?, notes = ?, rms_frequency = COALESCE(?, rms_frequency), upravitelj = ?, kljuc_strojarnice = ?${typeKeys.map((k) => `, ${k} = ?`).join('')} WHERE id = ? AND company_id = ?`,
       [
         name,
         address,
@@ -404,6 +433,7 @@ router.put('/:id', async (req, res) => {
         rms_frequency ?? null,
         trimmedUpravitelj || null,
         trimmedKljuc || null,
+        ...typeKeys.map((k) => typeValues[k]),
         req.params.id,
         req.companyId
       ]
@@ -617,7 +647,7 @@ router.get('/:id', async (req, res) => {
   try {
     const companyId = req.companyId;
     const [results] = await db.query(
-      `SELECT id, name, address, latitude, longitude, contact_person, contact_phone, notes,
+      `SELECT id, name, address, ${locationTypeSql('locations', await hasLocationTypeColumns())}, latitude, longitude, contact_person, contact_phone, notes,
               rms_frequency, company_id, upravitelj, kljuc_strojarnice
        FROM locations
        WHERE id = ? AND company_id = ?`,

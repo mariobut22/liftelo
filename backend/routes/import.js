@@ -15,6 +15,7 @@ const { isCompanyAdmin } = require('../utils/membership');
 const { logAudit } = require('../utils/auditLog');
 const { parseClientRequestId } = require('../utils/clientRequestId');
 const { hasUnitTypeColumn } = require('../utils/unitType');
+const { hasLocationTypeColumns } = require('../utils/locationType');
 const { ElevatorLimitError, getElevatorUsage, assertCanAddElevators, annotateImportReport } = require('../utils/elevatorLimits');
 const {
   LIMITS, ImportError, locationKey, parseImportFile, buildReport, buildPlan, publicReport
@@ -141,14 +142,23 @@ router.post('/locations/apply', requireAdmin, receiveFile, async (req, res) => {
       return res.status(503).json({ error: 'Escalators need a pending database migration', code: 'unit_type_unavailable' });
     }
 
+    // type / postal code / city need the columns (migration 20261207); without them an import that uses them is refused, nothing is written
+    const hasTypeColumns = await hasLocationTypeColumns();
+    const usesTypeFields = (loc) => (loc.location_type && loc.location_type !== 'residential') || loc.postal_code || loc.city;
+    if (!hasTypeColumns && plan.locations.some((item) => usesTypeFields(item.location))) {
+      await connection.rollback();
+      return res.status(503).json({ error: 'Location type and postal address need a pending database migration', code: 'location_type_unavailable' });
+    }
+
     for (const item of plan.locations) {
       const loc = item.location;
       const [result] = await connection.query(
-        `INSERT INTO locations (name, address, latitude, longitude, contact_person, contact_phone, notes, company_id, rms_frequency, upravitelj, kljuc_strojarnice)
-         VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO locations (name, address, latitude, longitude, contact_person, contact_phone, notes, company_id, rms_frequency, upravitelj, kljuc_strojarnice${hasTypeColumns ? ', location_type, postal_code, city' : ''})
+         VALUES (?, ?, NULL, NULL, ?, ?, ?, ?, ?, ?, ?${hasTypeColumns ? ', ?, ?, ?' : ''})`,
         [
           loc.name, loc.address, loc.contact_person || null, loc.contact_phone || null, loc.notes || null,
-          companyId, loc.rms_frequency || 1, loc.upravitelj || null, loc.kljuc_strojarnice || null
+          companyId, loc.rms_frequency || 1, loc.upravitelj || null, loc.kljuc_strojarnice || null,
+          ...(hasTypeColumns ? [loc.location_type || 'residential', loc.postal_code || null, loc.city || null] : [])
         ]
       );
       for (const el of item.elevators) {

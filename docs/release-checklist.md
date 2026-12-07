@@ -131,6 +131,14 @@ Stripe cijene i `stripe_price_id` (do tada plaćeni paketi se aktiviraju samo pr
 6. Odluka (Mario): broje li se eskalatori u limit dizala paketa (zasad DA, isti limit; vidi `docs/decisions.md` i `docs/project-status.md`). Promjena je jedno mjesto u kodu.
 7. Provjera nakon izdanja: Lokacija > Dizala > "Dodaj eskalator" (serijski broj, komentar); kartica ima oznaku "Eskalator"; Novi RMS za eskalator; servisna knjižica eskalatora ("Servisna knjižica eskalatora", "ID uređaja #"); PDF RMS-a pokazuje "Stavke po uređajima".
 
+## IZDANJE 2026-12f (formalni PDF-ovi + vrsta lokacije)
+1. Backup baze (isti postupak kao u izdanju 2026-12). Redoslijed: 12c, 12d, 12e, ZATIM 12f. Migracija `backend/migrations/20261207_location_type_address.sql`, paket `docs/production-migrations-2026-12f.sql`; workflow "Production migrate" (ref `develop`, target production, sql `release_2026_12f`, confirm `MIGRIRAJ PRODUKCIJU`; backup automatski; provjera cijena mora ostati `VERIFIED`). Prije toga probni prolaz na stagingu.
+2. Što radi: dodaje `locations.location_type` (DEFAULT `'residential'`), `postal_code`, `city`. Sve postojeće lokacije postaju "stambena zgrada" (u PDF-ovima dobivaju prefiks "Stambena zgrada"); firme treba prebaciti na vrstu "Firma" (Lokacija > Uredi). Ne dira tablice povijesti.
+3. Očekivano nakon migracije (zadnji SELECT-ovi paketa): 3 stupca u `information_schema`, `invalid_type` = 0.
+4. Bez migracije aplikacija radi (PDF-ovi bez prefiksa, nova vrsta/poštanski/grad vraćaju 503 `location_type_unavailable`). Izgled PDF-ova (crno-bijeli) ne traži migraciju.
+5. Rollback: stupci su aditivni; `git revert` koda bez diranja baze. Zamrznuti potpisani PDF-ovi se ne mijenjaju.
+6. Provjera nakon izdanja: nova lokacija (vrsta, poštanski, grad); RMS, intervencija, radni nalog i servisna knjižica PDF za stambenu zgradu i za firmu (prefiks samo kod stambene); sve crno-bijelo; potpisani RMS preuzet s prije izdanja izgleda isto kao prije.
+
 ## 9. Public launch checklist (javna registracija -> probni rok -> plaćanje; dodano 2026-11-29)
 Cilj: stranac otvori `app.liftelo.app/register`, dobije 14 dana, plati karticom. Redoslijed; svaki korak označi kad je gotov. Imena env varijabli (vrijednosti NIKAD u git/dokumente):
 1. **Stripe cijene (Mario):** u Stripeu (račun AS GROUP ADRIA) napraviti 3 mjesečne cijene (iznosi = `subscription_plans.price_cents`, trenutno 149 / 299 / 649 EUR bez PDV-a prema odluci 2026-12-01; provjeriti u bazi) i upisati njihove ID-eve u `subscription_plans.stripe_price_id` (`starter`, `pro`, `corporate`) – SQL ručno na produkciji nakon backupa ili superadmin/ops. Dok nisu upisani, UI pokazuje "Online plaćanje još nije dostupno" (nema greške, ali nitko ne može platiti).

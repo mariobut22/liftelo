@@ -77,3 +77,9 @@ Najnovije na vrhu. Odluke donosi Mario; agenti ih samo bilježe. Format: datum �
 ## 2026-12-07 – Povijest dizala je vezana po (lokacija + naziv): preimenovanje se blokira dok povijest postoji (Mario)
 - Povijest (RMS stavke, stavke intervencija, kvarovi) mora se vezati na stabilan ID dizala (`elevators.id`), a ne na tekst naziva, tako da preimenovanje ("D1" -> "Dizalo 1") nikad ne gubi povijest. Privremena zaštita (409 `elevator_label_locked`, 2026-12-07 ujutro) je zamijenjena pravim rješenjem istog dana: `elevator_id` na povijesti (migracija `20261205_history_elevator_id.sql`), naziv ostaje snimka. Povijest se i dalje samo dodaje (append-only); jedini UPDATE je jednokratni backfill novog stupca `elevator_id`.
 - Pravo dugoročno rješenje (NIJE napravljeno): stabilan `elevator_id` u `rms_visit_items`, `intervention_items` i `findings` (backfill iz lokacija + naziv) pa povezivanje po id-u; tada naziv može slobodno biti promijenjen i zaštita otpada.
+
+
+## 2026-12-07 – PDF-ovi su formalni crno-bijeli; lokacija ima vrstu (Mario)
+- Svi generirani PDF-ovi imaju isti formalni crno-bijeli izgled (bez boja i bez nijanse boje tvrtke; samo logo tvrtke jednom). Kontakt osoba i telefon se ne ispisuju.
+- Lokacija ima vrstu: stambena zgrada (zadano) ili firma. Stambena se ispisuje s prefiksom "Stambena zgrada <naziv>", firma samo nazivom; zatim ulica i "<poštanski> <grad>".
+- Hash potpisanih dokumenata ne ovisi o izgledu; zamrznute potpisane kopije ostaju netaknute.

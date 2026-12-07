@@ -26,18 +26,18 @@ function drawWorkLinesTable({ doc, lines = [], language, locale, fonts, colors, 
   const limit = () => (typeof bottomLimit === 'function' ? bottomLimit() : bottomLimit);
   let y = doc.y;
 
-  const cell = (text, index, top, height, { bold = false, align = 'left', fill = false } = {}) => {
-    if (fill) doc.rect(xs[index], top, widths[index], height).fill('#F3F4F6');
-    doc.rect(xs[index], top, widths[index], height).lineWidth(0.6).strokeColor('#9CA3AF').stroke();
+  // formal look: black text, thin grey grid, no fills (black / grey only)
+  const cell = (text, index, top, height, { bold = false, align = 'left' } = {}) => {
+    doc.rect(xs[index], top, widths[index], height).lineWidth(0.6).strokeColor('#999999').stroke();
     if (text !== '' && text !== null && text !== undefined) {
-      doc.font(bold ? fonts.bold : fonts.regular).fontSize(fontSize).fillColor(colors.text)
+      doc.font(bold ? fonts.bold : fonts.regular).fontSize(fontSize).fillColor('#000000')
         .text(String(text), xs[index] + 4, top + 5, { width: widths[index] - 8, align, lineBreak: true });
     }
   };
 
   const drawHeader = () => {
     const labels = [t.columns.number, t.columns.name, t.columns.quantity, t.columns.unit, t.columns.hours];
-    labels.forEach((label, index) => cell(label, index, y, 20, { bold: true, fill: true, align: index === 1 ? 'left' : 'center' }));
+    labels.forEach((label, index) => cell(label, index, y, 20, { bold: true, align: index === 1 ? 'left' : 'center' }));
     y += 20;
   };
 
@@ -82,14 +82,14 @@ function drawWorkLinesTable({ doc, lines = [], language, locale, fonts, colors, 
   const hoursTotal = totalHours(lines);
   if (hoursTotal > 0) {
     ensureRow(22);
-    doc.font(fonts.bold).fontSize(fontSize).fillColor(colors.text)
+    doc.font(fonts.bold).fontSize(fontSize).fillColor('#000000')
       .text(`${t.totalHours}: ${number.format(hoursTotal)}`, left, y + 6, { width, align: 'right', lineBreak: false });
     y += 22;
   }
 
   doc.x = left;
   doc.y = y + 4;
-  doc.font(fonts.regular).fontSize(fontSize).fillColor(colors.text);
+  doc.font(fonts.regular).fontSize(fontSize).fillColor('#000000');
   return y;
 }
 

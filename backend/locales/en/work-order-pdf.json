@@ -1,26 +1,22 @@
 {
-  "title": "WORK ORDER",
+  "title": "Work order",
   "sections": {
-    "locationInfo": "LOCATION INFORMATION",
-    "workOrderInfo": "WORK ORDER DETAILS",
-    "assignedUsers": "ASSIGNED USERS",
-    "elevators": "ELEVATORS",
-    "items": "ITEMS",
-    "note": "NOTE",
-    "elevatorsEscalators": "ESCALATORS",
-    "elevatorsUnits": "UNITS"
+    "workOrderInfo": "Work order details",
+    "assignedUsers": "Assigned users",
+    "elevators": "Elevators",
+    "elevatorsEscalators": "Escalators",
+    "elevatorsUnits": "Units",
+    "items": "Items",
+    "note": "Note",
+    "signatures": "Signatures"
   },
   "labels": {
-    "location": "Location",
-    "address": "Address",
-    "contactPerson": "Contact person",
-    "contactPhone": "Phone",
     "status": "Status",
     "issuedDate": "Issue date",
     "dueDate": "Due date",
-    "createdDate": "Created date",
-    "createdTime": "Created time",
-    "signatureTechnician": "Technician signature"
+    "createdAt": "Date created",
+    "signatureTechnician": "Technician signature",
+    "signatureClient": "Authorised person signature"
   },
   "values": {
     "notAvailable": "N/A",
@@ -29,6 +25,6 @@
     "noItems": "No items."
   },
   "footer": {
-    "generatedAt": "Generated"
+    "generatedAt": "Issued"
   }
 }

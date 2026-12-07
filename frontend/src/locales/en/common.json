@@ -383,7 +383,11 @@
       "elevator_limit_exceeded": "This elevator or escalator does not fit into your plan limit.",
       "invalid_unit_type": "The type must be elevator or escalator.",
       "unit_type_immutable": "The type of an elevator or escalator cannot be changed after it was created.",
-      "unit_type_unavailable": "Escalators are not available yet on this server. Please try again later."
+      "unit_type_unavailable": "Escalators are not available yet on this server. Please try again later.",
+      "invalid_location_type": "The location type must be residential building or company.",
+      "postal_code_too_long": "The postal code is too long (maximum 20 characters).",
+      "city_too_long": "The city name is too long (maximum 100 characters).",
+      "location_type_unavailable": "Location type, postal code and city are not available yet on this server. Please try again later."
     },
     "elevatorLimitReached": "Limit of elevators and escalators reached ({{used}}/{{limit}}). Upgrade your plan to add more."
   },

@@ -14,6 +14,10 @@ export interface Location {
   id: number
   name: string
   address?: string | null
+  /** residential building (default) | company; absent on a server without the 20261207 migration */
+  location_type?: 'residential' | 'company'
+  postal_code?: string | null
+  city?: string | null
   rms_frequency: number
   contact_person?: string | null
   contact_phone?: string | null

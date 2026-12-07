@@ -6,6 +6,7 @@ const { hasWarrantiesTable, todayYmd, SELECT_SQL, serialize } = require('../util
 const { hasElevatorRecordsTable, SELECT_SQL: RECORD_SELECT_SQL, serialize: serializeRecord } = require('../utils/elevatorRecords');
 
 const { hasUnitTypeColumn, unitTypeSql, attachUnitTypes } = require('../utils/unitType');
+const { hasLocationTypeColumns, locationTypeSql } = require('../utils/locationType');
 
 const MIN_LENGTH = 2;
 const MAX_LENGTH = 100;
@@ -35,7 +36,7 @@ router.get('/', async (req, res) => {
     });
 
     const [locations] = await db.query(
-      `SELECT id, name, address
+      `SELECT id, name, address, ${locationTypeSql('locations', await hasLocationTypeColumns())}
        FROM locations
        WHERE company_id = ? AND (name LIKE ? ESCAPE '!' OR address LIKE ? ESCAPE '!')
        ORDER BY name ASC

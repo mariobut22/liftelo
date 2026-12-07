@@ -16,8 +16,11 @@ type LocationCreateModalProps = {
 }
 
 type CreateLocationForm = {
+  location_type: 'residential' | 'company'
   name: string
   address: string
+  postal_code: string
+  city: string
   contact_person: string
   contact_phone: string
   notes: string
@@ -67,8 +70,11 @@ function LocationCreateModal({ open, onOpenChange, onCreated }: LocationCreateMo
 
   const form = useForm<CreateLocationForm>({
     defaultValues: {
+      location_type: 'residential',
       name: '',
       address: '',
+      postal_code: '',
+      city: '',
       contact_person: '',
       contact_phone: '',
       notes: '',
@@ -82,8 +88,11 @@ function LocationCreateModal({ open, onOpenChange, onCreated }: LocationCreateMo
   useEffect(() => {
     if (!open) return
     form.reset({
+      location_type: 'residential',
       name: '',
       address: '',
+      postal_code: '',
+      city: '',
       contact_person: '',
       contact_phone: '',
       notes: '',
@@ -134,6 +143,9 @@ function LocationCreateModal({ open, onOpenChange, onCreated }: LocationCreateMo
               const result = await createLocation.mutateAsync({
                 name: values.name,
                 address: values.address,
+                location_type: values.location_type === 'company' ? 'company' : 'residential',
+                postal_code: values.postal_code.trim() || null,
+                city: values.city.trim() || null,
                 contact_person: values.contact_person || null,
                 contact_phone: values.contact_phone || null,
                 notes: values.notes || null,
@@ -154,6 +166,17 @@ function LocationCreateModal({ open, onOpenChange, onCreated }: LocationCreateMo
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
+              <div className="sm:col-span-2">
+                <label className="text-xs font-semibold text-zinc-500">{t('locations:locationType.label')}</label>
+                <select
+                  className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
+                  data-testid="location-type-select"
+                  {...form.register('location_type')}
+                >
+                  <option value="residential">{t('locations:locationType.residential')}</option>
+                  <option value="company">{t('locations:locationType.company')}</option>
+                </select>
+              </div>
               <div>
                 <label className="text-xs font-semibold text-zinc-500">{t('locations:locationCreateModal.locationName')}</label>
                 <Input {...form.register('name', { required: true })} />
@@ -167,6 +190,14 @@ function LocationCreateModal({ open, onOpenChange, onCreated }: LocationCreateMo
                     addressFieldRef(element)
                   }}
                 />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-zinc-500">{t('locations:locationType.postalCode')}</label>
+                <Input inputMode="numeric" maxLength={20} data-testid="location-postal-code" {...form.register('postal_code')} />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-zinc-500">{t('locations:locationType.city')}</label>
+                <Input maxLength={100} data-testid="location-city" {...form.register('city')} />
               </div>
               <div>
                 <label className="text-xs font-semibold text-zinc-500">{t('locations:locationCreateModal.contactPerson')}</label>

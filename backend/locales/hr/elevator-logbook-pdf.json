@@ -1,5 +1,5 @@
 {
-  "title": "SERVISNA KNJIŽICA DIZALA",
+  "title": "Servisna knjižica dizala",
   "generatedAt": "Generirano",
   "page": "Stranica {{page}} / {{pages}}",
   "values": {
@@ -8,18 +8,18 @@
   },
   "shownOf": "Prikazano je zadnjih {{shown}} od {{total}}.",
   "sections": {
-    "elevator": "DIZALO",
-    "deadlines": "PREGLED ROKOVA",
-    "inspections": "PREGLEDI",
-    "fire_extinguishers": "VATROGASNI APARATI",
-    "replaced_parts": "ZAMIJENJENI DIJELOVI",
-    "other": "OSTALI ZAPISI",
-    "rms": "POVIJEST RMS-a",
-    "interventions": "INTERVENCIJE",
-    "findings": "KVAROVI / NALAZI",
-    "work_orders": "RADNI NALOZI",
-    "warranties": "JAMSTVA",
-    "escalator": "ESKALATOR"
+    "elevator": "Dizalo",
+    "deadlines": "Pregled rokova",
+    "inspections": "Pregledi",
+    "fire_extinguishers": "Vatrogasni aparati",
+    "replaced_parts": "Zamijenjeni dijelovi",
+    "other": "Ostali zapisi",
+    "rms": "Povijest RMS-a",
+    "interventions": "Intervencije",
+    "findings": "Kvarovi / nalazi",
+    "work_orders": "Radni nalozi",
+    "warranties": "Jamstva",
+    "escalator": "Eskalator"
   },
   "labels": {
     "location": "Lokacija",
@@ -143,5 +143,5 @@
     "INICIJATIVA": "Inicijativa"
   },
   "months": "{{count}} mj.",
-  "titleEscalator": "SERVISNA KNJIŽICA ESKALATORA"
+  "titleEscalator": "Servisna knjižica eskalatora"
 }

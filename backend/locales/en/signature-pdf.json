@@ -1,6 +1,6 @@
 {
   "technician": "Technician signature",
-  "client": "Client signature",
+  "client": "Authorised person signature",
   "name": "Name",
   "role": "Role",
   "signedAt": "Signed",
@@ -13,5 +13,6 @@
   "attachedBy": "Attached by",
   "declined": "Closed without client signature",
   "reason": "Reason",
-  "recordedBy": "Recorded by"
+  "recordedBy": "Recorded by",
+  "technicianRole": "Technician"
 }

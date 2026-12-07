@@ -1,5 +1,5 @@
 {
-  "title": "ELEVATOR SERVICE LOGBOOK",
+  "title": "Elevator service logbook",
   "generatedAt": "Generated",
   "page": "Page {{page}} / {{pages}}",
   "values": {
@@ -8,18 +8,18 @@
   },
   "shownOf": "Showing the latest {{shown}} of {{total}}.",
   "sections": {
-    "elevator": "ELEVATOR",
-    "deadlines": "DEADLINES OVERVIEW",
-    "inspections": "INSPECTIONS",
-    "fire_extinguishers": "FIRE EXTINGUISHERS",
-    "replaced_parts": "REPLACED PARTS",
-    "other": "OTHER RECORDS",
-    "rms": "RMS HISTORY",
-    "interventions": "INTERVENTIONS",
-    "findings": "FINDINGS / FAULTS",
-    "work_orders": "WORK ORDERS",
-    "warranties": "WARRANTIES",
-    "escalator": "ESCALATOR"
+    "elevator": "Elevator",
+    "deadlines": "Deadlines overview",
+    "inspections": "Inspections",
+    "fire_extinguishers": "Fire extinguishers",
+    "replaced_parts": "Replaced parts",
+    "other": "Other records",
+    "rms": "RMS history",
+    "interventions": "Interventions",
+    "findings": "Findings / faults",
+    "work_orders": "Work orders",
+    "warranties": "Warranties",
+    "escalator": "Escalator"
   },
   "labels": {
     "location": "Location",
@@ -143,5 +143,5 @@
     "INICIJATIVA": "Own initiative"
   },
   "months": "{{count}} months",
-  "titleEscalator": "ESCALATOR SERVICE LOGBOOK"
+  "titleEscalator": "Escalator service logbook"
 }

@@ -1,29 +1,21 @@
 {
-  "title": "RMS zapis",
+  "title": "Redovni mjesečni servis {{period}}",
+  "executed": "Izvršen Redovni mjesečni servis {{period}}",
   "sections": {
-    "locationInfo": "Informacije o lokaciji",
-    "technicians": "Serviseri",
-    "serviceData": "Podaci o servisu",
-    "notes": "Napomene",
     "items": "Stavke po dizalima",
+    "itemsUnits": "Stavke po uređajima",
+    "notes": "Napomene",
     "attachments": "Priložene datoteke",
-    "signatures": "Potpisi",
-    "itemsUnits": "Stavke po uređajima"
+    "technician": "Serviser",
+    "signatures": "Potpisi"
   },
   "labels": {
-    "location": "Lokacija",
-    "address": "Adresa",
-    "contactPerson": "Kontakt osoba",
-    "phone": "Telefon",
-    "primaryTechnician": "Glavni serviser",
-    "secondTechnician": "Drugi serviser",
-    "serviceDate": "Datum servisa",
-    "createdTime": "Vrijeme kreiranja",
     "status": "Status",
-    "signatureTechnician": "Potpis servisera",
-    "signatureClient": "Potpis klijenta",
-    "name": "Ime",
-    "signatureDate": "Datum"
+    "fault": "Kvar",
+    "note": "Napomena",
+    "technician": "Serviser",
+    "secondTechnician": "Drugi serviser",
+    "createdAt": "Datum kreiranja"
   },
   "values": {
     "notAvailable": "N/A"

@@ -57,12 +57,31 @@ export function EditLocationDialog({
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
+                <label className={labelClass}>{t('locations:locationType.label')}</label>
+                <select
+                  className="mt-1 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
+                  data-testid="location-type-select"
+                  {...form.register('location_type')}
+                >
+                  <option value="residential">{t('locations:locationType.residential')}</option>
+                  <option value="company">{t('locations:locationType.company')}</option>
+                </select>
+              </div>
+              <div>
                 <label className={labelClass}>{t('locations:locationDetail.locationName')}</label>
                 <Input {...form.register('name', { required: true })} />
               </div>
-              <div>
+              <div className="sm:col-span-2">
                 <label className={labelClass}>{t('common:labels.address')}</label>
                 <Input {...form.register('address', { required: true })} />
+              </div>
+              <div>
+                <label className={labelClass}>{t('locations:locationType.postalCode')}</label>
+                <Input inputMode="numeric" maxLength={20} data-testid="location-postal-code" {...form.register('postal_code')} />
+              </div>
+              <div>
+                <label className={labelClass}>{t('locations:locationType.city')}</label>
+                <Input maxLength={100} data-testid="location-city" {...form.register('city')} />
               </div>
               <div>
                 <label className={labelClass}>{t('locations:locationDetail.contactPerson2')}</label>

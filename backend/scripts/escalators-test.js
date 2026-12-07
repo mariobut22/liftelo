@@ -339,11 +339,11 @@ async function main() {
   check('logbook of an elevator says elevator and does not contain the escalator\'s history', lbLift.body.elevator.unit_type === 'elevator' && lbLift.body.sections.rms.total === 1 && lbLift.body.sections.interventions.total === 0);
   // logbook PDF
   const pdfEn = await pdfText(cViewer, `/api/elevators/${elEsc}/logbook/pdf?${tq}&lang=en`);
-  check('logbook PDF (en): escalator title, label, unit id, no elevator-only rows', pdfEn.ok && /ESCALATOR SERVICE LOGBOOK/.test(pdfEn.text) && /Unit ID/.test(pdfEn.text) && /Esk-1/.test(pdfEn.text) && !/Control group|Cabin door|Lock type/i.test(pdfEn.text) && !/ELEVATOR SERVICE LOGBOOK/.test(pdfEn.text), pdfEn.text.slice(0, 400));
+  check('logbook PDF (en): escalator title, label, unit id, no elevator-only rows', pdfEn.ok && /Escalator service logbook/.test(pdfEn.text) && /Unit ID/.test(pdfEn.text) && /Esk-1/.test(pdfEn.text) && !/Control group|Cabin door|Lock type/i.test(pdfEn.text) && !/Elevator service logbook/.test(pdfEn.text), pdfEn.text.slice(0, 400));
   const pdfHr = await pdfText(cViewer, `/api/elevators/${elEsc}/logbook/pdf?${tq}&lang=hr`);
-  check('logbook PDF (hr): "SERVISNA KNJIŽICA ESKALATORA", "ID uređaja"', pdfHr.ok && /SERVISNA KNJI.{1,3}ICA ESKALATORA/.test(pdfHr.text) && /ID ure.{1,3}aja/.test(pdfHr.text) && !/SERVISNA KNJI.{1,3}ICA DIZALA/.test(pdfHr.text), pdfHr.text.slice(0, 300));
+  check('logbook PDF (hr): "SERVISNA KNJIŽICA ESKALATORA", "ID uređaja"', pdfHr.ok && /Servisna knji.{1,3}ica eskalatora/.test(pdfHr.text) && /ID ure.{1,3}aja/.test(pdfHr.text) && !/Servisna knji.{1,3}ica dizala/.test(pdfHr.text), pdfHr.text.slice(0, 300));
   const pdfLift = await pdfText(cViewer, `/api/elevators/${elLift}/logbook/pdf?${tq}&lang=en`);
-  check('logbook PDF of an elevator is unchanged (ELEVATOR SERVICE LOGBOOK, Elevator ID, control group)', pdfLift.ok && /ELEVATOR SERVICE LOGBOOK/.test(pdfLift.text) && /Elevator ID/.test(pdfLift.text) && /Control group/.test(pdfLift.text));
+  check('logbook PDF of an elevator is unchanged (Elevator service logbook, Elevator ID, control group)', pdfLift.ok && /Elevator service logbook/.test(pdfLift.text) && /Elevator ID/.test(pdfLift.text) && /Control group/.test(pdfLift.text));
   // QR
   r = await api('POST', '/api/elevators/qr-labels', { cookie: cAdmin, json: { elevator_id: elEsc } });
   check('QR labels: row carries unit_type escalator + a token', r.status === 200 && r.body.length === 1 && r.body[0].unit_type === 'escalator' && !!r.body[0].qr_token, JSON.stringify(r.body));
@@ -377,9 +377,9 @@ async function main() {
   check('work order for an escalator of ANOTHER company is refused', (await api('POST', '/api/work-orders', { cookie: cAdminB, json: { location_id: locB, elevator_ids: [elEsc], items: [{ description: 'x' }], due_date: '2030-01-01' } })).status >= 400);
   // PDFs
   const woPdfEn = await pdfText(cAdmin, `/api/work-orders/${woId}/pdf?lang=en`);
-  check('work order PDF (en): "ESCALATORS" heading + label', woPdfEn.ok && /ESCALATORS/.test(woPdfEn.text) && /Esk-1/.test(woPdfEn.text), woPdfEn.text.slice(0, 300));
+  check('work order PDF (en): "ESCALATORS" heading + label', woPdfEn.ok && /Escalators/.test(woPdfEn.text) && /Esk-1/.test(woPdfEn.text), woPdfEn.text.slice(0, 300));
   const rmsPdf = await pdfText(cAdmin, `/api/rms/${rmsId}/pdf?lang=en`);
-  check('RMS PDF (en): "Items by unit" (location has an escalator), escalator wording for its repair status', rmsPdf.ok && /Items by unit/.test(rmsPdf.text) && /Esk-1: Repair required - escalator in service/.test(rmsPdf.text.replace(/\s+/g, ' ').replace(/ ?- /g, ' - ')) , rmsPdf.text.slice(0, 700));
+  check('RMS PDF (en): "Items by unit" (location has an escalator), escalator wording for its repair status', rmsPdf.ok && /Items by unit/.test(rmsPdf.text) && /Esk-1 Status: Repair required - escalator in service/.test(rmsPdf.text.replace(/\s+/g, ' ').replace(/ ?- /g, ' - ')) , rmsPdf.text.slice(0, 700));
   const rmsPdfHr = await pdfText(cAdmin, `/api/rms/${rmsId}/pdf?lang=hr`);
   check('RMS PDF (hr): "Stavke po uređajima", "eskalator u funkciji"', rmsPdfHr.ok && /Stavke po ure.{1,3}ajima/.test(rmsPdfHr.text) && /eskalator u funkciji/.test(rmsPdfHr.text), rmsPdfHr.text.slice(0, 600));
   const intPdf = await pdfText(cAdmin, `/api/interventions/${intId}/pdf?lang=en`);
@@ -451,7 +451,7 @@ async function main() {
   const lbEscNo = await api('GET', `/api/elevators/${elEsc}/logbook?${tq}`, { cookie: cAdmin });
   check('an existing "escalator" row is just an elevator without the column (no 500)', lbEscNo.status === 200 && lbEscNo.body.elevator.unit_type === 'elevator');
   const pdfNo = await pdfText(cViewer, `/api/elevators/${elLift}/logbook/pdf?${tq}&lang=en`);
-  check('logbook PDF works', pdfNo.ok && /ELEVATOR SERVICE LOGBOOK/.test(pdfNo.text));
+  check('logbook PDF works', pdfNo.ok && /Elevator service logbook/.test(pdfNo.text));
   check('QR labels, scan, search, calendar, warranties, records, findings, share, work order PDF all answer 200', (await api('POST', '/api/elevators/qr-labels', { cookie: cAdmin, json: { elevator_id: elLift } })).body[0].unit_type === 'elevator'
     && (await api('GET', `/api/elevators/by-qr/${tok}`, { cookie: cAdmin })).body.elevator.unit_type === 'elevator'
     && (await api('GET', '/api/search?q=Lift', { cookie: cAdmin })).status === 200

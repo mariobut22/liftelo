@@ -39,9 +39,12 @@ const FIELD_MAX = Object.freeze({
   lock_type: 100,
   machine_room_key: 100,
   comment: 2000,
-  unit_type: 40
+  unit_type: 40,
+  location_type: 40,
+  postal_code: 20,
+  city: 100
 });
-const LOCATION_FIELDS = ['name', 'address', 'contact_person', 'contact_phone', 'upravitelj', 'kljuc_strojarnice', 'notes'];
+const LOCATION_FIELDS = ['name', 'address', 'contact_person', 'contact_phone', 'upravitelj', 'kljuc_strojarnice', 'notes', 'postal_code', 'city'];
 const ELEVATOR_FIELDS = ['serial_number', 'control_group_type', 'cabin_door_type', 'lock_type', 'machine_room_key', 'comment'];
 const MULTILINE_FIELDS = new Set(['notes', 'comment']);
 
@@ -62,7 +65,11 @@ const ALIASES = {
   lock_type: ['vrsta brave', 'brava', 'lock', 'lock type'],
   machine_room_key: ['kljuc strojarnice dizala', 'kljuc strojarnice dizalo', 'elevator machine room key', 'elevator key'],
   comment: ['komentar', 'komentar dizala', 'comment', 'elevator comment', 'comments'],
-  unit_type: ['vrsta uredaja', 'tip uredaja', 'tip', 'unit type', 'unit', 'type']
+  unit_type: ['vrsta uredaja', 'tip uredaja', 'tip', 'unit type', 'unit', 'type'],
+  // optional location columns (the plain "Tip" / "Type" headers stay the unit type of the elevator, as before)
+  location_type: ['tip lokacije', 'vrsta lokacije', 'vrsta zgrade', 'location type', 'type of location'],
+  postal_code: ['postanski broj', 'postanski br', 'ptt', 'postal code', 'postcode', 'zip', 'zip code'],
+  city: ['grad', 'mjesto', 'city', 'town']
 };
 
 // Optional "type" column: elevator (default) or escalator. Escalators ignore the elevator-only fields.
@@ -71,6 +78,16 @@ const parseUnitType = (raw) => {
   const text = normalizeHeader(raw);
   if (!text) return { value: 'elevator' };
   return UNIT_TYPE_VALUES[text] ? { value: UNIT_TYPE_VALUES[text] } : { invalid: true };
+};
+// Optional location type column: residential building (default) or company.
+const LOCATION_TYPE_VALUES = {
+  'stambena zgrada': 'residential', stambena: 'residential', zgrada: 'residential', residential: 'residential', 'residential building': 'residential', building: 'residential',
+  firma: 'company', tvrtka: 'company', poduzece: 'company', company: 'company', business: 'company', firm: 'company'
+};
+const parseLocationType = (raw) => {
+  const text = normalizeHeader(raw);
+  if (!text) return { value: null };
+  return LOCATION_TYPE_VALUES[text] ? { value: LOCATION_TYPE_VALUES[text] } : { invalid: true };
 };
 const ALIAS_TO_FIELD = new Map();
 for (const [field, list] of Object.entries(ALIASES)) for (const alias of list) ALIAS_TO_FIELD.set(alias, field);
@@ -356,6 +373,8 @@ function buildReport(rows, existingKeys = new Set()) {
     if (freq.invalid) err('invalid_rms_frequency');
     const unit = parseUnitType(get('unit_type'));
     if (unit.invalid) err('invalid_unit_type');
+    const locType = parseLocationType(get('location_type'));
+    if (locType.invalid) err('invalid_location_type');
     const hasElevatorData = ELEVATOR_FIELDS.some((f) => get(f) !== '');
     if (!get('elevator_label') && hasElevatorData) err('elevator_label_required');
 
@@ -381,7 +400,7 @@ function buildReport(rows, existingKeys = new Set()) {
       group = {
         key,
         exists: existingKeys.has(key),
-        location: { rms_frequency: null },
+        location: { rms_frequency: null, location_type: null },
         elevatorKeys: new Set(),
         rows: []
       };
@@ -400,6 +419,11 @@ function buildReport(rows, existingKeys = new Set()) {
     if (freq.value !== null) {
       if (group.location.rms_frequency === null) group.location.rms_frequency = freq.value;
       else if (group.location.rms_frequency !== freq.value) info('location_value_differs', { field: 'rms_frequency' });
+    }
+
+    if (locType.value !== null) {
+      if (group.location.location_type === null) group.location.location_type = locType.value;
+      else if (group.location.location_type !== locType.value) info('location_value_differs', { field: 'location_type' });
     }
 
     if (group.exists) warn('location_exists');

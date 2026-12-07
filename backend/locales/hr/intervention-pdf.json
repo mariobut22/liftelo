@@ -1,28 +1,24 @@
 {
-  "title": "Intervencijski zapisnik",
+  "title": "Intervencija {{date}}",
   "sections": {
-    "info": "Informacije o intervenciji",
-    "technicians": "Serviseri",
-    "status": "Status intervencije",
-    "notes": "Napomene",
     "itemsIntervention": "Stavke po dizalima (intervencija)",
-    "itemsLatestRms": "Stavke po dizalima (zadnji RMS)",
-    "attachments": "Priložene datoteke",
-    "signatures": "Potpisi",
     "itemsInterventionUnits": "Stavke po uređajima (intervencija)",
-    "itemsLatestRmsUnits": "Stavke po uređajima (zadnji RMS)"
+    "itemsLatestRms": "Stavke po dizalima (zadnji RMS)",
+    "itemsLatestRmsUnits": "Stavke po uređajima (zadnji RMS)",
+    "notes": "Napomene",
+    "attachments": "Priložene datoteke",
+    "technician": "Serviser",
+    "signatures": "Potpisi"
   },
   "labels": {
-    "location": "Lokacija",
     "date": "Datum intervencije",
-    "createdTime": "Vrijeme kreiranja",
-    "primaryTechnician": "Glavni serviser",
-    "secondTechnician": "Drugi serviser",
     "status": "Status",
-    "signatureTechnician": "Potpis servisera",
-    "signatureClient": "Potpis klijenta",
-    "name": "Ime",
-    "signatureDate": "Datum"
+    "fault": "Kvar",
+    "resolved": "Riješen kvar",
+    "note": "Napomena",
+    "technician": "Serviser",
+    "secondTechnician": "Drugi serviser",
+    "createdAt": "Datum kreiranja"
   },
   "values": {
     "notAvailable": "N/A",

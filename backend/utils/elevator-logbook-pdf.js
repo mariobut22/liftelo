@@ -1,4 +1,4 @@
-// PDF of the service logbook of one elevator (A4, company branding, hr/en). Built in memory (no file is written): the route streams the
+// PDF of the service logbook of one elevator (A4, formal black-and-white look of utils/pdf-formal.js, company logo, hr/en). Built in memory (no file is written): the route streams the
 // buffer. Presentation only: the data comes from utils/elevatorLogbook.js (already tenant-checked); nothing here is stored or hashed.
 const PDFDocument = require('pdfkit');
 const fs = require('fs');
@@ -8,14 +8,17 @@ const { getResolvedLanguage, getLocaleForLanguage } = require('./i18n/getResolve
 const { translate } = require('./i18n/translate');
 const { rmsStatusLabel, workOrderStatusLabel } = require('./i18n/statusLabels');
 const { rmsLabel } = require('./rmsLabel');
-const { loadBranding, drawCompanyLogo } = require('./pdfBranding');
+const { loadBranding } = require('./pdfBranding');
+const { newDocument, createFormalDocument, registerFonts, COLORS } = require('./pdf-formal');
+const { formatLocationBlock } = require('./locationType');
 const { parseYmd } = require('./warranties');
 const { recordDisplayName } = require('./elevatorRecords');
 
 const FONT_DIR = path.join(__dirname, '..', 'fonts');
 const FONT_REGULAR = path.join(FONT_DIR, 'DejaVuSans.ttf');
 const FONT_BOLD = path.join(FONT_DIR, 'DejaVuSans-Bold.ttf');
-const STATE_COLOR = { valid: '#047857', ok: '#047857', expiring: '#b45309', due_soon: '#b45309', expired: '#b91c1c', overdue: '#b91c1c', no_expiry: '#52525b', none: '#52525b', superseded: '#71717a' };
+// formal look: states are plain text (black / grey), never coloured
+const STATE_COLOR = { valid: COLORS.text, ok: COLORS.text, expiring: COLORS.text, due_soon: COLORS.text, expired: COLORS.text, overdue: COLORS.text, no_expiry: COLORS.muted, none: COLORS.muted, superseded: COLORS.muted };
 const PDF_ROW_CAP = 200;
 
 async function loadCompanyInfo(companyId) {
@@ -35,11 +38,7 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
   const language = await resolveLanguage(requested, company.default_language);
   const locale = getLocaleForLanguage(language);
   const branding = await loadBranding(companyId);
-  const heading = branding.heading || '#111827';
   const tr = (key, params) => translate(`elevator-logbook-pdf:${key}`, language, params);
-  const hasFonts = fs.existsSync(FONT_REGULAR) && fs.existsSync(FONT_BOLD);
-  const regular = hasFonts ? 'DejaVu' : 'Helvetica';
-  const bold = hasFonts ? 'DejaVu-Bold' : 'Helvetica-Bold';
 
   const fmtDate = (value) => {
     if (!value) return tr('values.none');
@@ -57,38 +56,33 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
   const withVoid = (text, r) => (r.voided_at ? `${text} (x)` : text);
 
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 40, size: 'A4', bufferPages: true, info: { Title: `${tr(data.elevator.unit_type === 'escalator' ? 'titleEscalator' : 'title')} - ${data.elevator.label}`, Author: company.name || 'Liftelo' } });
+    const doc = newDocument({ bufferPages: true, info: { Title: `${tr(data.elevator.unit_type === 'escalator' ? 'titleEscalator' : 'title')} - ${data.elevator.label}`, Author: company.name || 'Liftelo' } });
     const chunks = [];
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
     doc.on('error', reject);
-    if (hasFonts) { doc.registerFont('DejaVu', FONT_REGULAR); doc.registerFont('DejaVu-Bold', FONT_BOLD); }
+    const fonts = registerFonts(doc);
+    const { regular, bold } = fonts;
+    // the page footer (generated, company, page x / y) is drawn at the end on every buffered page
+    const formal = createFormalDocument(doc, { fonts, footerOnEveryPage: false });
 
     const left = doc.page.margins.left;
     const width = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-    const bottom = () => doc.page.height - doc.page.margins.bottom - 24;
-    const ensure = (height) => { if (doc.y + height > bottom()) { doc.addPage(); doc.x = left; } };
+    const bottom = () => formal.bottomLimit();
+    const ensure = (height) => formal.ensureSpace(height);
 
-    // --- header: company, title, logo
-    const topY = doc.y;
-    doc.font(regular).fontSize(9).fillColor('#52525b').text(company.name || 'Liftelo', left, topY, { width: width - 130 });
-    doc.font(bold).fontSize(18).fillColor(heading).text(tr(data.elevator.unit_type === 'escalator' ? 'titleEscalator' : 'title'), left, doc.y + 2, { width: width - 130 });
-    doc.font(bold).fontSize(13).fillColor('#111827').text(`${data.elevator.label} - ${data.location.name}`, left, doc.y + 2, { width: width - 130 });
-    drawCompanyLogo(doc, branding, { x: left + width - 120, y: topY, width: 120, height: 50 });
-    doc.y = Math.max(doc.y, topY + 54) + 8;
-    doc.moveTo(left, doc.y).lineTo(left + width, doc.y).strokeColor(heading).lineWidth(1.2).stroke();
-    doc.y += 10;
+    // --- header: location address block + company logo, small title, elevator
+    formal.header({ lines: formatLocationBlock(data.location, language), branding });
+    formal.title(tr(data.elevator.unit_type === 'escalator' ? 'titleEscalator' : 'title'));
+    doc.font(bold).fontSize(10).fillColor(COLORS.text).text(`${data.elevator.label} - ${data.location.name}`, left, doc.y, { width });
+    doc.y += 12;
 
-    const sectionTitle = (key) => {
-      ensure(60);
-      doc.font(bold).fontSize(11).fillColor(heading).text(tr(`sections.${key}`), left, doc.y, { width });
-      doc.y += 4;
-    };
+    const sectionTitle = (key) => { ensure(90); formal.section(tr(`sections.${key}`)); }; // keeps a heading together with the start of its table
 
     // --- generic table: columns [{label, w (relative), get(row) -> string | {text, color}}]
     const table = (columns, rows, { cap = PDF_ROW_CAP, total = rows.length } = {}) => {
       if (!rows.length) {
-        doc.font(regular).fontSize(9).fillColor('#71717a').text(tr('values.empty'), left, doc.y, { width });
+        doc.font(regular).fontSize(9).fillColor(COLORS.muted).text(tr('values.empty'), left, doc.y, { width });
         doc.y += 8;
         return;
       }
@@ -100,30 +94,29 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
         doc.font(bold).fontSize(fontSize);
         const h = Math.max(...columns.map((c, i) => doc.heightOfString(c.label, { width: widths[i] - pad * 2 }))) + pad * 2;
         const y = doc.y;
-        doc.rect(left, y, width, h).fillColor('#f4f4f5').fill();
         let x = left;
-        columns.forEach((c, i) => { doc.fillColor('#27272a').text(c.label, x + pad, y + pad, { width: widths[i] - pad * 2, lineBreak: true }); x += widths[i]; });
+        columns.forEach((c, i) => { doc.fillColor(COLORS.text).text(c.label, x + pad, y + pad, { width: widths[i] - pad * 2, lineBreak: true }); x += widths[i]; });
+        doc.moveTo(left, y + h).lineTo(left + width, y + h).strokeColor(COLORS.text).lineWidth(0.6).stroke();
         doc.y = y + h;
       };
       ensure(50);
       header();
-      rows.slice(0, cap).forEach((row, rowIndex) => {
+      rows.slice(0, cap).forEach((row) => {
         const cells = columns.map((c) => { const v = c.get(row); return typeof v === 'object' && v !== null ? v : { text: dash(v) }; });
         doc.font(regular).fontSize(fontSize);
         const h = Math.max(...cells.map((cell, i) => doc.heightOfString(cell.text, { width: widths[i] - pad * 2 }))) + pad * 2;
         if (doc.y + h > bottom()) { doc.addPage(); doc.x = left; header(); }
         const y = doc.y;
-        if (rowIndex % 2 === 1) doc.rect(left, y, width, h).fillColor('#fafafa').fill();
         let x = left;
         cells.forEach((cell, i) => {
-          doc.font(regular).fontSize(fontSize).fillColor(cell.color || '#111827').text(cell.text, x + pad, y + pad, { width: widths[i] - pad * 2 });
+          doc.font(regular).fontSize(fontSize).fillColor(cell.color || COLORS.text).text(cell.text, x + pad, y + pad, { width: widths[i] - pad * 2 });
           x += widths[i];
         });
-        doc.moveTo(left, y + h).lineTo(left + width, y + h).strokeColor('#e4e4e7').lineWidth(0.5).stroke();
+        doc.moveTo(left, y + h).lineTo(left + width, y + h).strokeColor('#BBBBBB').lineWidth(0.4).stroke();
         doc.y = y + h;
       });
       if (total > cap || total > rows.length) {
-        doc.font(regular).fontSize(8).fillColor('#71717a').text(tr('shownOf', { shown: Math.min(cap, rows.length), total }), left, doc.y + 3, { width });
+        doc.font(regular).fontSize(8).fillColor(COLORS.muted).text(tr('shownOf', { shown: Math.min(cap, rows.length), total }), left, doc.y + 3, { width });
       }
       doc.y += 10;
     };
@@ -144,8 +137,8 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
     for (let i = 0; i < info.length; i += 2) {
       let rowHeight = 0;
       [info[i], info[i + 1]].filter(Boolean).forEach((pair, k) => {
-        doc.font(regular).fontSize(8).fillColor('#71717a').text(pair[0], left + k * colWidth, rowY, { width: colWidth - 10 });
-        doc.font(bold).fontSize(9.5).fillColor('#111827').text(dash(pair[1]), left + k * colWidth, doc.y, { width: colWidth - 10 });
+        doc.font(regular).fontSize(8).fillColor(COLORS.muted).text(pair[0], left + k * colWidth, rowY, { width: colWidth - 10 });
+        doc.font(bold).fontSize(9.5).fillColor(COLORS.text).text(dash(pair[1]), left + k * colWidth, doc.y, { width: colWidth - 10 });
         rowHeight = Math.max(rowHeight, doc.y - rowY);
       });
       rowY += rowHeight + 5;
@@ -276,7 +269,7 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
       doc.switchToPage(range.start + i);
       const y = doc.page.height - doc.page.margins.bottom - 4;
       doc.page.margins.bottom = 0; // allow footer text below the content area without adding a page
-      doc.font(regular).fontSize(7.5).fillColor('#71717a')
+      doc.font(regular).fontSize(7.5).fillColor(COLORS.muted)
         .text(`${generated} - ${company.name || 'Liftelo'}`, left, y, { width: width - 90, lineBreak: false })
         .text(tr('page', { page: i + 1, pages: range.count }), left + width - 90, y, { width: 90, align: 'right', lineBreak: false });
     }

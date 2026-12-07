@@ -2,24 +2,51 @@ const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
 const db = require('../db');
-const { hasItemElevatorId, itemIdSql, itemsByCurrentLabel } = require('./elevatorLink');
+const { hasItemElevatorId, itemIdSql, itemsByCurrentLabel, groupRowsByElevator } = require('./elevatorLink');
 const { getResolvedLanguage, getLocaleForLanguage } = require('./i18n/getResolvedLanguage');
 const { rmsStatusLabel } = require('./i18n/statusLabels');
 const { hasUnitTypeColumn, unitTypeSql } = require('./unitType');
 const { loadTranslations } = require('./i18n/loadTranslations');
 const { loadSignatureInfo } = require('./reportSignatures');
-const { loadBranding, drawCompanyLogo } = require('./pdfBranding');
-const { drawSignatureBlock, documentLine } = require('./signature-pdf');
+const { loadBranding } = require('./pdfBranding');
+const { drawSignatureBlock, footerLine } = require('./signature-pdf');
+const { newDocument, createFormalDocument, registerFonts, COLORS } = require('./pdf-formal');
+const { formatLocationBlock, loadLocationForHeader } = require('./locationType');
+const { translate } = require('./i18n/translate');
 const { drawWorkLinesTable, getWorkLinesTranslations } = require('./work-lines-pdf');
 const { loadWorkLines, serializeWorkLine } = require('./workLines');
 
 const getPdfTranslations = (language = 'hr') =>
   loadTranslations({ namespace: 'intervention-pdf', language, defaultLanguage: 'hr' });
 
+// Faults entered in this intervention and faults it resolved (finding_events.intervention_id). Without the findings tables: none.
+async function loadInterventionFindings(companyId, interventionId) {
+  try {
+    const [created] = await db.query(
+      `SELECT f.id, f.elevator_id, f.elevator_label, f.description FROM findings f
+       WHERE f.company_id = ? AND f.source_type = 'intervention' AND f.source_id = ? ORDER BY f.id ASC`,
+      [companyId, interventionId]
+    );
+    const [resolved] = await db.query(
+      `SELECT f.id, f.elevator_id, f.elevator_label, f.description
+       FROM finding_events e
+       INNER JOIN findings f ON f.id = e.finding_id AND f.company_id = e.company_id
+       WHERE e.company_id = ? AND e.intervention_id = ? AND e.event_type = 'resolved' AND f.company_id = ?
+       ORDER BY f.id ASC`,
+      [companyId, interventionId, companyId]
+    );
+    return { created, resolved };
+  } catch (err) {
+    if (err.code === 'ER_NO_SUCH_TABLE') return { created: [], resolved: [] };
+    throw err;
+  }
+}
+
 async function generatePdfForIntervention(interventionData, pdfPath, companyId, options = {}) {
   let elevators = [];
   let latestVisitItemsByLabel = {};
   let interventionItemsByLabel = {};
+  let findingsOfIntervention = { created: [], resolved: [] };
 
   if (interventionData.location_id) {
     const [elevatorRows] = await db.query(
@@ -30,11 +57,12 @@ async function generatePdfForIntervention(interventionData, pdfPath, companyId, 
 
     if (interventionData.intervention_id) {
       const [interventionItems] = await db.query(
-        `SELECT elevator_label, ${itemIdSql('intervention_items', await hasItemElevatorId('intervention_items'))} AS elevator_id, comment
+        `SELECT elevator_label, ${itemIdSql('intervention_items', await hasItemElevatorId('intervention_items'))} AS elevator_id, status, comment
          FROM intervention_items WHERE intervention_id = ? AND company_id = ?`,
         [interventionData.intervention_id, companyId]
       );
       interventionItemsByLabel = itemsByCurrentLabel(interventionItems || [], elevators);
+      findingsOfIntervention = await loadInterventionFindings(companyId, interventionData.intervention_id);
     }
 
     const [visitRows] = await db.query(
@@ -80,270 +108,156 @@ async function generatePdfForIntervention(interventionData, pdfPath, companyId, 
     if (row) signatureInfo = await loadSignatureInfo('intervention', companyId, row);
   }
 
+  const locationRow = interventionData.location_id ? await loadLocationForHeader(companyId, interventionData.location_id) : null;
+
   return new Promise((resolve, reject) => {
-    // Osigur aj da direktorij postoji
+    // Osiguraj da direktorij postoji
     const pdfDir = path.dirname(pdfPath);
     if (!fs.existsSync(pdfDir)) {
       fs.mkdirSync(pdfDir, { recursive: true });
     }
 
-    const doc = new PDFDocument({
-      margin: 44,
-      size: 'A4'
-    });
-
+    const doc = newDocument();
     const stream = fs.createWriteStream(pdfPath);
     doc.pipe(stream);
 
-    const fontPath = path.join(__dirname, '..', 'fonts', 'DejaVuSans.ttf');
-    const fontBoldPath = path.join(__dirname, '..', 'fonts', 'DejaVuSans-Bold.ttf');
-
-    if (fs.existsSync(fontPath)) {
-      doc.registerFont('DejaVu', fontPath);
-    }
-    if (fs.existsSync(fontBoldPath)) {
-      doc.registerFont('DejaVu-Bold', fontBoldPath);
-    }
-
-    const fonts = {
-      regular: fs.existsSync(fontPath) ? 'DejaVu' : 'Helvetica',
-      bold: fs.existsSync(fontBoldPath) ? 'DejaVu-Bold' : 'Helvetica-Bold'
-    };
-    const colors = {
-      text: '#111827',
-      muted: '#6B7280',
-      line: '#E5E7EB',
-      link: '#1D4ED8',
-      // company accent colour (headings); default look when none is set
-      heading: branding.heading || '#111827',
-      headingLine: branding.heading || '#E5E7EB'
-    };
-    const contentWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-    const footerCompany = companyName || 'Liftelo';
-    const docLine = documentLine(signatureInfo, companyLanguage);
-    const footerText = docLine ? `${footerCompany}  ·  ${docLine}` : footerCompany;
-
-    const setBodyFont = () => {
-      doc.font(fonts.regular).fontSize(9).fillColor(colors.text);
-    };
-
-    const ensureSpace = (requiredHeight) => {
-      const bottomY = doc.page.height - doc.page.margins.bottom;
-      if (doc.y + requiredHeight > bottomY) {
-        doc.addPage();
-        setBodyFont();
-      }
-    };
-
-    const setSectionTitleFont = () => {
-      doc.font(fonts.bold).fontSize(9.5).fillColor(colors.heading);
-    };
-
-    const drawSectionTitle = (title) => {
-      ensureSpace(40);
-      const startY = doc.y;
-      setSectionTitleFont();
-      doc.text(title, doc.page.margins.left, startY, { width: contentWidth });
-      const lineY = doc.y + 3;
-      doc.moveTo(doc.page.margins.left, lineY).lineTo(doc.page.margins.left + contentWidth, lineY).strokeColor(colors.headingLine).lineWidth(1).stroke();
-      doc.y = lineY + 7;
-      setBodyFont();
-    };
-
-    const drawFooter = () => {
-      const previousY = doc.y;
-      const footerY = doc.page.height - doc.page.margins.bottom - 10;
-      doc.font(fonts.regular)
-        .fontSize(7)
-        .fillColor(colors.muted)
-        .text(footerText, doc.page.margins.left, footerY, {
-          width: contentWidth,
-          align: 'left',
-          lineBreak: false
-        });
-      doc.y = previousY;
-    };
-
-    drawFooter();
-    doc.on('pageAdded', () => {
-      drawFooter();
-      setBodyFont();
-    });
-
-    // The company's own logo, once, top right (no fixed product logo next to it); nothing is drawn without a valid logo
-    drawCompanyLogo(doc, branding, { x: 385, y: 50, width: 160, height: 50 });
-
-    doc.fontSize(15)
-       .fillColor(colors.heading)
-       .font(fonts.bold)
-       .text(t.title, 50, 50);
-
-    doc.moveDown(1.2);
-    drawSectionTitle(t.sections.info);
-
-    doc.moveDown(0.2);
+    const fonts = registerFonts(doc);
     const locale = getLocaleForLanguage(companyLanguage);
-    doc.text(`${t.labels.location}: ${interventionData.location || t.values.notAvailable}`);
+    const formal = createFormalDocument(doc, {
+      fonts,
+      footerText: footerLine({ companyName: companyName || 'Liftelo', info: signatureInfo, language: companyLanguage, locale })
+    });
     const dateFormatted = interventionData.date
       ? new Intl.DateTimeFormat(locale, { timeZone: 'Europe/Zagreb', dateStyle: 'short' }).format(new Date(interventionData.date))
       : t.values.notAvailable;
-    const timeFormatted = interventionData.created_at
-      ? new Intl.DateTimeFormat(locale, { timeZone: 'Europe/Zagreb', timeStyle: 'medium' }).format(new Date(interventionData.created_at))
-      : t.values.notAvailable;
-    doc.text(`${t.labels.date}: ${dateFormatted}`);
-    doc.text(`${t.labels.createdTime}: ${timeFormatted}`);
 
-    doc.moveDown(1.1);
-    drawSectionTitle(t.sections.technicians);
-    doc.moveDown(0.2);
-    doc.text(`${t.labels.primaryTechnician}: ${interventionData.technician || t.values.notAvailable}`);
-    if (interventionData.second_technician) {
-      doc.text(`${t.labels.secondTechnician}: ${interventionData.second_technician}`);
-    }
-
-    doc.moveDown(1.1);
-    drawSectionTitle(t.sections.status);
-    doc.moveDown(0.2);
-    const statusColor = interventionData.status === 'RIJESENO' ? '#00cc00' : '#ff9900';
-    doc.fillColor(statusColor).fontSize(9.5).font(fonts.bold).text(rmsStatusLabel(interventionData.status, companyLanguage) || t.values.notAvailable);
-    doc.fillColor(colors.text).fontSize(9).font(fonts.regular);
-
-    doc.moveDown(1.1);
-    drawSectionTitle(t.sections.notes);
-    doc.moveDown(0.2);
-    doc.text(interventionData.notes || t.values.noComment, doc.page.margins.left + 8, doc.y, {
-      width: contentWidth - 16,
-      align: 'left'
+    // address block + company logo, small title, date and status as plain text
+    formal.header({
+      lines: formatLocationBlock(locationRow || { name: interventionData.location }, companyLanguage),
+      branding
     });
-    doc.moveDown(1.1);
+    formal.title(translate('intervention-pdf:title', companyLanguage, { date: dateFormatted }));
+    formal.field(t.labels.date, dateFormatted, { labelWidth: 110 });
+    formal.field(t.labels.status, rmsStatusLabel(interventionData.status, companyLanguage) || t.values.notAvailable, { labelWidth: 110 });
+    doc.y += 10;
 
     const hasEscalator = elevators.some((u) => u.unit_type === 'escalator'); // generic "units" wording when an escalator is present
-    drawSectionTitle(hasEscalator ? t.sections.itemsInterventionUnits : t.sections.itemsIntervention);
-    doc.moveDown(0.2);
 
+    // items per elevator of this intervention: status, faults entered, faults resolved, comment
+    formal.section(hasEscalator ? t.sections.itemsInterventionUnits : t.sections.itemsIntervention);
     if (elevators.length === 0) {
-      doc.text(t.values.noElevators);
+      formal.paragraph(t.values.noElevators);
     } else {
+      const createdBy = groupRowsByElevator(findingsOfIntervention.created, elevators);
+      const resolvedBy = groupRowsByElevator(findingsOfIntervention.resolved, elevators);
       elevators.forEach((elevator) => {
         const item = interventionItemsByLabel[elevator.label] || {};
-        const commentText = item.comment ? ` - ${item.comment}` : '';
-        doc.text(`• ${elevator.label}: ${commentText || t.values.notAvailable}`);
+        const rows = [
+          ...(createdBy.get(elevator.id) || []).map((f) => ({ label: t.labels.fault, text: f.description })),
+          ...(resolvedBy.get(elevator.id) || []).map((f) => ({ label: t.labels.resolved, text: f.description }))
+        ];
+        if (item.comment) rows.push({ label: t.labels.note, text: item.comment });
+        formal.unitBlock({
+          name: elevator.label,
+          statusText: item.status ? `${t.labels.status}: ${rmsStatusLabel(item.status, companyLanguage, elevator.unit_type)}` : '',
+          rows
+        });
       });
     }
+    doc.y += 8;
 
-    doc.moveDown(1.1);
-
-    drawSectionTitle(hasEscalator ? t.sections.itemsLatestRmsUnits : t.sections.itemsLatestRms);
-    doc.moveDown(0.2);
-
+    // items of the latest RMS of the location
+    formal.section(hasEscalator ? t.sections.itemsLatestRmsUnits : t.sections.itemsLatestRms);
     if (elevators.length === 0) {
-      doc.text(t.values.noElevators);
+      formal.paragraph(t.values.noElevators);
     } else {
       elevators.forEach((elevator) => {
         const item = latestVisitItemsByLabel[elevator.label] || {};
-        const statusText = rmsStatusLabel(item.status, companyLanguage, elevator.unit_type) || t.values.notAvailable;
-        const commentText = item.comment ? ` - ${item.comment}` : '';
-        doc.text(`• ${elevator.label}: ${statusText}${commentText}`);
+        formal.unitBlock({
+          name: elevator.label,
+          statusText: `${t.labels.status}: ${rmsStatusLabel(item.status, companyLanguage, elevator.unit_type) || t.values.notAvailable}`,
+          rows: item.comment ? [{ label: t.labels.note, text: item.comment }] : []
+        });
       });
     }
+    doc.y += 8;
 
-    doc.moveDown(1.1);
+    // notes / description of the work
+    formal.section(t.sections.notes);
+    formal.paragraph(interventionData.notes || t.values.noComment, { gap: 16 });
 
     // work / material table: empty ruled table for handwriting when nothing was entered, otherwise the entered rows
-    ensureSpace(110);
-    drawSectionTitle(getWorkLinesTranslations(companyLanguage).title);
-    doc.moveDown(0.2);
+    formal.ensureSpace(110);
+    formal.section(getWorkLinesTranslations(companyLanguage).title);
     drawWorkLinesTable({
       doc,
       lines: interventionData.workLines || [],
       language: companyLanguage,
       locale,
       fonts,
-      colors,
+      colors: { text: COLORS.text },
       bottomLimit: () => doc.page.height - doc.page.margins.bottom - 22
     });
-    doc.moveDown(1.1);
+    doc.y += 12;
 
     if (interventionData.uploadedFiles && interventionData.uploadedFiles.length > 0) {
-      drawSectionTitle(t.sections.attachments);
-      doc.moveDown(0.2);
-
+      formal.section(t.sections.attachments);
       const imageExtensions = ['.jpg', '.jpeg', '.png']; // pdfkit cannot embed webp
-      const pageWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
-      const thumbnailWidth = (pageWidth - 20) / 2;
+      const thumbnailWidth = (formal.width - 20) / 2;
       const thumbnailHeight = 120;
-
       const imageFiles = [];
 
-      interventionData.uploadedFiles.forEach((filePath) => {
-        const absolutePath = filePath.startsWith('/uploads')
-          ? path.join(__dirname, '..', filePath)
-          : (path.isAbsolute(filePath)
-            ? filePath
-            : path.join(__dirname, '..', filePath));
-        const filename = path.basename(filePath);
-        const ext = path.extname(filename).toLowerCase();
-        const linkUrl = filePath.startsWith('/') ? filePath : `/${filePath}`;
-
-        ensureSpace(14);
-        doc.fillColor(colors.text).fontSize(9).text('• ', { continued: true });
-        doc.fillColor(colors.link)
-          .text(filename, {
-            link: linkUrl,
-            underline: true
-          });
-        doc.fillColor(colors.text);
-
-        if (imageExtensions.includes(ext) && fs.existsSync(absolutePath)) {
+      interventionData.uploadedFiles.forEach((stored) => {
+        const absolutePath = stored.startsWith('/uploads')
+          ? path.join(__dirname, '..', stored)
+          : (path.isAbsolute(stored) ? stored : path.join(__dirname, '..', stored));
+        const filename = path.basename(stored);
+        formal.ensureSpace(14);
+        doc.font(fonts.regular).fontSize(9).fillColor(COLORS.text)
+          .text(`• ${filename}`, formal.left, doc.y, { width: formal.width, link: stored.startsWith('/') ? stored : `/${stored}`, underline: true });
+        if (imageExtensions.includes(path.extname(filename).toLowerCase()) && fs.existsSync(absolutePath)) {
           imageFiles.push({ absolutePath });
         }
       });
 
       if (imageFiles.length > 0) {
-        doc.moveDown(0.4);
+        doc.y += 6;
         for (let index = 0; index < imageFiles.length; index += 2) {
-          ensureSpace(thumbnailHeight + 16);
+          formal.ensureSpace(thumbnailHeight + 16);
           const rowTop = doc.y;
-          const firstX = doc.page.margins.left;
-          const secondX = doc.page.margins.left + thumbnailWidth + 20;
-
-          doc.image(imageFiles[index].absolutePath, firstX, rowTop, {
-            width: thumbnailWidth,
-            height: thumbnailHeight,
-            fit: [thumbnailWidth, thumbnailHeight]
+          [imageFiles[index], imageFiles[index + 1]].forEach((img, k) => {
+            if (!img) return;
+            try {
+              doc.image(img.absolutePath, formal.left + k * (thumbnailWidth + 20), rowTop, { fit: [thumbnailWidth, thumbnailHeight] });
+            } catch (err) {
+              console.warn('[intervention-pdf] photo skipped:', err.message);
+            }
           });
-
-          if (imageFiles[index + 1]) {
-            doc.image(imageFiles[index + 1].absolutePath, secondX, rowTop, {
-              width: thumbnailWidth,
-              height: thumbnailHeight,
-              fit: [thumbnailWidth, thumbnailHeight]
-            });
-          }
-
           doc.y = rowTop + thumbnailHeight + 12;
         }
       }
-
-      doc.moveDown(0.6);
+      doc.y += 6;
     }
 
-    ensureSpace(170);
+    // technicians + creation time
+    formal.ensureSpace(80);
+    formal.section(t.sections.technician);
+    formal.field(t.labels.technician, interventionData.technician || t.values.notAvailable, { labelWidth: 110 });
+    if (interventionData.second_technician) formal.field(t.labels.secondTechnician, interventionData.second_technician, { labelWidth: 110 });
+    const createdFormatted = interventionData.created_at
+      ? new Intl.DateTimeFormat(locale, { timeZone: 'Europe/Zagreb', dateStyle: 'short', timeStyle: 'medium' }).format(new Date(interventionData.created_at))
+      : t.values.notAvailable;
+    formal.field(t.labels.createdAt, createdFormatted, { labelWidth: 110 });
+    doc.y += 12;
 
-    doc.moveDown(1.1);
-    doc.fontSize(9.5)
-      .fillColor(colors.text)
-      .font(fonts.bold)
-      .text(t.sections.signatures);
-    doc.moveDown(0.5);
-
+    formal.ensureSpace(190);
+    formal.section(t.sections.signatures);
     drawSignatureBlock({
       doc,
       info: signatureInfo,
       language: companyLanguage,
       locale,
       fonts,
-      colors,
       technicianFallbackName: interventionData.technician,
       notAvailable: t.values.notAvailable
     });
