@@ -59,7 +59,6 @@ type RmsFormValues = {
   secondTechnician: string
   address: string
   rms_period: string
-  rms_attributed_month: string
   notes: string
   status: string
   date: string
@@ -84,9 +83,13 @@ interface RmsCreateModalProps {
 }
 
 const buildRmsMonth = (value: string) => {
-  const match = value.trim().match(/^\s*(\d{2})\/(\d{4})\s*$/)
+  // Manual "RMS period" MM/YY (MM/YYYY also accepted) -> first day of that month
+  const match = value.trim().match(/^(\d{1,2})\/(\d{2}|\d{4})$/)
   if (!match) return undefined
-  return `${match[2]}-${match[1]}-01`
+  const month = Number(match[1])
+  if (month < 1 || month > 12) return undefined
+  const year = match[2].length === 2 ? `20${match[2]}` : match[2]
+  return `${year}-${String(month).padStart(2, '0')}-01`
 }
 
 const getToday = () => new Date().toISOString().slice(0, 10)
@@ -127,7 +130,6 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
       secondTechnician: '',
       address: '',
       rms_period: '',
-      rms_attributed_month: '',
       notes: '',
       status: 'O.K.',
       date: getToday(),
@@ -294,7 +296,7 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
       client_request_id: requestIdRef.current,
       location_id: location.id,
       visit_date: values.date,
-      rms_month: buildRmsMonth(values.rms_attributed_month),
+      rms_month: buildRmsMonth(values.rms_period),
       notes_general: values.notes || undefined,
       items: values.items.map((item) => ({
         elevator_label: item.elevator_label,
@@ -453,14 +455,10 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
               </FormSection>
 
             <FormSection title={t('create.sections.periods.title')} description={t('create.sections.periods.description')}>
-                <FormGrid columns={2}>
+                <FormGrid columns={1}>
                   <div className="space-y-2">
                     <FormLabel htmlFor="rms-period">{t('create.labels.period')}</FormLabel>
                     <Input id="rms-period" placeholder={t('create.placeholders.period')} {...register('rms_period')} />
-                  </div>
-                  <div className="space-y-2">
-                    <FormLabel htmlFor="rms-attributed">{t('create.labels.attributedMonth')}</FormLabel>
-                    <Input id="rms-attributed" placeholder={t('create.placeholders.attributedMonth')} {...register('rms_attributed_month')} />
                   </div>
                 </FormGrid>
               </FormSection>

@@ -44,7 +44,7 @@
       },
       "periods": {
         "title": "RMS periodi",
-        "description": "Unesite period i pripadajući mjesec."
+        "description": "Unesite mjesec i godinu RMS-a (MM/GG)."
       },
       "components": {
         "title": "Stanje komponenti",
@@ -78,7 +78,6 @@
       "secondTechnician": "Drugi serviser (opcionalno)",
       "address": "Adresa (lokacija)",
       "period": "RMS period (MM/GG)",
-      "attributedMonth": "Ovaj RMS pokriva mjesec (MM/GGGG)",
       "comment": "Komentar",
       "optionalComment": "Komentar (opcionalno)",
       "generalNote": "Opći komentar",
@@ -89,7 +88,6 @@
     },
     "placeholders": {
       "period": "01/26",
-      "attributedMonth": "01/2026",
       "comment": "Komentar",
       "optionalComment": "Komentar (opcionalno)"
     },

@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – RMS forma: jedno polje "RMS period (MM/GG)"
+- **Tko:** project lead · **Mario:** "zašto imamo ova dva polja ... stavimo samo RMS period (MM/GG) koji se ručno upisuje".
+- U formi za novi RMS (`RmsCreateModal.tsx`) uklonjeno polje "Ovaj RMS pokriva mjesec (MM/GGGG)". Staro polje "RMS period" nije se nikamo slalo; mjesec je dolazio samo iz uklonjenog polja. Sada polje "RMS period (MM/GG)" (prihvaća i MM/GGGG) određuje `rms_month` (prvi dan tog mjeseca; to koristi RMS pregled, rokovi i oznaka "RMS 08/26"). Prazno ili nevaljano = kao prije (mjesec se uzima iz datuma posjeta). Bez promjena backenda i baze.
+
 ## 2026-12-07 – Eskalatori: lokacija može imati dizala i eskalatore
 - **Tko:** coder · **Commit:** vidi `git log -- backend/utils/unitType.js` · **Mario:** "dodaj opciju i za eskalatore ... isti serijski brojevi, RMS-ovi, servisi i sve ostalo kao za dizala".
 - **Model:** eskalator je redak u postojećoj tablici `elevators` sa stupcem `unit_type` (`'elevator'` | `'escalator'`, DEFAULT `'elevator'`). Zato RMS, intervencije, kvarovi, radni nalozi, QR naljepnice, jamstva, servisna knjižica, pretraga, kalendar, uvoz i izvoz rade za eskalatore isto kao za dizala, bez izmjena tablica povijesti (povijest je vezana na `elevators.id`, vidi §28). Ništa nije preimenovano (tablice, stupci i rute ostaju `elevators`).

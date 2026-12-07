@@ -44,7 +44,7 @@
       },
       "periods": {
         "title": "RMS periods",
-        "description": "Enter the period and attributed month."
+        "description": "Enter the RMS month and year (MM/YY)."
       },
       "components": {
         "title": "Component status",
@@ -78,7 +78,6 @@
       "secondTechnician": "Second technician (optional)",
       "address": "Address (location)",
       "period": "RMS period (MM/YY)",
-      "attributedMonth": "This RMS covers month (MM/YYYY)",
       "comment": "Comment",
       "optionalComment": "Comment (optional)",
       "generalNote": "General note",
@@ -89,7 +88,6 @@
     },
     "placeholders": {
       "period": "01/26",
-      "attributedMonth": "01/2026",
       "comment": "Comment",
       "optionalComment": "Comment (optional)"
     },
