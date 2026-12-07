@@ -28,6 +28,7 @@ const statusStyles: Record<string, string> = {
   [RMS_STATUS.ok]: 'bg-emerald-100 text-emerald-700',
   [RMS_STATUS.repairInService]: 'bg-amber-100 text-amber-700',
   [RMS_STATUS.repairOutOfService]: 'bg-rose-100 text-rose-700',
+  [RMS_STATUS.isolatedCase]: 'bg-sky-100 text-sky-700',
 }
 
 /** Everything about one intervention in the app (no PDF needed): header, texts, photos, work table, signature, faults. */

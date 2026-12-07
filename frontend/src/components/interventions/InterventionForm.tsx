@@ -30,7 +30,7 @@ import ClientSignatureBlock, { type ClientSignatureBlockHandle, type ClientSigna
 import i18n from '../../i18n'
 import { evaluateClientSignature } from '../../lib/reportSignatures'
 import { canQueueOffline, enqueueItem, isNetworkFailure, isOffline, newRecordId, signatureBlob } from '../../lib/offline/enqueue'
-import { RMS_STATUS_VALUES, rmsStatusLabel } from '../../lib/rmsStatus'
+import { INTERVENTION_STATUS_VALUES, rmsStatusLabel } from '../../lib/rmsStatus'
 import { useTranslation } from 'react-i18next'
 import FindingFields from '../findings/FindingFields'
 import ResolveFaultsChecklist from '../findings/ResolveFaultsChecklist'
@@ -77,7 +77,7 @@ interface InterventionFormProps {
   onLeave: () => void
 }
 
-const statusOptions = RMS_STATUS_VALUES
+const statusOptions = INTERVENTION_STATUS_VALUES
 
 const today = () => new Date().toISOString().slice(0, 10)
 

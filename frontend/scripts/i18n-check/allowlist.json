@@ -115,6 +115,12 @@
       "reason": "API/DB value (RMS item status) - displayed through the translation map in lib/rmsStatus.ts"
     },
     {
+      "file": "src/lib/rmsStatus.ts",
+      "kind": "prop-other",
+      "text": "Izolirani slučaj",
+      "reason": "API/DB value (intervention status) - displayed through the translation map in lib/rmsStatus.ts"
+    },
+    {
       "file": "src/services/api.ts",
       "kind": "error",
       "text": "Unauthorized",

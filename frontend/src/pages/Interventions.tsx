@@ -21,7 +21,7 @@ import useAuthStore from '../store/authStore'
 import { filterRecords, updateInterventionStatus } from '../services/api'
 import { getLocale } from '../i18n'
 import { pdfUrl } from '../lib/pdf'
-import { RMS_STATUS, RMS_STATUS_VALUES, rmsStatusLabel } from '../lib/rmsStatus'
+import { INTERVENTION_STATUS_VALUES, RMS_STATUS, rmsStatusLabel } from '../lib/rmsStatus'
 import WaitingToSendList from '../components/offline/WaitingToSendList'
 import SignatureStateBadge from '../components/signature/SignatureStateBadge'
 import ReportSignatureDialog from '../components/signature/ReportSignatureDialog'
@@ -37,6 +37,7 @@ const statusStyles: Record<string, string> = {
   [RMS_STATUS.ok]: 'bg-emerald-100 text-emerald-700',
   [RMS_STATUS.repairInService]: 'bg-amber-100 text-amber-700',
   [RMS_STATUS.repairOutOfService]: 'bg-rose-100 text-rose-700',
+  [RMS_STATUS.isolatedCase]: 'bg-sky-100 text-sky-700',
 }
 
 interface InterventionsListState {
@@ -184,7 +185,7 @@ function Interventions() {
                 className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
               >
                 <option value="">{t('common:labels.notAvailable')}</option>
-                {RMS_STATUS_VALUES.map((value) => (
+                {INTERVENTION_STATUS_VALUES.map((value) => (
                   <option key={value} value={value}>
                     {rmsStatusLabel(t, value)}
                   </option>
@@ -346,7 +347,7 @@ function Interventions() {
               className="w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
             >
               <option value="">{t('common:labels.all')}</option>
-              {RMS_STATUS_VALUES.map((value) => (
+              {INTERVENTION_STATUS_VALUES.map((value) => (
                 <option key={value} value={value}>
                   {rmsStatusLabel(t, value)}
                 </option>

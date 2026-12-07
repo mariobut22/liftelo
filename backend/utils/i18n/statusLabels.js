@@ -8,6 +8,7 @@ const RMS_STATUS_KEYS = {
   'O.K.': 'ok',
   'Potreban popravak - Dizalo u funkciji': 'repairInService',
   'Potreban popravak - Dizalo nije u funkciji': 'repairOutOfService',
+  'Izolirani slučaj': 'isolatedCase',
   RIJESENO: 'resolved',
   'RIJEŠENO': 'resolved',
   'NIJE RIJESENO': 'unresolved',

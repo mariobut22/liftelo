@@ -1200,6 +1200,7 @@ export interface CreateRmsPayload {
       | 'O.K.'
       | 'Potreban popravak - Dizalo u funkciji'
       | 'Potreban popravak - Dizalo nije u funkciji'
+      | 'Izolirani slučaj'
     comment?: string
   }>
   /** Defects found on elevators whose item has a repair status (see lib/findings.ts) */

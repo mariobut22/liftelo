@@ -35,6 +35,7 @@
     { "file": "routes/filters.js", "contains": "intervencija", "reason": "'intervencija' is an API value of the legacy `type` parameter, not shown to users" },
     { "file": "routes/records.js", "contains": "intervencija", "reason": "'intervencija' is an API value of the `type` parameter, not shown to users" },
     { "file": "routes/interventions.js", "contains": "Potreban popravak", "reason": "status values stored in the DB (never translated in the DB; shown through maps)" },
+    { "file": "routes/interventions.js", "contains": "Izolirani slučaj", "reason": "status value stored in the DB (intervention-only isolated case; shown through maps)" },
     { "file": "routes/interventions.js", "contains": "NIJE RIJEŠENO", "reason": "status value stored in the DB" },
     { "file": "routes/rms-visits.js", "contains": "Potreban popravak", "reason": "status values stored in the DB" },
     { "file": "utils/findings.js", "contains": "Potreban popravak", "reason": "status values stored in the DB (map to finding severity)" },
