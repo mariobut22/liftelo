@@ -7,7 +7,7 @@
     "unresolved": "Nije riješeno",
     "repairInServiceEscalator": "Potreban popravak - eskalator u funkciji",
     "repairOutOfServiceEscalator": "Potreban popravak - eskalator nije u funkciji",
-    "isolatedCase": "Izolirani slučaj"
+    "isolatedCase": "Intervencija"
   },
   "workOrder": {
     "open": "Otvoren",

@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Status "Izolirani slučaj" preimenovan u prikazu u "Intervencija"
+- **Tko:** project lead · **Mario:** prikazni naziv je samo "Intervencija" (en: "Intervention"). Vrijednost spremljena u bazi ostaje `Izolirani slučaj` (stabilna šifra, ne prevodi se; ništa se ne migrira). Mijenjaju se samo prijevodi `isolatedCase` u `frontend/src/locales/*/common.json` i `backend/locales/*/statuses.json`.
+
 ## 2026-12-07 – Intervencija: novi status "Izolirani slučaj"
 - **Tko:** project lead · **Mario:** intervencije koje ne traže popravak (spašavanje iz lifta, izvid, zastoj nepoznatog uzroka nakon kojeg je dizalo resetirano pa radi).
 - Novi status intervencije `Izolirani slučaj` (en: Isolated case), vrijednost u bazi je hrvatski tekst kao i ostali statusi (bez migracije, stupac je tekst). Nudi se SAMO u formi intervencije, filtrima i promjeni statusa intervencije; RMS ga ne nudi. Ne stvara kvar (nalaz), ne boji lokaciju žuto/crveno (zadnji status se tretira kao "ostalo"). Plava oznaka u popisu, detalju i profilu lokacije; PDF i javna stranica prikazuju prevedeni naziv. Backend: dopušten u `PUT /api/interventions/:id/status`, naziv u `backend/utils/i18n/statusLabels.js` + `statuses.json`; frontend `lib/rmsStatus.ts` (`INTERVENTION_STATUS_VALUES`).

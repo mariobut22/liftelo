@@ -7,7 +7,7 @@
     "unresolved": "Not resolved",
     "repairInServiceEscalator": "Repair required - escalator in service",
     "repairOutOfServiceEscalator": "Repair required - escalator out of service",
-    "isolatedCase": "Isolated case"
+    "isolatedCase": "Intervention"
   },
   "workOrder": {
     "open": "Open",

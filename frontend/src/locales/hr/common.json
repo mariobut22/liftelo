@@ -140,7 +140,7 @@
     "repairOutOfService": "Potreban popravak - dizalo nije u funkciji",
     "repairInService_escalator": "Potreban popravak - eskalator u funkciji",
     "repairOutOfService_escalator": "Potreban popravak - eskalator nije u funkciji",
-    "isolatedCase": "Izolirani slučaj"
+    "isolatedCase": "Intervencija"
   },
   "toast": {
     "sentSuccessfully": "Uspješno poslano."

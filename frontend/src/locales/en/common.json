@@ -140,7 +140,7 @@
     "repairOutOfService": "Repair required - elevator out of service",
     "repairInService_escalator": "Repair required - escalator in service",
     "repairOutOfService_escalator": "Repair required - escalator out of service",
-    "isolatedCase": "Isolated case"
+    "isolatedCase": "Intervention"
   },
   "toast": {
     "sentSuccessfully": "Sent successfully."
