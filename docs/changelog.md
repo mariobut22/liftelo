@@ -3,6 +3,11 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Javni sajt: novi izgled (tipografija, razmaci, hijerarhija poziva, mobitel), grana `website-polish`
+- **Tko:** web-designer · **Commit/PR:** grana `website-polish` (nije u `develop`, nije objavljeno; objava = spajanje u `develop` nakon Marijinog "objavi").
+- **Što:** `website/index.html`, `site.css`, `site.js` preuređeni; sadržaj, cijene (149/299/649 EUR bez PDV-a, 50/200/neograničeno dizala, 14 dana) i HR/EN tekstovi nepromijenjeni. Primarni gumb (CTA_MODE) je žuti `#ffc800` s tamnim okvirom, sekundarni obrub/poveznica; hero s mobitelom na betonskoj pozornici; prednosti bez kartica; koraci kao okomiti slijed; planovi kao jedna ploča s tri stupca; uklonjene sjene, gradijenti, strelice, reveal po sekciji (ostala jedna animacija mobitela pri učitavanju, poštuje reduced-motion). `site.js`: samo uklonjen scroll-reveal; `CTA_MODE` radi isto.
+- **Kako pregledati:** sajt koristi relativne putanje, radi iz bilo koje podmape (provjereno). Plan dizajna: `docs/website-design-plan.md`; snimke (375 i 1280 px, HR i EN): `docs/website-preview/`. Dokumenti i snimke su izvan `website/` pa ih deploy ne šalje.
+
 ## 2026-12-03 – Servisna knjižica dizala (service logbook): rokovi, zapisi, povijest, PDF
 - **Tko:** coder · **Commit:** vidi `git log -- backend/routes/elevator-logbook.js`
 - **Mario:** svako dizalo ima stranicu "Servisna knjižica" (`/dashboard/elevators/:id/logbook`): zaglavlje i traka stanja (zeleno / žuto / crveno prema najbližem isteku), kartice sljedećih rokova (sljedeći RMS, godišnji pregled, aparati za gašenje, ostalo, jamstva, kvarovi), tabovi (pregledi, aparati, zamijenjeni dijelovi, ostalo, RMS povijest, intervencije, kvarovi, radni nalozi, jamstva), "Dodaj zapis" i PDF izvoz (bez bloka za potpis). Ulaz: gumb "Servisna knjižica" na kartici dizala u profilu lokacije, Ctrl+K (dizalo i zapisi), kartica "Rokovi dizala" na Početnoj, kalendar.

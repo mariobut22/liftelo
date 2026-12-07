@@ -1,4 +1,4 @@
-/* Liftelo public site: language switch, ONE controlled CTA, scroll polish. No cookies, no network calls, no tracking. */
+/* Liftelo public site: language switch, ONE controlled CTA, header border. No cookies, no network calls, no tracking. */
 (function () {
   'use strict';
 
@@ -97,14 +97,4 @@
   function onScroll() { hdr.classList.toggle('scrolled', window.scrollY > 8); }
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
-
-  // gentle reveal on scroll (skipped for reduced motion; content stays visible without JS)
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (!reduce && 'IntersectionObserver' in window) {
-    root.classList.add('js');
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
-    each(d.querySelectorAll('.rv'), function (el) { io.observe(el); });
-  }
 })();
