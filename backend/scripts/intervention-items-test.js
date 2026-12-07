@@ -279,6 +279,9 @@ async function main() {
     check('slug: diacritics and symbols become a safe ASCII slug', slug('Stambena zgrada "Đurđevac" č/ć/š/ž!') === 'Stambena-zgrada-Durdevac-c-c-s-z');
     check('file name: type_location_date_id (hr)', buildPdfFilename({ kind: 'intervention', language: 'hr', locationName: 'Zgrada Vukovarska 12', date: '2026-11-11', id: 77 }) === 'Intervencija_Zgrada-Vukovarska-12_2026-11-11_77.pdf');
     check('file name: English labels', buildPdfFilename({ kind: 'workOrder', language: 'en', locationName: 'Zgrada', date: '2026-01-02', id: 5 }) === 'Work-order_Zgrada_2026-01-02_5.pdf');
+    check('file name: RMS = "RMS MM-YY - location" (period from rms_month, no date, no id)', buildPdfFilename({ kind: 'rms', language: 'hr', locationName: 'N. KATUNARA 4', periodDate: '2026-12-01', id: 29 }) === 'RMS 12-26 - N. KATUNARA 4.pdf');
+    check('file name: RMS diacritics and slash are made safe', buildPdfFilename({ kind: 'rms', language: 'hr', locationName: 'Zgrada Šime Đurića 5/A', periodDate: '2026-08-07', id: 1 }) === 'RMS 08-26 - Zgrada Sime Durica 5 A.pdf');
+    check('file name: RMS without a location keeps the period', buildPdfFilename({ kind: 'rms', language: 'en', locationName: null, periodDate: '2026-03-01', id: 9 }) === 'RMS 03-26.pdf');
     check('file name: unknown location/date still gives a valid name', buildPdfFilename({ kind: 'rms', language: 'hr', locationName: null, date: null, id: 9 }) === 'RMS_9.pdf');
     const plain = await call('GET', `/api/interventions/${idEmpty}/pdf?lang=hr`, { cookie: cTechA, noFollow: true });
     void plain;

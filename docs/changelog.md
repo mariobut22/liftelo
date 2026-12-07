@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Naziv RMS PDF datoteke: "RMS 12-26 - ADRESA.pdf"
+- **Tko:** project lead · **Mario:** naziv umjesto `RMS_N-KATUNARA-4_2026-12-07_29.pdf` treba biti oblika "RMS 12/26 - ADRESA", bez datuma.
+- `backend/utils/pdfFilename.js`: za RMS naziv je `RMS MM-GG - <lokacija>.pdf`, npr. `RMS 12-26 - N. KATUNARA 4.pdf`. Period je mjesec na koji se RMS odnosi (`rms_month`, inače mjesec posjeta, ista logika kao oznaka "RMS 08/26"), "/" se piše kao "-" jer kosa crta ne smije u nazivu datoteke. Lokacija je naziv lokacije (isto što forma zove "Adresa (lokacija)"); dijakritici se skidaju, nema ID-a ni datuma. Bez lokacije ostaje samo period; bez oba stari oblik. Ostali dokumenti (intervencija, radni nalog, knjižica) imaju isti naziv kao prije. Test u `scripts/intervention-items-test.js`.
+
 ## 2026-12-07 – PDF-ovi: logo tvrtke samo jednom
 - **Tko:** project lead · **Mario:** screenshot RMS PDF-a, logo je bio dvaput.
 - **Uzrok:** svaki PDF crtao je fiksnu datoteku `backend/public/logo.png` (to je zapravo logo Rijeka-dizala, bio je ugrađen za SVE firme) i uz nju logo firme iz postavki (`companies.logo_path`). Kod firme čiji je logo isti, vidio se dvaput; kod drugih firmi vidio bi se tuđi logo.
