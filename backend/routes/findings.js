@@ -6,6 +6,7 @@ const router = express.Router();
 const db = require('../db');
 const { logAudit } = require('../utils/auditLog');
 const { getCompanyRole } = require('../utils/membership');
+const { attachUnitTypes } = require('../utils/unitType');
 const { parseClientRequestId, isDuplicateEntry } = require('../utils/clientRequestId');
 const {
   STATES, SEVERITIES, CATEGORIES,
@@ -95,7 +96,7 @@ router.get('/', async (req, res) => {
       [...params, limit, offset]
     );
     const [[countRow]] = await db.query(`SELECT COUNT(*) AS total FROM (${WITH_LIVE_LOCATION} ${whereSql}) counted`, params);
-    res.json({ items: rows.map(serializeFinding), total: Number(countRow.total), limit, offset });
+    res.json({ items: await attachUnitTypes(req.companyId, rows.map(serializeFinding), { outKey: 'elevator_unit_type' }), total: Number(countRow.total), limit, offset });
   } catch (err) {
     console.error('Failed to load findings:', err);
     res.status(500).json({ error: 'Failed to load findings' });
@@ -179,7 +180,7 @@ router.get('/:id', async (req, res) => {
        ORDER BY w.id ASC`,
       [req.companyId, id, req.companyId]
     );
-    res.json({ ...serializeFinding(row), created_by_name: creator?.name || null, events, work_orders: workOrders });
+    res.json({ ...(await attachUnitTypes(req.companyId, [serializeFinding(row)], { outKey: 'elevator_unit_type' }))[0], created_by_name: creator?.name || null, events, work_orders: workOrders });
   } catch (err) {
     console.error('Failed to load finding:', err);
     res.status(500).json({ error: 'Failed to load finding' });

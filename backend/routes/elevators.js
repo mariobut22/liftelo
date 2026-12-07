@@ -5,6 +5,7 @@ const db = require('../db');
 const { logAudit } = require('../utils/auditLog');
 const { getOpenForElevator } = require('../utils/findings');
 const { hasItemElevatorId, itemMatch } = require('../utils/elevatorLink');
+const { isUnitType, hasUnitTypeColumn, unitTypeSql } = require('../utils/unitType');
 
 // ---- QR labels -------------------------------------------------------------------------------------------------
 // The QR code encodes https://<app>/q/<qr_token>. The token is an opaque random value (never the numeric id) and is
@@ -30,7 +31,7 @@ async function requireCompanyAdmin(req, res) {
   return true;
 }
 
-const LABEL_SELECT = `SELECT e.id, e.label, e.serial_number, e.location_id, e.qr_token, l.name AS location_name
+const labelSelect = async () => `SELECT e.id, e.label, e.serial_number, e.location_id, e.qr_token, ${unitTypeSql('e', await hasUnitTypeColumn())} AS unit_type, l.name AS location_name
        FROM elevators e
        JOIN locations l ON l.id = e.location_id AND l.company_id = e.company_id`;
 
@@ -50,28 +51,27 @@ async function assignQrToken(elevatorId, companyId, { overwrite = false } = {}) 
   throw new Error('Could not generate a unique QR token');
 }
 
-router.get('/', (req, res) => {
-  const companyId = req.companyId;
-  db.query(
-    'SELECT * FROM elevators WHERE company_id = ?',
-    [companyId],
-    (err, rows) => {
-      if (err) return res.sendStatus(500);
-      res.json(rows);
-  });
-});
+// Units of the company (elevators and escalators). Optional ?unit_type=elevator|escalator; rows carry unit_type ('elevator' until the migration ran).
+const listUnits = async (req, res, extraWhere, extraParams) => {
+  try {
+    const wanted = typeof req.query.unit_type === 'string' ? req.query.unit_type : null;
+    if (wanted && !isUnitType(wanted)) return res.status(400).json({ error: 'Invalid unit type', code: 'invalid_unit_type' });
+    const hasType = await hasUnitTypeColumn();
+    const extra = [...extraWhere];
+    const params = [req.companyId, ...extraParams];
+    if (wanted && hasType) { extra.push('unit_type = ?'); params.push(wanted); }
+    const [rows] = await db.query(`SELECT * FROM elevators WHERE company_id = ?${extra.map((c) => ` AND ${c}`).join('')}`, params);
+    if (!hasType) return res.json(wanted === 'escalator' ? [] : rows.map((row) => ({ ...row, unit_type: 'elevator' })));
+    res.json(rows);
+  } catch (err) {
+    console.error('Failed to list units:', err);
+    res.sendStatus(500);
+  }
+};
 
-router.get('/by-location/:locationId', (req, res) => {
-  const companyId = req.companyId;
-  db.query(
-    'SELECT * FROM elevators WHERE location_id = ? AND company_id = ?',
-    [req.params.locationId, companyId],
-    (err, rows) => {
-      if (err) return res.sendStatus(500);
-      res.json(rows);
-    }
-  );
-});
+router.get('/', (req, res) => listUnits(req, res, [], []));
+
+router.get('/by-location/:locationId', (req, res) => listUnits(req, res, ['location_id = ?'], [req.params.locationId]));
 
 // Resolve a scanned QR token (any role of the company, read-only). Another company's token is a plain 404.
 router.get('/by-qr/:token', async (req, res) => {
@@ -83,7 +83,8 @@ router.get('/by-qr/:token', async (req, res) => {
   try {
     const [[elevator]] = await db.query(
       `SELECT e.id, e.label, e.serial_number, e.control_group_type, e.cabin_door_type, e.lock_type,
-              e.machine_room_key, e.comment, e.location_id, l.name AS location_name, l.address AS location_address
+              e.machine_room_key, e.comment, e.location_id, ${unitTypeSql('e', await hasUnitTypeColumn())} AS unit_type,
+              l.name AS location_name, l.address AS location_address
        FROM elevators e
        JOIN locations l ON l.id = e.location_id AND l.company_id = e.company_id
        WHERE e.qr_token = ? AND e.company_id = ?
@@ -153,7 +154,7 @@ router.post('/qr-labels', async (req, res) => {
     if (locationId != null) { where.push('e.location_id = ?'); params.push(locationId); }
     if (locationIds != null) { where.push(`e.location_id IN (${locationIds.map(() => '?').join(',')})`); params.push(...locationIds); }
     if (elevatorId != null) { where.push('e.id = ?'); params.push(elevatorId); }
-    const query = `${LABEL_SELECT} WHERE ${where.join(' AND ')} ORDER BY l.name ASC, e.label ASC, e.id ASC`;
+    const query = `${await labelSelect()} WHERE ${where.join(' AND ')} ORDER BY l.name ASC, e.label ASC, e.id ASC`;
 
     let [rows] = await db.query(query, params);
     if ((locationId != null || elevatorId != null || locationIds != null) && rows.length === 0) {
@@ -193,7 +194,7 @@ router.post('/:id/qr-token/regenerate', async (req, res) => {
       action: 'elevator_qr_regenerated',
       metadata: { elevator_id: owned.id },
     });
-    const [[row]] = await db.query(`${LABEL_SELECT} WHERE e.id = ? AND e.company_id = ? LIMIT 1`, [owned.id, companyId]);
+    const [[row]] = await db.query(`${await labelSelect()} WHERE e.id = ? AND e.company_id = ? LIMIT 1`, [owned.id, companyId]);
     res.json(row);
   } catch (err) {
     console.error('QR regenerate failed:', err);
@@ -250,15 +251,26 @@ router.put('/:id', async (req, res) => {
     cabin_door_type,
     lock_type,
     machine_room_key,
-    comment
+    comment,
+    unit_type: rawUnitType
   } = req.body;
 
   try {
     // Tenant isolation: only update an elevator that belongs to the caller's company
-    const [[ownedElevator]] = await db.query('SELECT id, label, location_id FROM elevators WHERE id = ? AND company_id = ? LIMIT 1', [req.params.id, companyId]);
+    const hasType = await hasUnitTypeColumn();
+    const [[ownedElevator]] = await db.query(
+      `SELECT id, label, location_id, ${unitTypeSql('elevators', hasType)} AS unit_type FROM elevators WHERE id = ? AND company_id = ? LIMIT 1`,
+      [req.params.id, companyId]
+    );
     if (!ownedElevator) {
       return res.status(404).json({ error: 'Elevator not found', code: 'elevator_not_found' });
     }
+    // The unit type (elevator / escalator) is fixed at creation: sending the same value is fine, a different one is refused.
+    if (rawUnitType !== undefined && rawUnitType !== null && rawUnitType !== '') {
+      if (!isUnitType(rawUnitType)) return res.status(400).json({ error: 'Invalid unit type', code: 'invalid_unit_type' });
+      if (rawUnitType !== ownedElevator.unit_type) return res.status(400).json({ error: 'The unit type cannot be changed', code: 'unit_type_immutable' });
+    }
+    const isEscalator = ownedElevator.unit_type === 'escalator';
     // The label is optional (omitted = unchanged). History is linked to the elevator by its stable id (not by the label), so renaming is
     // always allowed; only an empty label and a label that another elevator of the location already has are refused, before anything is written.
     let newLabel = ownedElevator.label;
@@ -291,16 +303,16 @@ router.put('/:id', async (req, res) => {
       [
         newLabel,
         serial_number || null,
-        control_group_type || null,
-        cabin_door_type || null,
-        lock_type || null,
-        machine_room_key || null,
+        isEscalator ? null : control_group_type || null,
+        isEscalator ? null : cabin_door_type || null,
+        isEscalator ? null : lock_type || null,
+        isEscalator ? null : machine_room_key || null,
         comment || null,
         req.params.id,
         companyId
       ]
     );
-    res.json({ message: 'Elevator updated' });
+    res.json({ message: isEscalator ? 'Escalator updated' : 'Elevator updated' });
   } catch (err) {
     console.error('Greška pri ažuriranju dizala:', err);
     res.status(500).json({ error: 'Failed to update elevator' });

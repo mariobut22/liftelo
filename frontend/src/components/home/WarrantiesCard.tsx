@@ -7,6 +7,7 @@ import WarrantyBadge from '../warranties/WarrantyBadge'
 import { useWarrantySummary } from '../../hooks/queries/useWarranties'
 import { cn } from '../../lib/utils'
 import { formatYmd } from '../../lib/warranties'
+import { unitOptionLabel } from '../../lib/units'
 
 /**
  * Home card "Warranties" (all roles): how many warranties expire soon and the soonest ending ones; rows open the location's
@@ -49,7 +50,7 @@ function WarrantiesCard() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-zinc-900">{warranty.title}</span>
                   <span className="block truncate text-xs text-zinc-500">
-                    {[warranty.elevator_label, warranty.location_name].filter(Boolean).join(' · ')} · {t('home.ends', { date: formatYmd(warranty.end_date, i18n.language) })}
+                    {[unitOptionLabel(t, { label: warranty.elevator_label, unit_type: warranty.unit_type }), warranty.location_name].filter(Boolean).join(' · ')} · {t('home.ends', { date: formatYmd(warranty.end_date, i18n.language) })}
                   </span>
                 </span>
                 <WarrantyBadge warranty={warranty} className="shrink-0" />

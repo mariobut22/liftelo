@@ -51,7 +51,12 @@
     "elevatorsChecked_other": "{{count}} elevators checked",
     "pdfNote": "Documents (PDF) are not available on this page. Please ask your maintenance company if you need a copy.",
     "privacyNote": "This page shows only the service records of your building. It is read-only and not indexed by search engines.",
-    "poweredBy": "Powered by Liftelo"
+    "poweredBy": "Powered by Liftelo",
+    "title_mixed": "Service overview of units",
+    "elevators_mixed": "Elevators and escalators",
+    "noElevators_mixed": "No elevators or escalators are registered for this building.",
+    "elevatorsChecked_mixed_one": "{{count}} unit checked",
+    "elevatorsChecked_mixed_other": "{{count}} units checked"
   },
   "outcome": {
     "other": "See maintenance company"

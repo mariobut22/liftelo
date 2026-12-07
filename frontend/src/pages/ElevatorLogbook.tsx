@@ -19,6 +19,8 @@ import { useElevatorLogbook, useInvalidateElevatorRecords } from '../hooks/queri
 import usePersistedListState, { useSavedListState } from '../hooks/usePersistedListState'
 import { RECORD_TYPES, TECHNICIAN_TYPES, recordName } from '../lib/elevatorRecords'
 import { pdfUrl } from '../lib/pdf'
+import { unitCtx } from '../lib/units'
+import { UnitTypeBadge } from '../components/units/UnitTypeBadge'
 import { cn } from '../lib/utils'
 import { formatYmd } from '../lib/warranties'
 import { rmsLabel } from '../lib/rmsLabel'
@@ -192,6 +194,7 @@ function ElevatorLogbookPage() {
 
   const lb = data
   {
+    const unitContext = unitCtx(lb.elevator) // escalator wording ("Escalator service logbook", "this escalator"); elevators unchanged
     const s = lb.summary
     const sec = lb.sections
     const banner = BANNER[s.overall_state]
@@ -210,7 +213,7 @@ function ElevatorLogbookPage() {
     }
     const meta = [
       lb.elevator.serial_number ? `${t('meta.serial')}: ${lb.elevator.serial_number}` : null,
-      t('meta.elevatorId', { id: lb.elevator.id }),
+      t('meta.elevatorId', { id: lb.elevator.id, context: unitCtx(lb.elevator) }),
       lb.elevator.control_group_type ? `${t('meta.control')}: ${lb.elevator.control_group_type}` : null,
       lb.elevator.cabin_door_type ? `${t('meta.door')}: ${lb.elevator.cabin_door_type}` : null,
       lb.elevator.lock_type ? `${t('meta.lock')}: ${lb.elevator.lock_type}` : null,
@@ -264,8 +267,8 @@ function ElevatorLogbookPage() {
               <EmptyState
                 compact
                 icon={key === 'fire_extinguishers' ? Flame : key === 'replaced_parts' ? Wrench : key === 'other' ? ClipboardList : ShieldCheck}
-                title={lb.records_available ? t(`empty.${key}`) : t('empty.recordsUnavailable')}
-                description={lb.records_available ? (presetAllowed ? t(`empty.${key}Hint`) : t('empty.readOnly')) : undefined}
+                title={lb.records_available ? t(`empty.${key}`, { context: unitContext }) : t('empty.recordsUnavailable')}
+                description={lb.records_available ? (presetAllowed ? t(`empty.${key}Hint`, { context: unitContext }) : t('empty.readOnly')) : undefined}
                 testId={`logbook-empty-${key}`}
               />
             ) : (
@@ -279,7 +282,7 @@ function ElevatorLogbookPage() {
       return (
         <div className="space-y-3">
           {section.items.length === 0 ? (
-            <EmptyState compact icon={ClipboardList} title={t(`empty.${kind}`)} testId={`logbook-empty-${kind}`} />
+            <EmptyState compact icon={ClipboardList} title={t(`empty.${kind}`, { context: unitContext })} testId={`logbook-empty-${kind}`} />
           ) : (
             kind === 'rms' ? <RmsHistory items={sec.rms.items} />
             : kind === 'interventions' ? <InterventionHistory items={sec.interventions.items} />
@@ -312,9 +315,12 @@ function ElevatorLogbookPage() {
             <div className="min-w-0 space-y-1">
               <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">
                 <BookOpen className="h-4 w-4" aria-hidden />
-                {t('page.title')}
+                {t('page.title', { context: unitContext })}
               </p>
-              <h1 className="break-words text-2xl font-semibold text-zinc-900 sm:text-3xl" data-testid="logbook-title">{lb.elevator.label}</h1>
+              <h1 className="flex flex-wrap items-center gap-x-3 gap-y-1 break-words text-2xl font-semibold text-zinc-900 sm:text-3xl" data-testid="logbook-title">
+                {lb.elevator.label}
+                <UnitTypeBadge unit={lb.elevator} className="text-xs" />
+              </h1>
               <p className="break-words text-sm text-zinc-600">{[lb.location.name, lb.location.address].filter(Boolean).join(' · ')}</p>
               <p className="flex flex-wrap gap-x-3 gap-y-0.5 pt-1 text-xs text-zinc-500">
                 {meta.map((item) => (
@@ -452,6 +458,7 @@ function ElevatorLogbookPage() {
 
         {dialog ? (
           <RecordFormDialog
+            unit={lb.elevator}
             open
             onOpenChange={(open) => { if (!open) setDialog(null) }}
             elevatorId={lb.elevator.id}

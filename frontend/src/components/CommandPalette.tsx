@@ -16,6 +16,8 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
+import { hasEscalator, unitOptionLabel } from '../lib/units'
+
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from './ui/dialog'
 import useGlobalSearch, { SEARCH_MIN_LENGTH } from '../hooks/queries/useGlobalSearch'
 import { useFormat } from '../lib/format'
@@ -87,11 +89,11 @@ function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       },
       {
         id: 'elevators',
-        titleKey: 'common:labels.elevators',
+        titleKey: hasEscalator(data.elevators) ? 'common:labels.elevators_mixed' : 'common:labels.elevators',
         icon: MoveVertical,
         items: data.elevators.map((row) => ({
           key: `e${row.id}`,
-          title: row.label,
+          title: unitOptionLabel(t, row),
           subtitle: [row.serial_number, row.location_name].filter(Boolean).join(' · '),
           href: `/dashboard/elevators/${row.id}/logbook`,
         })),
@@ -142,7 +144,7 @@ function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         items: (data.warranties ?? []).map((row) => ({
           key: `wt${row.id}`,
           title: row.title,
-          subtitle: [row.elevator_label, row.location_name, t('nav:commandPalette.warrantyUntil', { date: formatDate(row.end_date) })].filter(Boolean).join(' · '),
+          subtitle: [unitOptionLabel(t, { label: row.elevator_label, unit_type: row.unit_type }), row.location_name, t('nav:commandPalette.warrantyUntil', { date: formatDate(row.end_date) })].filter(Boolean).join(' · '),
           href: `/dashboard/locations/${row.location_id}#warranties`,
         })),
       },
@@ -153,7 +155,7 @@ function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         items: (data.records ?? []).map((row) => ({
           key: `rc${row.id}`,
           title: recordName(t, row),
-          subtitle: [row.elevator_label, row.location_name, row.valid_until ? t('logbook:search.until', { date: formatDate(row.valid_until) }) : null].filter(Boolean).join(' · '),
+          subtitle: [unitOptionLabel(t, { label: row.elevator_label, unit_type: row.unit_type }), row.location_name, row.valid_until ? t('logbook:search.until', { date: formatDate(row.valid_until) }) : null].filter(Boolean).join(' · '),
           href: `/dashboard/elevators/${row.elevator_id}/logbook?record=${row.id}`,
         })),
       },

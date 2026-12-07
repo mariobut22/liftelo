@@ -8,7 +8,9 @@
     "itemsIntervention": "Stavke po dizalima (intervencija)",
     "itemsLatestRms": "Stavke po dizalima (zadnji RMS)",
     "attachments": "Priložene datoteke",
-    "signatures": "Potpisi"
+    "signatures": "Potpisi",
+    "itemsInterventionUnits": "Stavke po uređajima (intervencija)",
+    "itemsLatestRmsUnits": "Stavke po uređajima (zadnji RMS)"
   },
   "labels": {
     "location": "Lokacija",

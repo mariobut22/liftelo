@@ -2,7 +2,7 @@
 /*
  * Elevator limit per subscription plan (decision 2026-12-01: starter 50, pro 200, corporate unlimited).
  *   effective limit = company_subscriptions.elevator_limit_override ?? subscription_plans.elevator_limit; NULL = unlimited.
- * Only live elevators count (elevators are hard-deleted, so every row of the company is live). Grandfathering: a company that is
+ * Only live units count (elevators and escalators; they are hard-deleted, so every row of the company is live). Grandfathering: a company that is
  * already over its limit keeps its elevators, it simply cannot add more (remaining = 0). Nothing is ever deleted or locked here.
  * Every path that creates elevators (POST /api/locations/:id/elevators, import apply) must call assertCanAddElevators() INSIDE
  * its transaction. It locks the company row (FOR UPDATE; the import already used the same lock), so parallel adds are serialised.
@@ -46,6 +46,9 @@ const readLimit = async (companyId, conn = db) => {
   }
 };
 
+// DEFAULT (pending Mario's pricing decision, docs/decisions.md 2026-12-06): escalators are rows of `elevators` too and COUNT TOWARD the same
+// unit limit as elevators. To count only elevators, add ` AND unit_type = 'elevator'` here (and guard it with hasUnitTypeColumn()): this
+// is the ONLY place (getElevatorUsage and assertCanAddElevators both go through it).
 const countElevators = async (companyId, conn = db) => {
   const [[row]] = await conn.query('SELECT COUNT(*) AS cnt FROM elevators WHERE company_id = ?', [companyId]);
   return Number(row?.cnt || 0);

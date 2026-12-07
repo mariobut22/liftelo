@@ -106,7 +106,8 @@
     "assigned": "Dodijeljeni",
     "selectedCount": "Odabrano: {{size}}",
     "allFeminine": "Sve",
-    "vehicles": "Vozila"
+    "vehicles": "Vozila",
+    "elevators_mixed": "Dizala i eskalatori"
   },
   "status": {
     "active": "Aktivan",
@@ -136,7 +137,9 @@
   "rmsStatus": {
     "ok": "O.K.",
     "repairInService": "Potreban popravak - dizalo u funkciji",
-    "repairOutOfService": "Potreban popravak - dizalo nije u funkciji"
+    "repairOutOfService": "Potreban popravak - dizalo nije u funkciji",
+    "repairInService_escalator": "Potreban popravak - eskalator u funkciji",
+    "repairOutOfService_escalator": "Potreban popravak - eskalator nije u funkciji"
   },
   "toast": {
     "sentSuccessfully": "Uspješno poslano."
@@ -147,7 +150,8 @@
   "empty": {
     "noElevatorsForLocation": "Nema dizala za ovu lokaciju.",
     "noImage": "Nema slike",
-    "noActivity": "Nema aktivnosti."
+    "noActivity": "Nema aktivnosti.",
+    "noUnitsForLocation": "Nema dizala ni eskalatora za ovu lokaciju."
   },
   "rmsFrequency": {
     "monthly": "Svaki mjesec",
@@ -196,7 +200,7 @@
       "company_not_found": "Tvrtka nije pronađena.",
       "confirmation_required": "Potvrdite radnju.",
       "current_password_incorrect": "Trenutna lozinka nije ispravna.",
-      "elevator_label_exists": "Dizalo s tom oznakom već postoji.",
+      "elevator_label_exists": "Dizalo ili eskalator s tom oznakom već postoji na ovoj lokaciji.",
       "elevator_rename_unavailable": "Promjena naziva dizala čeka migraciju baze. Pokušajte kasnije.",
       "email_exists": "Korisnik s ovom e-mail adresom već postoji.",
       "export_in_progress": "Izvoz podataka vaše tvrtke već je u tijeku. Pričekajte trenutak.",
@@ -223,7 +227,7 @@
       "item_description_required": "Svaka stavka mora imati opis.",
       "items_required": "Dodajte barem jednu stavku.",
       "label_required": "Oznaka je obavezna.",
-      "elevator_not_found": "Dizalo nije pronađeno.",
+      "elevator_not_found": "Dizalo ili eskalator nije pronađen.",
       "last_admin": "Zadnjeg administratora tvrtke nije moguće izbrisati.",
       "location_not_found": "Lokacija nije pronađena.",
       "share_not_found": "Ova poveznica više nije valjana. Zatražite novu poveznicu od tvrtke koja održava dizala.",
@@ -342,14 +346,14 @@
       "cannot_change_own_role": "Ne možete promijeniti vlastitu ulogu.",
       "user_erased": "Ovaj korisnik je izbrisan i ne može se mijenjati.",
       "user_no_email": "Ovaj korisnik nema e-mail adresu.",
-      "elevator_limit_reached": "Dosegnut je limit dizala za Vaš paket. Nadogradite paket za dodavanje novih dizala.",
+      "elevator_limit_reached": "Dosegnut je limit dizala i eskalatora za Vaš paket. Nadogradite paket za dodavanje novih.",
       "warranty_title_required": "Unesite što jamstvo pokriva.",
       "warranty_title_too_long": "Naziv jamstva je predug (najviše 150 znakova).",
       "warranty_text_too_long": "Jedno od tekstualnih polja je predugo.",
       "warranty_invalid_installed_on": "Unesite ispravan datum ugradnje.",
       "warranty_installed_on_too_far": "Datum ugradnje je predaleko u budućnosti.",
       "warranty_invalid_duration": "Trajanje jamstva mora biti između 1 mjeseca i 20 godina.",
-      "elevator_location_mismatch": "Ovo dizalo ne pripada odabranoj lokaciji.",
+      "elevator_location_mismatch": "Ovo dizalo ili eskalator ne pripada odabranoj lokaciji.",
       "warranty_not_found": "Jamstvo nije pronađeno.",
       "warranty_voided": "Ovo jamstvo je već uklonjeno.",
       "warranties_admin_only": "Jamstvima može upravljati samo administrator.",
@@ -373,9 +377,12 @@
       "elevator_records_failed": "Zahtjev za zapis nije uspio. Pokušajte ponovno.",
       "logbook_failed": "Servisna knjižica se nije mogla učitati. Pokušajte ponovno.",
       "logbook_pdf_failed": "PDF se nije mogao izraditi. Pokušajte ponovno.",
-      "elevator_limit_exceeded": "Ovo dizalo ne stane u limit Vašeg paketa."
+      "elevator_limit_exceeded": "Ovo dizalo ili eskalator ne stane u limit Vašeg paketa.",
+      "invalid_unit_type": "Vrsta mora biti dizalo ili eskalator.",
+      "unit_type_immutable": "Vrsta dizala ili eskalatora ne može se mijenjati nakon dodavanja.",
+      "unit_type_unavailable": "Eskalatori još nisu dostupni na ovom poslužitelju. Pokušajte ponovno kasnije."
     },
-    "elevatorLimitReached": "Dosegnut je limit dizala ({{used}}/{{limit}}). Nadogradite paket za dodavanje novih dizala."
+    "elevatorLimitReached": "Dosegnut je limit dizala i eskalatora ({{used}}/{{limit}}). Nadogradite paket za dodavanje novih."
   },
   "languageSwitcher": {
     "label": "Jezik",
@@ -389,11 +396,20 @@
     "dark": "Tamno"
   },
   "elevatorLimit": {
-    "title": "Dosegnut limit dizala",
-    "body": "Vaš paket dopušta {{limit}} dizala, a već imate {{used}}. Nadogradite paket za dodavanje novih.",
-    "bodyOver": "Vaš paket dopušta {{limit}} dizala, a već imate {{used}}. Postojeća dizala ostaju, ali ne možete dodavati nova.",
-    "importBody": "Ovaj uvoz dodaje {{requested}} dizala, a Vaš paket ima mjesta za još samo {{remaining}} ({{used}} od {{limit}} iskorišteno). Uklonite {{over}} redaka s dizalima iz datoteke ili nadogradite paket.",
+    "title": "Dosegnut limit dizala i eskalatora",
+    "body": "Vaš paket dopušta ukupno {{limit}} dizala i eskalatora, a već imate {{used}}. Nadogradite paket za dodavanje novih.",
+    "bodyOver": "Vaš paket dopušta ukupno {{limit}} dizala i eskalatora, a već imate {{used}}. Postojeći ostaju, ali ne možete dodavati nove.",
+    "importBody": "Ovaj uvoz dodaje {{requested}} dizala i eskalatora, a Vaš paket ima mjesta za još samo {{remaining}} ({{used}} od {{limit}} iskorišteno). Uklonite {{over}} redaka iz datoteke ili nadogradite paket.",
     "upgrade": "Nadogradi paket",
     "askAdmin": "Zamolite administratora da nadogradi paket."
+  },
+  "units": {
+    "elevator": "Dizalo",
+    "escalator": "Eskalator",
+    "elevators": "Dizala",
+    "escalators": "Eskalatori",
+    "unit": "Uređaj",
+    "units": "Uređaji",
+    "elevatorsAndEscalators": "Dizala i eskalatori"
   }
 }

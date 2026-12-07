@@ -4,7 +4,9 @@
     "repairInService": "Potreban popravak - dizalo u funkciji",
     "repairOutOfService": "Potreban popravak - dizalo nije u funkciji",
     "resolved": "Riješeno",
-    "unresolved": "Nije riješeno"
+    "unresolved": "Nije riješeno",
+    "repairInServiceEscalator": "Potreban popravak - eskalator u funkciji",
+    "repairOutOfServiceEscalator": "Potreban popravak - eskalator nije u funkciji"
   },
   "workOrder": {
     "open": "Otvoren",

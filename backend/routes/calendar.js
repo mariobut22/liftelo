@@ -10,6 +10,7 @@ const db = require('../db');
 const { getCompanyRole } = require('../utils/membership');
 const { isRmsExpected } = require('../utils/rms-expectations');
 const { effectiveDateSql } = require('../utils/rmsOverviewSync');
+const { attachUnitTypes } = require('../utils/unitType');
 const { hasElevatorRecordsTable, SELECT_SQL: RECORD_SELECT_SQL, supersededSql, serialize: serializeRecord } = require('../utils/elevatorRecords');
 const { hasWarrantiesTable, END_SQL: WARRANTY_END_SQL, SELECT_SQL: WARRANTY_SELECT_SQL, todayYmd: warrantyToday, serialize: serializeWarranty } = require('../utils/warranties');
 const {
@@ -134,8 +135,9 @@ router.get('/', async (req, res) => {
       const todayStr = warrantyToday();
       rows.forEach((r) => {
         const w = serializeWarranty(r, todayStr);
-        warranties.push({ id: w.id, date: w.end_date, title: w.title, location_id: w.location_id, location_name: w.location_name, elevator_label: w.elevator_label });
+        warranties.push({ id: w.id, date: w.end_date, title: w.title, elevator_id: w.elevator_id, location_id: w.location_id, location_name: w.location_name, elevator_label: w.elevator_label });
       });
+      await attachUnitTypes(companyId, warranties);
     }
 
     // --- expiries of elevator records (service logbook) inside the range: active records only (not removed, not superseded by a newer one)
@@ -157,6 +159,7 @@ router.get('/', async (req, res) => {
           elevator_label: r.elevator_label, location_id: r.location_id, location_name: r.location_name
         });
       });
+      await attachUnitTypes(companyId, elevatorRecords);
     }
 
     return res.json({

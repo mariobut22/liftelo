@@ -16,6 +16,7 @@ import { SeverityBadge } from '../components/findings/FindingBadges'
 import { useFindings } from '../hooks/queries/useFindings'
 import useLocations from '../hooks/queries/useLocations'
 import { cn } from '../lib/utils'
+import { UnitTypeBadge } from '../components/units/UnitTypeBadge'
 import type { Finding, FindingsQuery } from '../services/api'
 import type { FindingSeverity } from '../lib/findings'
 
@@ -237,7 +238,9 @@ function Findings() {
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-medium text-zinc-900">
-                      {f.elevator_label} <span className="font-normal text-zinc-500">· {f.location_name}</span>
+                      {f.elevator_label}
+                      <UnitTypeBadge type={f.elevator_unit_type} className="ml-1.5 align-middle" />{' '}
+                      <span className="font-normal text-zinc-500">· {f.location_name}</span>
                     </span>
                     <span className="block truncate text-zinc-700">{f.part_note || t('toOrder.noPartNote')}</span>
                   </span>

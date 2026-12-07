@@ -13,7 +13,9 @@
     "selectElevators": "Select elevators.",
     "noElevatorsLocation": "No elevators for the location.",
     "uploading": "Uploading {{current}}/{{total}}",
-    "saveWorkOrder": "Save work order"
+    "saveWorkOrder": "Save work order",
+    "selectElevators_mixed": "Select units.",
+    "noElevatorsLocation_mixed": "No units for the location."
   },
   "workOrderEditModal": {
     "workOrderUpdated": "Work order updated.",
@@ -26,7 +28,9 @@
     "itemDescription": "Item description",
     "addItem": "Add item",
     "selectElevators": "Select elevators.",
-    "noElevatorsLocation": "No elevators for the location."
+    "noElevatorsLocation": "No elevators for the location.",
+    "selectElevators_mixed": "Select units.",
+    "noElevatorsLocation_mixed": "No units for the location."
   },
   "workOrderDetail": {
     "statusChanged": "Status changed",

@@ -435,6 +435,8 @@ let recordsDb = seedRecords()
 let recordNextId = 100
 let recordsFail = false
 const recordPosts = []
+const ESCALATOR_ID = 13 // escalators-check.cjs: addEscalator() puts "Esk 1" into location 1 (opt-in, other checks never see it)
+const elevatorPosts = [] // bodies of POST /api/locations/:id/elevators (escalators-check.cjs)
 const elevatorPuts = [] // bodies of PUT /api/elevators/:id (rename check)
 const recordDeletes = []
 const pdfRequests = []
@@ -501,10 +503,10 @@ const logbookFor = (id, url, scenario) => {
   const sec = (items) => ({ items, total: items.length })
   const lastDay = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0)
   const ymd = `${lastDay.getFullYear()}-${String(lastDay.getMonth() + 1).padStart(2, '0')}-${String(lastDay.getDate()).padStart(2, '0')}`
-  const hasHistory = id === 11
+  const hasHistory = id === 11 || id === ESCALATOR_ID
   return {
     today: wAddDays(0), role: viewer ? 'viewer' : admin ? 'admin' : 'technician', records_available: true, limit: 50,
-    elevator: { id, label: el.label, serial_number: el.serial_number, control_group_type: 'Simplex', cabin_door_type: 'Automatska', lock_type: 'Wittur' },
+    elevator: { id, label: el.label, serial_number: el.serial_number, unit_type: el.unit_type || 'elevator', ...(el.unit_type === 'escalator' ? {} : { control_group_type: 'Simplex', cabin_door_type: 'Automatska', lock_type: 'Wittur' }) },
     location: { id: loc.id, name: loc.name, address: loc.address, rms_frequency: loc.rms_frequency },
     summary: {
       overall_state: overall,
@@ -657,12 +659,15 @@ function resolve(method, url, scenario) {
     if (!el) return { __status: 404, body: { error: 'Elevator not found', code: 'elevator_not_found' } }
     return { message: 'Elevator updated' }
   }
-  if (p === '/locations/all-elevators') return locations.flatMap((l) => l.elevators.map((e) => ({ id: e.id, location_id: l.id, label: e.label, serial_number: e.serial_number || null }))) // offline read cache
+  if (p === '/locations/all-elevators') return locations.flatMap((l) => l.elevators.map((e) => ({ id: e.id, location_id: l.id, label: e.label, serial_number: e.serial_number || null, unit_type: e.unit_type || 'elevator' }))) // offline read cache
   let m
   if ((m = p.match(/^\/locations\/(\d+)$/))) return locations[0]
   if (method === 'POST' && /^\/locations\/\d+\/elevators$/.test(p)) {
     if (!billing.usage.can_add_elevator) return { __status: 409, body: { error: 'Elevator limit reached', code: 'elevator_limit_reached', limit: billing.usage.elevator_limit, used: billing.usage.elevators_used } }
-    return { message: 'Elevator added' }
+    let body = {}
+    try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+    elevatorPosts.push({ location_id: Number(p.split('/')[2]), body })
+    return { message: body.unit_type === 'escalator' ? 'Escalator added' : 'Elevator added' }
   }
   if ((m0 = p.match(/^\/locations\/(\d+)\/elevators/))) return (locations.find((l) => l.id === Number(m0[1])) || locations[0]).elevators // each location has its own elevator ids (QR scan test preselects an exact elevator)
   // location profile (location-profile-check.cjs): latest RMS per elevator, active status and the RMS list of the location
@@ -858,6 +863,13 @@ const collect = (v) => {
 module.exports = {
   setAuthed: (v) => { authed = v },
   setElevatorUsage,
+  elevatorPosts, // escalators-check.cjs
+  ESCALATOR_ID,
+  addEscalator: () => { // location 1 gets an escalator (unit_type 'escalator') next to its two elevators
+    if (!locations[0].elevators.some((e) => e.id === ESCALATOR_ID)) locations[0].elevators.push({ id: ESCALATOR_ID, label: 'Esk 1', serial_number: 'SN-ESK-1', unit_type: 'escalator' })
+    if (!locations[0].elevator_statuses.some((e) => e.elevator_label === 'Esk 1')) locations[0].elevator_statuses.push({ elevator_label: 'Esk 1', status: 'ok' })
+  },
+  resetEscalators: () => { locations[0].elevators = locations[0].elevators.filter((e) => e.id !== ESCALATOR_ID); locations[0].elevator_statuses = locations[0].elevator_statuses.filter((e) => e.elevator_label !== 'Esk 1'); elevatorPosts.length = 0 },
   setLocationsEmpty: (v) => { locationsEmpty = v }, // import-check.cjs: a company without locations (first-run guide, empty state)
   setImportApplyFailures: (n) => { importApplyFailures = n },
   importApplies, // import-check.cjs
@@ -927,6 +939,7 @@ module.exports = {
     if (req.method() === 'POST' && url.pathname === '/api/elevator-records') url.searchParams.set('__body', req.postData() || '{}')
     if (['POST', 'PUT'].includes(req.method()) && url.pathname.startsWith('/api/warranties')) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && /^\/api\/elevators\/\d+$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
+    if (req.method() === 'POST' && /^\/api\/locations\/\d+\/elevators$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && url.pathname === '/api/company/branding') url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && /^\/api\/work-orders\/\d+\/items$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
     if (['POST', 'PATCH'].includes(req.method()) && (url.pathname === '/api/work-orders' || url.pathname.startsWith('/api/work-order-recurrences'))) url.searchParams.set('__body', req.postData() || '{}')

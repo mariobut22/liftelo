@@ -5,6 +5,7 @@ const { geocodeAddress } = require('../utils/geocoding');
 const { isRmsExpected } = require('../utils/rms-expectations');
 const { isCompanyAdmin } = require('../utils/membership');
 const { ElevatorLimitError, assertCanAddElevators } = require('../utils/elevatorLimits');
+const { UNIT_TYPES, isUnitType, hasUnitTypeColumn, unitTypeSql } = require('../utils/unitType');
 const { hasItemElevatorId, itemElevatorJoin, itemLabelSql, itemCurrentLabelSql, applyCurrentLabel } = require('../utils/elevatorLink');
 
 // Dohvati sve lokacije
@@ -30,8 +31,9 @@ router.get('/', async (req, res) => {
 router.get('/all-elevators', async (req, res) => {
   try {
     const companyId = req.companyId;
+    const unitType = unitTypeSql('elevators', await hasUnitTypeColumn());
     const [rows] = await db.query(
-      'SELECT id, location_id, label, serial_number FROM elevators WHERE company_id = ? ORDER BY label ASC',
+      `SELECT id, location_id, label, serial_number, ${unitType} AS unit_type FROM elevators WHERE company_id = ? ORDER BY label ASC`,
       [companyId]
     );
     res.json(rows);
@@ -220,10 +222,18 @@ router.get('/:id/elevators', async (req, res) => {
   const locationId = req.params.id;
   try {
     const companyId = req.companyId;
+    // optional ?unit_type=elevator|escalator filter; rows carry unit_type ('elevator' for everything until the migration ran)
+    const hasType = await hasUnitTypeColumn();
+    const wanted = typeof req.query.unit_type === 'string' ? req.query.unit_type : null;
+    if (wanted && !isUnitType(wanted)) return res.status(400).json({ error: 'Invalid unit type', code: 'invalid_unit_type' });
     const [rows] = await db.query(
-      'SELECT * FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC',
-      [locationId, companyId]
+      `SELECT * FROM elevators WHERE location_id = ? AND company_id = ?${wanted && hasType ? ' AND unit_type = ?' : ''} ORDER BY label ASC`,
+      wanted && hasType ? [locationId, companyId, wanted] : [locationId, companyId]
     );
+    if (!hasType) {
+      const plain = rows.map((row) => ({ ...row, unit_type: 'elevator' }));
+      return res.json(wanted === 'escalator' ? [] : plain);
+    }
     res.json(rows);
   } catch (err) {
     console.error('Greška pri dohvaćanju dizala:', err);
@@ -241,12 +251,22 @@ router.post('/:id/elevators', async (req, res) => {
     cabin_door_type,
     lock_type,
     machine_room_key,
-    comment
+    comment,
+    unit_type: rawUnitType
   } = req.body;
   if (!label) return res.status(400).json({ error: 'Label is required', code: 'label_required' });
+  // unit_type is optional (default elevator); anything but elevator|escalator is refused. An escalator has no control group / cabin doors /
+  // lock type / machine-room key: those fields are ignored (stored NULL) for escalators.
+  const unitType = rawUnitType === undefined || rawUnitType === null || rawUnitType === '' ? 'elevator' : rawUnitType;
+  if (!isUnitType(unitType)) return res.status(400).json({ error: `Invalid unit type (allowed: ${UNIT_TYPES.join(', ')})`, code: 'invalid_unit_type' });
+  const isEscalator = unitType === 'escalator';
   let connection;
   try {
     const companyId = req.companyId;
+    const hasType = await hasUnitTypeColumn();
+    if (isEscalator && !hasType) {
+      return res.status(503).json({ error: 'Escalators need a pending database migration', code: 'unit_type_unavailable' });
+    }
     // Tenant isolation: the location from the URL must belong to the caller's company
     const [[ownedLocation]] = await db.query('SELECT id FROM locations WHERE id = ? AND company_id = ? LIMIT 1', [locationId, companyId]);
     if (!ownedLocation) {
@@ -266,23 +286,24 @@ router.post('/:id/elevators', async (req, res) => {
         cabin_door_type,
         lock_type,
         machine_room_key,
-        comment
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        comment${hasType ? ',\n        unit_type' : ''}
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?${hasType ? ', ?' : ''})`
       ,
       [
         locationId,
         companyId,
         label,
         serial_number || null,
-        control_group_type || null,
-        cabin_door_type || null,
-        lock_type || null,
-        machine_room_key || null,
-        comment || null
+        isEscalator ? null : control_group_type || null,
+        isEscalator ? null : cabin_door_type || null,
+        isEscalator ? null : lock_type || null,
+        isEscalator ? null : machine_room_key || null,
+        comment || null,
+        ...(hasType ? [unitType] : [])
       ]
     );
     await connection.commit();
-    res.status(201).json({ message: 'Elevator added' });
+    res.status(201).json({ message: isEscalator ? 'Escalator added' : 'Elevator added', unit_type: unitType });
   } catch (err) {
     if (connection) { try { await connection.rollback(); } catch { /* connection already gone */ } }
     if (err instanceof ElevatorLimitError) return res.status(err.status).json(err.toBody());

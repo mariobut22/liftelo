@@ -6,7 +6,9 @@
     "loadFailed": "Servisna knjižica se nije mogla učitati.",
     "notFound": "Ovo dizalo nije pronađeno.",
     "retry": "Pokušaj ponovno",
-    "elevator": "Dizalo {{label}}"
+    "elevator": "Dizalo {{label}}",
+    "title_escalator": "Servisna knjižica eskalatora",
+    "subtitle_escalator": "Sve o ovom eskalatoru na jednom mjestu: rokovi, pregledi, vatrogasni aparati, zamijenjeni dijelovi, RMS i intervencije."
   },
   "meta": {
     "serial": "Serijski br.",
@@ -17,7 +19,8 @@
     "rms": "RMS",
     "rmsEvery1": "svaki mjesec",
     "rmsEvery2": "svaki 2. mjesec",
-    "rmsEvery3": "svaki 3. mjesec"
+    "rmsEvery3": "svaki 3. mjesec",
+    "elevatorId_escalator": "ID uređaja #{{id}}"
   },
   "actions": {
     "exportPdf": "Izvezi PDF",
@@ -104,7 +107,8 @@
     "extraordinary_inspection": "Pregled nakon preinake, incidenta ili na zahtjev.",
     "fire_extinguisher": "Vatrogasni aparat sa zadnjim servisom i rokom isteka.",
     "replaced_part": "Dio zamijenjen na ovom dizalu.",
-    "other": "Bilo koji drugi zapis s datumom, po želji s rokom isteka."
+    "other": "Bilo koji drugi zapis s datumom, po želji s rokom isteka.",
+    "replaced_part_escalator": "Dio zamijenjen na ovom eskalatoru."
   },
   "tabs": {
     "label": "Dijelovi knjižice",
@@ -133,7 +137,14 @@
     "work_orders": "Za ovo dizalo nema radnih naloga",
     "warranties": "Za ovo dizalo nema evidentiranih jamstava",
     "readOnly": "Još ništa nije evidentirano.",
-    "recordsUnavailable": "Zapisi još nisu dostupni na ovom poslužitelju."
+    "recordsUnavailable": "Zapisi još nisu dostupni na ovom poslužitelju.",
+    "replaced_partsHint_escalator": "Upišite dijelove koje zamijenite da povijest ovog eskalatora bude potpuna.",
+    "otherHint_escalator": "Upotrijebite za sve ostalo što treba čuvati uz eskalator, na primjer odobrenje ili potvrdu.",
+    "rms_escalator": "Još nema RMS posjeta za ovaj eskalator",
+    "interventions_escalator": "Još nema intervencija za ovaj eskalator",
+    "findings_escalator": "Nema zabilježenih kvarova za ovaj eskalator",
+    "work_orders_escalator": "Nema radnih naloga za ovaj eskalator",
+    "warranties_escalator": "Nema zabilježenih jamstava za ovaj eskalator"
   },
   "row": {
     "performed": "Obavljeno {{date}}",
@@ -223,7 +234,8 @@
     "allValid": "Svi evidentirani rokovi vrijede",
     "summary": "važećih: {{valid}}, uskoro istječe: {{expiring}}, isteklo: {{expired}}",
     "until": "do {{date}}",
-    "open": "Otvori servisnu knjižicu"
+    "open": "Otvori servisnu knjižicu",
+    "title_mixed": "Rokovi dizala i eskalatora"
   },
   "calendar": {
     "item": "Istječe: {{title}}"

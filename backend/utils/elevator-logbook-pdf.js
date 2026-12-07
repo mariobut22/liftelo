@@ -57,7 +57,7 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
   const withVoid = (text, r) => (r.voided_at ? `${text} (x)` : text);
 
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ margin: 40, size: 'A4', bufferPages: true, info: { Title: `${tr('title')} - ${data.elevator.label}`, Author: company.name || 'Liftelo' } });
+    const doc = new PDFDocument({ margin: 40, size: 'A4', bufferPages: true, info: { Title: `${tr(data.elevator.unit_type === 'escalator' ? 'titleEscalator' : 'title')} - ${data.elevator.label}`, Author: company.name || 'Liftelo' } });
     const chunks = [];
     doc.on('data', (c) => chunks.push(c));
     doc.on('end', () => resolve(Buffer.concat(chunks)));
@@ -72,7 +72,7 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
     // --- header: company, title, logo
     const topY = doc.y;
     doc.font(regular).fontSize(9).fillColor('#52525b').text(company.name || 'Liftelo', left, topY, { width: width - 130 });
-    doc.font(bold).fontSize(18).fillColor(heading).text(tr('title'), left, doc.y + 2, { width: width - 130 });
+    doc.font(bold).fontSize(18).fillColor(heading).text(tr(data.elevator.unit_type === 'escalator' ? 'titleEscalator' : 'title'), left, doc.y + 2, { width: width - 130 });
     doc.font(bold).fontSize(13).fillColor('#111827').text(`${data.elevator.label} - ${data.location.name}`, left, doc.y + 2, { width: width - 130 });
     drawCompanyLogo(doc, branding, { x: left + width - 120, y: topY, width: 120, height: 50 });
     doc.y = Math.max(doc.y, topY + 54) + 8;
@@ -129,12 +129,13 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
     };
 
     // --- elevator + location block (two columns of label: value)
-    sectionTitle('elevator');
+    const isEscalator = data.elevator.unit_type === 'escalator'; // escalators: own wording, no elevator-only fields
+    sectionTitle(isEscalator ? 'escalator' : 'elevator');
     const e = data.elevator;
     const l = data.location;
     const info = [
-      [tr('labels.elevator'), e.label], [tr('labels.location'), l.name], [tr('labels.serial'), e.serial_number], [tr('labels.elevatorId'), `#${e.id}`], [tr('labels.address'), l.address],
-      [tr('labels.controlGroup'), e.control_group_type], [tr('labels.cabinDoor'), e.cabin_door_type], [tr('labels.lock'), e.lock_type],
+      [tr(isEscalator ? 'labels.escalator' : 'labels.elevator'), e.label], [tr('labels.location'), l.name], [tr('labels.serial'), e.serial_number], [tr(isEscalator ? 'labels.unitId' : 'labels.elevatorId'), `#${e.id}`], [tr('labels.address'), l.address],
+      ...(isEscalator ? [] : [[tr('labels.controlGroup'), e.control_group_type], [tr('labels.cabinDoor'), e.cabin_door_type], [tr('labels.lock'), e.lock_type]]),
       [tr('labels.rmsFrequency'), tr(`rmsFrequency.${[1, 2, 3].includes(l.rms_frequency) ? l.rms_frequency : 1}`)]
     ];
     const colWidth = width / 2;

@@ -6,7 +6,9 @@
     "assignedUsers": "ASSIGNED USERS",
     "elevators": "ELEVATORS",
     "items": "ITEMS",
-    "note": "NOTE"
+    "note": "NOTE",
+    "elevatorsEscalators": "ESCALATORS",
+    "elevatorsUnits": "UNITS"
   },
   "labels": {
     "location": "Location",

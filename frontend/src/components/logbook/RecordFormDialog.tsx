@@ -10,6 +10,7 @@ import { useInvalidateElevatorRecords } from '../../hooks/queries/useElevatorLog
 import { ANNUAL_MONTHS, INSPECTION_TYPES, RECORD_TYPES } from '../../lib/elevatorRecords'
 import { addMonthsYmd, formatYmd, parseYmd, todayYmd } from '../../lib/warranties'
 import { cn } from '../../lib/utils'
+import { unitCtx } from '../../lib/units'
 import { createElevatorRecord, type ElevatorRecordType, type InspectionResult } from '../../services/api'
 
 type FormValues = {
@@ -50,6 +51,8 @@ type Props = {
   allowedTypes: ElevatorRecordType[]
   /** Type preselected when the dialog opens (usually the type of the tab the user is on). */
   presetType?: ElevatorRecordType
+  /** the elevator / escalator the record is added to (adapts the wording for escalators) */
+  unit?: { unit_type?: string | null } | null
 }
 
 /**
@@ -57,7 +60,7 @@ type Props = {
  * part, other) and the fields of that type. The annual inspection's expiry is NOT typed: the form previews it (12 months, month-end
  * safe) and the server stores it. One scroll area for header + fields + buttons (usable with the on-screen keyboard).
  */
-function RecordFormDialog({ open, onOpenChange, elevatorId, locationId, allowedTypes, presetType }: Props) {
+function RecordFormDialog({ open, onOpenChange, elevatorId, locationId, allowedTypes, presetType, unit }: Props) {
   const { t, i18n } = useTranslation('logbook')
   const { t: tc } = useTranslation()
   const invalidate = useInvalidateElevatorRecords()
@@ -145,7 +148,7 @@ function RecordFormDialog({ open, onOpenChange, elevatorId, locationId, allowedT
                   ))}
                 </div>
                 <p className="mt-1.5 text-xs text-zinc-500" data-testid="record-type-hint">
-                  {types.length === 1 ? t('form.technicianOnly') : t(`typeHints.${type}`)}
+                  {types.length === 1 ? t('form.technicianOnly') : t(`typeHints.${type}`, { context: unitCtx(unit) })}
                 </p>
               </fieldset>
 

@@ -14,6 +14,7 @@ const db = require('../db');
 const { isCompanyAdmin } = require('../utils/membership');
 const { logAudit } = require('../utils/auditLog');
 const { parseClientRequestId } = require('../utils/clientRequestId');
+const { hasUnitTypeColumn } = require('../utils/unitType');
 const { ElevatorLimitError, getElevatorUsage, assertCanAddElevators, annotateImportReport } = require('../utils/elevatorLimits');
 const {
   LIMITS, ImportError, locationKey, parseImportFile, buildReport, buildPlan, publicReport
@@ -133,6 +134,12 @@ router.post('/locations/apply', requireAdmin, receiveFile, async (req, res) => {
     const plan = buildPlan(report, groups, includeWarnings);
     // plan elevator limit: the whole import is rejected (nothing written) when the new elevators do not fit; same company lock as above
     await assertCanAddElevators(connection, companyId, plan.counts.elevators);
+    // escalator rows need the unit_type column (migration 20261206); without it the whole import is refused, nothing is written
+    const hasType = await hasUnitTypeColumn();
+    if (!hasType && plan.locations.some((item) => item.elevators.some((el) => el.unit_type === 'escalator'))) {
+      await connection.rollback();
+      return res.status(503).json({ error: 'Escalators need a pending database migration', code: 'unit_type_unavailable' });
+    }
 
     for (const item of plan.locations) {
       const loc = item.location;
@@ -146,11 +153,12 @@ router.post('/locations/apply', requireAdmin, receiveFile, async (req, res) => {
       );
       for (const el of item.elevators) {
         await connection.query(
-          `INSERT INTO elevators (location_id, company_id, label, serial_number, control_group_type, cabin_door_type, lock_type, machine_room_key, comment)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          `INSERT INTO elevators (location_id, company_id, label, serial_number, control_group_type, cabin_door_type, lock_type, machine_room_key, comment${hasType ? ', unit_type' : ''})
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?${hasType ? ', ?' : ''})`,
           [
             result.insertId, companyId, el.label, el.serial_number || null, el.control_group_type || null,
-            el.cabin_door_type || null, el.lock_type || null, el.machine_room_key || null, el.comment || null
+            el.cabin_door_type || null, el.lock_type || null, el.machine_room_key || null, el.comment || null,
+            ...(hasType ? [el.unit_type === 'escalator' ? 'escalator' : 'elevator'] : [])
           ]
         );
       }

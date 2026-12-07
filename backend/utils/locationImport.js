@@ -38,7 +38,8 @@ const FIELD_MAX = Object.freeze({
   cabin_door_type: 100,
   lock_type: 100,
   machine_room_key: 100,
-  comment: 2000
+  comment: 2000,
+  unit_type: 40
 });
 const LOCATION_FIELDS = ['name', 'address', 'contact_person', 'contact_phone', 'upravitelj', 'kljuc_strojarnice', 'notes'];
 const ELEVATOR_FIELDS = ['serial_number', 'control_group_type', 'cabin_door_type', 'lock_type', 'machine_room_key', 'comment'];
@@ -60,7 +61,16 @@ const ALIASES = {
   cabin_door_type: ['vrata kabine', 'vrsta vrata kabine', 'cabin door', 'cabin door type', 'car door'],
   lock_type: ['vrsta brave', 'brava', 'lock', 'lock type'],
   machine_room_key: ['kljuc strojarnice dizala', 'kljuc strojarnice dizalo', 'elevator machine room key', 'elevator key'],
-  comment: ['komentar', 'komentar dizala', 'comment', 'elevator comment', 'comments']
+  comment: ['komentar', 'komentar dizala', 'comment', 'elevator comment', 'comments'],
+  unit_type: ['vrsta uredaja', 'tip uredaja', 'tip', 'unit type', 'unit', 'type']
+};
+
+// Optional "type" column: elevator (default) or escalator. Escalators ignore the elevator-only fields.
+const UNIT_TYPE_VALUES = { dizalo: 'elevator', elevator: 'elevator', lift: 'elevator', eskalator: 'escalator', escalator: 'escalator' };
+const parseUnitType = (raw) => {
+  const text = normalizeHeader(raw);
+  if (!text) return { value: 'elevator' };
+  return UNIT_TYPE_VALUES[text] ? { value: UNIT_TYPE_VALUES[text] } : { invalid: true };
 };
 const ALIAS_TO_FIELD = new Map();
 for (const [field, list] of Object.entries(ALIASES)) for (const alias of list) ALIAS_TO_FIELD.set(alias, field);
@@ -344,6 +354,8 @@ function buildReport(rows, existingKeys = new Set()) {
     }
     const freq = parseRmsFrequency(get('rms_frequency'));
     if (freq.invalid) err('invalid_rms_frequency');
+    const unit = parseUnitType(get('unit_type'));
+    if (unit.invalid) err('invalid_unit_type');
     const hasElevatorData = ELEVATOR_FIELDS.some((f) => get(f) !== '');
     if (!get('elevator_label') && hasElevatorData) err('elevator_label_required');
 
@@ -353,6 +365,7 @@ function buildReport(rows, existingKeys = new Set()) {
       name: get('name'),
       address: get('address'),
       elevator: get('elevator_label') || null,
+      unit_type: unit.value,
       messages,
       _item: item,
       _freq: freq.value,
@@ -396,13 +409,15 @@ function buildReport(rows, existingKeys = new Set()) {
       const elevKey = normalizeKeyPart(label);
       if (group.elevatorKeys.has(elevKey)) warn('duplicate_elevator_in_file', { label });
       else group.elevatorKeys.add(elevKey);
+      const isEscalator = unit.value === 'escalator';
       entry._elevator = {
         label,
+        unit_type: unit.value,
         serial_number: get('serial_number'),
-        control_group_type: get('control_group_type'),
-        cabin_door_type: get('cabin_door_type'),
-        lock_type: get('lock_type'),
-        machine_room_key: get('machine_room_key'),
+        control_group_type: isEscalator ? '' : get('control_group_type'),
+        cabin_door_type: isEscalator ? '' : get('cabin_door_type'),
+        lock_type: isEscalator ? '' : get('lock_type'),
+        machine_room_key: isEscalator ? '' : get('machine_room_key'),
         comment: get('comment')
       };
     }
@@ -440,7 +455,7 @@ function buildPlan(report, groups, includeWarnings = false) {
 /** Client-facing report (no internal fields). */
 function publicReport(report, groups, columns, type) {
   const rows = report.map((e) => ({
-    row: e.row, status: e.status, name: e.name, address: e.address, elevator: e.elevator, messages: e.messages
+    row: e.row, status: e.status, name: e.name, address: e.address, elevator: e.elevator, unit_type: e.unit_type, messages: e.messages
   }));
   const count = (s) => rows.filter((r) => r.status === s).length;
   const strict = buildPlan(report, groups, false);

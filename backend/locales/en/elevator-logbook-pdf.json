@@ -18,7 +18,8 @@
     "interventions": "INTERVENTIONS",
     "findings": "FINDINGS / FAULTS",
     "work_orders": "WORK ORDERS",
-    "warranties": "WARRANTIES"
+    "warranties": "WARRANTIES",
+    "escalator": "ESCALATOR"
   },
   "labels": {
     "location": "Location",
@@ -30,7 +31,9 @@
     "cabinDoor": "Cabin door",
     "lock": "Lock type",
     "rmsFrequency": "RMS frequency",
-    "company": "Company"
+    "company": "Company",
+    "escalator": "Escalator",
+    "unitId": "Unit ID"
   },
   "rmsFrequency": {
     "1": "every month",
@@ -139,5 +142,6 @@
     "POZIV": "Call-out",
     "INICIJATIVA": "Own initiative"
   },
-  "months": "{{count}} months"
+  "months": "{{count}} months",
+  "titleEscalator": "ESCALATOR SERVICE LOGBOOK"
 }

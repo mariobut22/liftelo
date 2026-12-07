@@ -104,7 +104,8 @@
     },
     "byUser": "{{name}}",
     "openLocation": "Otvori lokaciju",
-    "viewElevatorHistory": "Svi kvarovi ovog dizala"
+    "viewElevatorHistory": "Svi kvarovi ovog dizala",
+    "viewElevatorHistory_escalator": "Svi kvarovi ovog eskalatora"
   },
   "actions": {
     "title": "Ažuriraj",
@@ -175,7 +176,10 @@
     "sheetTitle_one": "{{count}} otvoreni kvar",
     "sheetTitle_few": "{{count}} otvorena kvara",
     "sheetTitle_other": "{{count}} otvorenih kvarova",
-    "sheetMore": "+{{count}} još na stranici dizala"
+    "sheetMore": "+{{count}} još na stranici dizala",
+    "title_escalator": "Otvoreni kvarovi na ovom eskalatoru",
+    "none_escalator": "Nema otvorenih kvarova na ovom eskalatoru",
+    "sheetMore_escalator": "+{{count}} još na stranici eskalatora"
   },
   "notice": {
     "title_one": "Otvoreni kvar na ovom dizalu",
@@ -190,7 +194,10 @@
     "open": "Otvori",
     "hintRmsFixed": "Za svaki kvar odaberite: još postoji ili popravljen u ovom posjetu. Novi kvar dodajte ispod samo ako je nešto novo.",
     "fixedAdminHintRms": "Bit će označen kao riješen ovim RMS posjetom.",
-    "fixedTechnicianHintRms": "Ured će biti obaviješten i potvrđuje prije zatvaranja."
+    "fixedTechnicianHintRms": "Ured će biti obaviješten i potvrđuje prije zatvaranja.",
+    "title_escalator_one": "Otvoreni kvar na ovom eskalatoru",
+    "title_escalator_other": "Otvoreni kvarovi na ovom eskalatoru",
+    "title_escalator_few": "Otvoreni kvarovi na ovom eskalatoru"
   },
   "workOrder": {
     "create": "Napravi radni nalog",

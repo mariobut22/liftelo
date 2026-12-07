@@ -5,6 +5,8 @@ const { isCompanyAdmin } = require('../utils/membership');
 const { hasWarrantiesTable, todayYmd, SELECT_SQL, serialize } = require('../utils/warranties');
 const { hasElevatorRecordsTable, SELECT_SQL: RECORD_SELECT_SQL, serialize: serializeRecord } = require('../utils/elevatorRecords');
 
+const { hasUnitTypeColumn, unitTypeSql, attachUnitTypes } = require('../utils/unitType');
+
 const MIN_LENGTH = 2;
 const MAX_LENGTH = 100;
 const LIMIT = 5;
@@ -42,7 +44,7 @@ router.get('/', async (req, res) => {
     );
 
     const [elevators] = await db.query(
-      `SELECT e.id, e.label, e.serial_number, e.location_id, l.name AS location_name
+      `SELECT e.id, e.label, e.serial_number, e.location_id, ${unitTypeSql('e', await hasUnitTypeColumn())} AS unit_type, l.name AS location_name
        FROM elevators e
        INNER JOIN locations l ON l.id = e.location_id AND l.company_id = e.company_id
        WHERE e.company_id = ? AND (e.label LIKE ? ESCAPE '!' OR e.serial_number LIKE ? ESCAPE '!')
@@ -107,8 +109,9 @@ router.get('/', async (req, res) => {
       );
       warranties = warrantyRows.map((r) => {
         const w = serialize(r, today);
-        return { id: w.id, title: w.title, supplier: w.supplier, location_id: w.location_id, location_name: w.location_name, elevator_label: w.elevator_label, end_date: w.end_date, state: w.state };
+        return { id: w.id, title: w.title, supplier: w.supplier, elevator_id: w.elevator_id, location_id: w.location_id, location_name: w.location_name, elevator_label: w.elevator_label, end_date: w.end_date, state: w.state };
       });
+      await attachUnitTypes(companyId, warranties);
     }
 
     // Elevator records of the service logbook (title / identifier / inspector / document no.; all roles; removed ones are hidden)
@@ -130,6 +133,7 @@ router.get('/', async (req, res) => {
           location_id: r.location_id, location_name: r.location_name, valid_until: r.valid_until, state: r.state, superseded: r.superseded
         };
       });
+      await attachUnitTypes(companyId, records);
     }
 
     return res.json({

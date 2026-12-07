@@ -11,6 +11,8 @@ import WorkOrderCreateModal, { type WorkOrderPrefill } from '../work-orders/Work
 import { useFinding } from '../../hooks/queries/useFindings'
 import { useAddFindingEvent } from '../../hooks/mutations/useFindingMutations'
 import { useFindingsRole } from '../../lib/findings'
+import { unitCtx } from '../../lib/units'
+import { UnitTypeBadge } from '../units/UnitTypeBadge'
 import { useFormat } from '../../lib/format'
 import type { AddFindingEventPayload } from '../../services/api'
 
@@ -99,7 +101,10 @@ function FindingDetailDialog({ findingId, onClose }: FindingDetailDialogProps) {
                 <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
                   <div>
                     <dt className="text-xs font-semibold text-zinc-500">{t('detail.elevator')}</dt>
-                    <dd className="text-zinc-900">{finding.elevator_label}</dd>
+                    <dd className="flex flex-wrap items-center gap-2 text-zinc-900">
+                      {finding.elevator_label}
+                      <UnitTypeBadge type={finding.elevator_unit_type} />
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-xs font-semibold text-zinc-500">{t('detail.location')}</dt>
@@ -152,7 +157,7 @@ function FindingDetailDialog({ findingId, onClose }: FindingDetailDialogProps) {
                     onClick={onClose}
                     className="inline-block text-sm font-medium text-zinc-700 underline underline-offset-2"
                   >
-                    {t('detail.viewElevatorHistory')}
+                    {t('detail.viewElevatorHistory', { context: unitCtx({ unit_type: finding.elevator_unit_type }) })}
                   </Link>
                 ) : null}
 

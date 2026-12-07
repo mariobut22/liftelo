@@ -8,6 +8,7 @@ import { useElevatorRecordSummary } from '../../hooks/queries/useElevatorLogbook
 import { recordName } from '../../lib/elevatorRecords'
 import { cn } from '../../lib/utils'
 import { formatYmd } from '../../lib/warranties'
+import { setCtx, unitOptionLabel } from '../../lib/units'
 
 /**
  * Home card "Elevator deadlines" (all roles): service logbook records (annual inspections, extinguishers, other) that expire soon or
@@ -34,7 +35,7 @@ function ElevatorRecordsCard() {
             <BookOpen className="h-5 w-5" />
           </span>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-zinc-900">{t('home.title')}</p>
+            <p className="text-sm font-semibold text-zinc-900">{t('home.title', { context: setCtx(data.urgent) })}</p>
             <p data-testid="records-headline" className={cn('text-sm font-medium', alarm ? 'text-rose-700' : warn ? 'text-amber-700' : 'text-zinc-700')}>
               {alarm ? t('home.expired', { count: data.expired }) : warn ? t('home.expiring', { count: data.expiring }) : t('home.allValid')}
             </p>
@@ -53,7 +54,7 @@ function ElevatorRecordsCard() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium text-zinc-900">{recordName(t, record)}</span>
                   <span className="block truncate text-xs text-zinc-500">
-                    {[record.elevator_label, record.location_name].filter(Boolean).join(' · ')} · {t('home.until', { date: formatYmd(record.valid_until, i18n.language) })}
+                    {[unitOptionLabel(t, { label: record.elevator_label, unit_type: record.unit_type }), record.location_name].filter(Boolean).join(' · ')} · {t('home.until', { date: formatYmd(record.valid_until, i18n.language) })}
                   </span>
                 </span>
                 <RecordStateBadge record={record} className="shrink-0" />

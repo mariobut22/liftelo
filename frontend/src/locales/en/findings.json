@@ -101,7 +101,8 @@
     },
     "byUser": "by {{name}}",
     "openLocation": "Open location",
-    "viewElevatorHistory": "All faults of this elevator"
+    "viewElevatorHistory": "All faults of this elevator",
+    "viewElevatorHistory_escalator": "All faults of this escalator"
   },
   "actions": {
     "title": "Update",
@@ -167,7 +168,10 @@
     "none": "No open faults on this elevator",
     "sheetTitle_one": "{{count}} open fault",
     "sheetTitle_other": "{{count}} open faults",
-    "sheetMore": "+{{count}} more on the elevator page"
+    "sheetMore": "+{{count}} more on the elevator page",
+    "title_escalator": "Open faults on this escalator",
+    "none_escalator": "No open faults on this escalator",
+    "sheetMore_escalator": "+{{count}} more on the escalator page"
   },
   "notice": {
     "title_one": "Open fault on this elevator",
@@ -181,7 +185,9 @@
     "open": "Open",
     "hintRmsFixed": "For each fault choose: still present or fixed in this visit. Only add a new fault below if it is something new.",
     "fixedAdminHintRms": "It will be marked as resolved with this RMS visit.",
-    "fixedTechnicianHintRms": "The office will be told and confirms before it is closed."
+    "fixedTechnicianHintRms": "The office will be told and confirms before it is closed.",
+    "title_escalator_one": "Open fault on this escalator",
+    "title_escalator_other": "Open faults on this escalator"
   },
   "workOrder": {
     "create": "Create work order",

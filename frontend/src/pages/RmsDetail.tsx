@@ -6,6 +6,9 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
 import useRmsVisit from '../hooks/queries/useRmsVisit'
+import useLocationElevators from '../hooks/queries/useLocationElevators'
+import { setCtx } from '../lib/units'
+import { UnitTypeBadge } from '../components/units/UnitTypeBadge'
 import { API_BASE_URL } from '../services/api'
 import { getLocale } from '../i18n'
 import { pdfUrl } from '../lib/pdf'
@@ -20,6 +23,8 @@ function RmsDetailPage() {
   const { t: tSig } = useTranslation('signature')
   const { id } = useParams()
   const { data, isLoading: loading, error } = useRmsVisit(id)
+  const { data: units } = useLocationElevators(data?.location_id) // unit types of the location (escalator wording)
+  const unitByLabel = (label: string) => units?.find((unit) => unit.label === label)
 
   if (loading) {
     return (
@@ -102,14 +107,17 @@ function RmsDetailPage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="rounded-xl border border-zinc-200 p-6 shadow-sm lg:col-span-2">
-          <h2 className="text-sm font-semibold text-zinc-900">{t('detail.items.title')}</h2>
+          <h2 className="text-sm font-semibold text-zinc-900">{t('detail.items.title', { context: setCtx(units) })}</h2>
           <div className="mt-4 divide-y divide-zinc-100">
             {data.items?.length ? (
               data.items.map((item) => (
                 <div key={item.id} className="flex flex-col gap-1 py-3 text-sm">
                   <div className="flex items-center justify-between">
-                    <span className="font-medium text-zinc-900">{item.elevator_label}</span>
-                    <Badge variant="secondary">{rmsStatusLabel(t, item.status)}</Badge>
+                    <span className="flex flex-wrap items-center gap-2 font-medium text-zinc-900">
+                      {item.elevator_label}
+                      <UnitTypeBadge unit={unitByLabel(item.elevator_label)} />
+                    </span>
+                    <Badge variant="secondary">{rmsStatusLabel(t, item.status, unitByLabel(item.elevator_label))}</Badge>
                   </div>
                   {item.comment ? <p className="text-zinc-500">{item.comment}</p> : null}
                 </div>

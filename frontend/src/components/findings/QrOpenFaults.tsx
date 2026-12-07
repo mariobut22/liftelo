@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 
 import FindingCard from './FindingCard'
+import { unitCtx } from '../../lib/units'
 import type { Finding } from '../../services/api'
 
 const SHEET_LIMIT = 3
@@ -15,13 +16,16 @@ interface QrOpenFaultsProps {
   onNavigate?: () => void
   /** Sheet: where "+N more" goes (the QR landing of this elevator) */
   moreTo?: string
+  /** the scanned elevator / escalator (adapts the wording for escalators) */
+  unit?: { unit_type?: string | null } | null
 }
 
 /**
  * Open faults of ONE scanned elevator. The data comes from GET /api/elevators/by-qr (login + company membership
  * required), so nothing here is ever rendered for a visitor who is not signed in.
  */
-function QrOpenFaults({ findings, variant, onNavigate, moreTo }: QrOpenFaultsProps) {
+function QrOpenFaults({ findings, variant, onNavigate, moreTo, unit }: QrOpenFaultsProps) {
+  const context = unitCtx(unit)
   const { t } = useTranslation('findings')
   const navigate = useNavigate()
   const hasOutOfService = findings.some((finding) => finding.severity === 'out_of_service')
@@ -33,7 +37,7 @@ function QrOpenFaults({ findings, variant, onNavigate, moreTo }: QrOpenFaultsPro
   if (findings.length === 0) {
     return variant === 'page' ? (
       <p data-testid="qr-open-faults-none" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-        {t('qr.none')}
+        {t('qr.none', { context })}
       </p>
     ) : null
   }
@@ -51,7 +55,7 @@ function QrOpenFaults({ findings, variant, onNavigate, moreTo }: QrOpenFaultsPro
     >
       <h2 className={`flex items-center gap-2 font-semibold ${hasOutOfService ? 'text-rose-700' : 'text-amber-700'} ${variant === 'page' ? 'text-sm' : 'text-xs'}`}>
         <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-        {variant === 'page' ? t('qr.title') : t('qr.sheetTitle', { count: findings.length })}
+        {variant === 'page' ? t('qr.title', { context }) : t('qr.sheetTitle', { count: findings.length })}
       </h2>
       <div className="space-y-2">
         {shown.map((finding) => (
@@ -67,7 +71,7 @@ function QrOpenFaults({ findings, variant, onNavigate, moreTo }: QrOpenFaultsPro
             navigate(moreTo)
           }}
         >
-          {t('qr.sheetMore', { count: findings.length - SHEET_LIMIT })}
+          {t('qr.sheetMore', { count: findings.length - SHEET_LIMIT, context })}
         </button>
       ) : null}
     </section>

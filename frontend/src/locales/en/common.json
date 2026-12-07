@@ -106,7 +106,8 @@
     "assigned": "Assigned",
     "selectedCount": "Selected: {{size}}",
     "allFeminine": "All",
-    "vehicles": "Vehicles"
+    "vehicles": "Vehicles",
+    "elevators_mixed": "Elevators and escalators"
   },
   "status": {
     "active": "Active",
@@ -136,7 +137,9 @@
   "rmsStatus": {
     "ok": "O.K.",
     "repairInService": "Repair required - elevator in service",
-    "repairOutOfService": "Repair required - elevator out of service"
+    "repairOutOfService": "Repair required - elevator out of service",
+    "repairInService_escalator": "Repair required - escalator in service",
+    "repairOutOfService_escalator": "Repair required - escalator out of service"
   },
   "toast": {
     "sentSuccessfully": "Sent successfully."
@@ -147,7 +150,8 @@
   "empty": {
     "noElevatorsForLocation": "No elevators for this location.",
     "noImage": "No image",
-    "noActivity": "No activity."
+    "noActivity": "No activity.",
+    "noUnitsForLocation": "No elevators or escalators for this location."
   },
   "rmsFrequency": {
     "monthly": "Every month",
@@ -196,7 +200,7 @@
       "company_not_found": "Company not found.",
       "confirmation_required": "Please confirm the action.",
       "current_password_incorrect": "The current password is incorrect.",
-      "elevator_label_exists": "An elevator with this label already exists.",
+      "elevator_label_exists": "An elevator or escalator with this name already exists at this location.",
       "elevator_rename_unavailable": "Renaming elevators needs a pending database migration. Please try again later.",
       "email_exists": "A user with this email already exists.",
       "export_in_progress": "An export of your company is already running. Please wait a moment.",
@@ -223,7 +227,7 @@
       "item_description_required": "Every item needs a description.",
       "items_required": "Add at least one item.",
       "label_required": "Label is required.",
-      "elevator_not_found": "Elevator not found.",
+      "elevator_not_found": "Elevator or escalator not found.",
       "last_admin": "The last admin of the company cannot be erased.",
       "location_not_found": "Location not found.",
       "share_not_found": "This link is not valid any more. Please ask your elevator maintenance company for a new link.",
@@ -342,14 +346,14 @@
       "cannot_change_own_role": "You cannot change your own role.",
       "user_erased": "This user has been erased and cannot be changed.",
       "user_no_email": "This user has no e-mail address.",
-      "elevator_limit_reached": "The elevator limit of your plan has been reached. Upgrade your plan to add more elevators.",
+      "elevator_limit_reached": "The limit of elevators and escalators of your plan has been reached. Upgrade your plan to add more.",
       "warranty_title_required": "Enter what the warranty covers.",
       "warranty_title_too_long": "The warranty title is too long (max 150 characters).",
       "warranty_text_too_long": "One of the text fields is too long.",
       "warranty_invalid_installed_on": "Enter a valid installation date.",
       "warranty_installed_on_too_far": "The installation date is too far in the future.",
       "warranty_invalid_duration": "The warranty duration must be between 1 month and 20 years.",
-      "elevator_location_mismatch": "This elevator does not belong to the selected location.",
+      "elevator_location_mismatch": "This elevator or escalator does not belong to the selected location.",
       "warranty_not_found": "Warranty not found.",
       "warranty_voided": "This warranty has already been removed.",
       "warranties_admin_only": "Only an administrator can manage warranties.",
@@ -373,9 +377,12 @@
       "elevator_records_failed": "The record request failed. Try again.",
       "logbook_failed": "The service logbook could not be loaded. Try again.",
       "logbook_pdf_failed": "The PDF could not be created. Try again.",
-      "elevator_limit_exceeded": "This elevator does not fit into your plan limit."
+      "elevator_limit_exceeded": "This elevator or escalator does not fit into your plan limit.",
+      "invalid_unit_type": "The type must be elevator or escalator.",
+      "unit_type_immutable": "The type of an elevator or escalator cannot be changed after it was created.",
+      "unit_type_unavailable": "Escalators are not available yet on this server. Please try again later."
     },
-    "elevatorLimitReached": "Elevator limit reached ({{used}}/{{limit}}). Upgrade your plan to add more elevators."
+    "elevatorLimitReached": "Limit of elevators and escalators reached ({{used}}/{{limit}}). Upgrade your plan to add more."
   },
   "languageSwitcher": {
     "label": "Language",
@@ -389,11 +396,20 @@
     "dark": "Dark"
   },
   "elevatorLimit": {
-    "title": "Elevator limit reached",
-    "body": "Your plan allows {{limit}} elevators and you already have {{used}}. Upgrade your plan to add more.",
-    "bodyOver": "Your plan allows {{limit}} elevators and you already have {{used}}. Your existing elevators stay, but you cannot add new ones.",
-    "importBody": "This import adds {{requested}} elevators, but your plan has room for only {{remaining}} more ({{used}} of {{limit}} used). Remove {{over}} elevator rows from the file or upgrade your plan.",
+    "title": "Limit of elevators and escalators reached",
+    "body": "Your plan allows {{limit}} elevators and escalators in total and you already have {{used}}. Upgrade your plan to add more.",
+    "bodyOver": "Your plan allows {{limit}} elevators and escalators in total and you already have {{used}}. Your existing ones stay, but you cannot add new ones.",
+    "importBody": "This import adds {{requested}} elevators and escalators, but your plan has room for only {{remaining}} more ({{used}} of {{limit}} used). Remove {{over}} rows from the file or upgrade your plan.",
     "upgrade": "Upgrade plan",
     "askAdmin": "Ask your administrator to upgrade the plan."
+  },
+  "units": {
+    "elevator": "Elevator",
+    "escalator": "Escalator",
+    "elevators": "Elevators",
+    "escalators": "Escalators",
+    "unit": "Unit",
+    "units": "Units",
+    "elevatorsAndEscalators": "Elevators and escalators"
   }
 }

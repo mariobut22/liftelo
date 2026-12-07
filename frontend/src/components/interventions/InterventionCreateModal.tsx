@@ -13,6 +13,8 @@ import FormError from '../form/FormError'
 import FormActions from '../form/FormActions'
 import useLocations from '../../hooks/queries/useLocations'
 import useLocationElevators from '../../hooks/queries/useLocationElevators'
+import { setCtx, unitCtx } from '../../lib/units'
+import { UnitTypeBadge } from '../units/UnitTypeBadge'
 import useUsers from '../../hooks/queries/useUsers'
 import useAuthStore from '../../store/authStore'
 import { useCreateIntervention } from '../../hooks/mutations/useCreateIntervention'
@@ -112,6 +114,8 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
   const { data: elevators } = useLocationElevators(selectedLocationId ?? undefined)
   // open faults of the chosen location; offline / failed = no notice (never blocks the form)
   const { data: openFaultsData } = useOpenFindingsForLocation(selectedLocationId)
+  const unitsCtx = setCtx(elevators) // 'mixed' once the location has an escalator (generic "units" wording)
+  const unitOf = (id?: number) => (id ? elevators?.find((elevator) => elevator.id === id) : undefined)
   const openFaultsFor = (label: string) => (openFaultsData?.items ?? []).filter((fault) => fault.elevator_label === label)
   // warranties in force on the chosen location: an info notice per elevator ("repair may be covered"); hidden when unavailable
   const { data: activeWarrantyData } = useActiveWarrantiesForLocation(selectedLocationId)
@@ -167,14 +171,14 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
     try {
       const data = await getInterventionPrefill(selectedLocationId, label)
       if (!data.found) {
-        toast.info(t('interventions:interventionCreateModal.prefill.nothing'))
+        toast.info(t('interventions:interventionCreateModal.prefill.nothing', { context: unitCtx(unitOf(watchedItems?.[index]?.elevator_id)) }))
         return
       }
       const comment = (data.items ?? []).find((item) => item.elevator_label === label)?.comment
       if (comment && !watch(`elevator_items.${index}.comment`)?.trim()) setValue(`elevator_items.${index}.comment`, comment, { shouldDirty: true })
       if (data.notes && !watch('notes')?.trim()) setValue('notes', data.notes, { shouldDirty: true })
       if ((data.work_lines ?? []).length > 0 && countFilledRows(workLines) === 0) setWorkLines(draftsFromWorkLines(data.work_lines))
-      toast.success(t('interventions:interventionCreateModal.prefill.done'))
+      toast.success(t('interventions:interventionCreateModal.prefill.done', { context: unitCtx(unitOf(watchedItems?.[index]?.elevator_id)) }))
     } catch {
       toast.error(t('interventions:interventionCreateModal.prefill.failed'))
     } finally {
@@ -491,21 +495,22 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
             />
           </FormSection>
 
-          <FormSection title={t('common:labels.elevators')} description={t('interventions:interventionCreateModal.statusPerElevator')}>
+          <FormSection title={t('common:labels.elevators', { context: unitsCtx })} description={t('interventions:interventionCreateModal.statusPerElevator', { context: unitsCtx })}>
             {(elevators ?? []).length === 0 ? (
-              <div className="text-sm text-zinc-500">{t('common:empty.noElevatorsForLocation')}</div>
+              <div className="text-sm text-zinc-500">{t('common:empty.noElevatorsForLocation', { context: unitsCtx })}</div>
             ) : (
               <div className="space-y-3">
                 {fields.map((field, index) => (
                   <div key={field.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 p-3">
                     <span className="text-sm font-semibold text-zinc-700">{field.elevator_label}</span>
+                    <UnitTypeBadge unit={unitOf(field.elevator_id)} />
                     <select
                       {...register(`elevator_items.${index}.status` as const)}
                       className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
                     >
                       {statusOptions.map((option) => (
                         <option key={option} value={option}>
-                          {rmsStatusLabel(t, option)}
+                          {rmsStatusLabel(t, option, unitOf(field.elevator_id))}
                         </option>
                       ))}
                     </select>
@@ -525,12 +530,13 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
                       >
                         {t('interventions:interventionCreateModal.prefill.button')}
                       </Button>
-                      <p className="mt-1 text-xs text-zinc-500">{t('interventions:interventionCreateModal.prefill.hint')}</p>
+                      <p className="mt-1 text-xs text-zinc-500">{t('interventions:interventionCreateModal.prefill.hint', { context: unitCtx(unitOf(field.elevator_id)) })}</p>
                     </div>
-                    <WarrantyNotice warranties={warrantiesFor(field.elevator_label)} elevatorLabel={field.elevator_label} />
+                    <WarrantyNotice warranties={warrantiesFor(field.elevator_label)} elevatorLabel={field.elevator_label} unit={unitOf(field.elevator_id)} />
                     <OpenFaultsNotice
                       idPrefix={`int-open-${index}`}
                       elevatorLabel={field.elevator_label}
+                      unit={unitOf(field.elevator_id)}
                       faults={openFaultsFor(field.elevator_label)}
                       mode="intervention"
                       role={findingsRole}
@@ -558,7 +564,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
                 ))}
                 {hiddenElevators.length > 0 ? (
                   <Button type="button" variant="outline" className="h-11 w-full" onClick={addOtherElevators}>
-                    {t('interventions:interventionCreateModal.addOtherElevators', { n: hiddenElevators.length })}
+                    {t('interventions:interventionCreateModal.addOtherElevators', { n: hiddenElevators.length, context: unitsCtx })}
                   </Button>
                 ) : null}
               </div>

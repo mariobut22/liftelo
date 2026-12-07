@@ -13,7 +13,9 @@
     "selectElevators": "Odaberite dizala.",
     "noElevatorsLocation": "Nema dizala za lokaciju.",
     "uploading": "Učitavanje {{current}}/{{total}}",
-    "saveWorkOrder": "Spremi nalog"
+    "saveWorkOrder": "Spremi nalog",
+    "selectElevators_mixed": "Odaberite uređaje.",
+    "noElevatorsLocation_mixed": "Nema uređaja za lokaciju."
   },
   "workOrderEditModal": {
     "workOrderUpdated": "Radni nalog je ažuriran.",
@@ -26,7 +28,9 @@
     "itemDescription": "Opis stavke",
     "addItem": "Dodaj stavku",
     "selectElevators": "Odaberite dizala.",
-    "noElevatorsLocation": "Nema dizala za lokaciju."
+    "noElevatorsLocation": "Nema dizala za lokaciju.",
+    "selectElevators_mixed": "Odaberite uređaje.",
+    "noElevatorsLocation_mixed": "Nema uređaja za lokaciju."
   },
   "workOrderDetail": {
     "statusChanged": "Status je promijenjen",

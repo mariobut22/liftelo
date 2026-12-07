@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '../ui/badge'
+import { UnitTypeBadge } from '../units/UnitTypeBadge'
 import { cn } from '../../lib/utils'
 import type { ImportPreviewRow, ImportRowMessage, ImportRowStatus } from '../../lib/locationImport'
 
@@ -54,7 +55,16 @@ function ImportPreviewTable({ rows, onlyProblems }: { rows: ImportPreviewRow[]; 
               </td>
               <td className="px-3 py-2 font-medium text-zinc-900">{row.name || '—'}</td>
               <td className="px-3 py-2 text-zinc-600">{row.address || '—'}</td>
-              <td className="px-3 py-2 text-zinc-600">{row.elevator || '—'}</td>
+              <td className="px-3 py-2 text-zinc-600">
+                {row.elevator ? (
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    {row.elevator}
+                    <UnitTypeBadge type={row.unit_type === 'escalator' ? 'escalator' : 'elevator'} />
+                  </span>
+                ) : (
+                  '—'
+                )}
+              </td>
               <td className="px-3 py-2 text-xs text-zinc-600">
                 {row.messages.length === 0 ? (
                   '—'

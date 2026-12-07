@@ -13,7 +13,7 @@
   },
   "upload": {
     "title": "Preuzmite predložak i učitajte datoteku",
-    "templateHint": "Popunite jedan redak po dizalu i ponovite stupce zgrade u svakom retku. Retci s istim nazivom i adresom postaju jedna zgrada s više dizala. Redak bez dizala stvara samo zgradu.",
+    "templateHint": "Popunite jedan redak po dizalu ili eskalatoru i ponovite stupce zgrade u svakom retku. Neobavezni stupac Vrsta uređaja kaže dizalo (zadano) ili eskalator. Retci s istim nazivom i adresom postaju jedna zgrada s više uređaja. Redak bez dizala stvara samo zgradu.",
     "downloadXlsx": "Preuzmi Excel predložak",
     "downloadCsv": "Preuzmi CSV predložak",
     "limits": "Excel (.xlsx) ili CSV (.csv) datoteka, do 2 MB i 500 redaka. Obavezni stupci: Naziv i Adresa.",
@@ -36,7 +36,7 @@
       "warning": "Upozorenja",
       "error": "Greške"
     },
-    "willCreate": "Bit će stvoreno: {{locations}} zgrada i {{elevators}} dizala.",
+    "willCreate": "Bit će stvoreno: {{locations}} zgrada i {{elevators}} dizala i eskalatora.",
     "skippedRows": "Preskočenih redaka: {{number}}",
     "onlyProblems": "Prikaži samo retke s problemima",
     "includeWarnings": "Uvezi i retke s upozorenjima (npr. zgrade koje već postoje)",
@@ -49,7 +49,7 @@
       "status": "Status",
       "building": "Zgrada",
       "address": "Adresa",
-      "elevator": "Dizalo",
+      "elevator": "Dizalo / eskalator",
       "notes": "Napomene"
     },
     "status": {
@@ -62,7 +62,7 @@
   },
   "confirm": {
     "title": "Potvrdite uvoz",
-    "summary": "Stvorit ćete {{locations}} zgrada i {{elevators}} dizala.",
+    "summary": "Stvorit ćete {{locations}} zgrada i {{elevators}} dizala i eskalatora.",
     "skipped": "Retci koji će biti preskočeni: {{number}}.",
     "mapNote": "Položaji na karti se ne uvoze. Poslije upotrijebite \"Pronađi na karti\" kod zgrade.",
     "start": "Uvezi sada",
@@ -71,7 +71,7 @@
   },
   "result": {
     "title": "Uvoz je završen",
-    "created": "Stvoreno: {{locations}} zgrada i {{elevators}} dizala.",
+    "created": "Stvoreno: {{locations}} zgrada i {{elevators}} dizala i eskalatora.",
     "skipped": "Preskočenih redaka: {{number}}.",
     "replay": "Ovaj uvoz je već završen. Ništa nije stvoreno dvaput.",
     "goToLocations": "Idi na lokacije",
@@ -87,7 +87,8 @@
     "location_exists": "Ova zgrada već postoji (isti naziv i adresa). Preskače se.",
     "duplicate_elevator_in_file": "Dizalo \"{{label}}\" se u ovoj zgradi pojavljuje više puta. Preskače se.",
     "location_value_differs": "{{field}} se razlikuje od prvog retka ove zgrade. Koristi se prva vrijednost.",
-    "elevator_limit_exceeded": "Ovo dizalo ne stane u limit Vašeg paketa od {{limit}} dizala."
+    "elevator_limit_exceeded": "Ovo dizalo ili eskalator ne stane u limit Vašeg paketa od {{limit}} dizala i eskalatora.",
+    "invalid_unit_type": "Vrsta mora biti dizalo ili eskalator (ili prazno)."
   },
   "fields": {
     "name": "Naziv",
@@ -104,7 +105,8 @@
     "cabin_door_type": "Vrata kabine",
     "lock_type": "Vrsta brave",
     "machine_room_key": "Ključ strojarnice (dizalo)",
-    "comment": "Komentar"
+    "comment": "Komentar",
+    "unit_type": "Vrsta uređaja"
   },
   "entry": {
     "button": "Uvoz iz Excela",

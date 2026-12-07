@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+
+import { unitOptionLabel } from '../lib/units'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { Button } from '../components/ui/button'
@@ -81,16 +83,16 @@ function Calendar() {
       push({ kind: 'rms', key: `rms-${d.month}`, date: d.date, month: d.month, missing: d.missing, expected: d.expected, locations: d.missing_locations.map((l) => l.name) })
     }
     for (const w of data?.warranties ?? []) {
-      push({ kind: 'warranty', key: `war-${w.id}`, date: w.date, locationId: w.location_id, title: w.title, location: w.location_name, elevator: w.elevator_label })
+      push({ kind: 'warranty', key: `war-${w.id}`, date: w.date, locationId: w.location_id, title: w.title, location: w.location_name, elevator: w.elevator_label ? unitOptionLabel(tc, { label: w.elevator_label, unit_type: w.unit_type }) : null })
     }
     for (const rec of data?.elevator_records ?? []) {
-      push({ kind: 'record', key: `rec-el-${rec.id}`, date: rec.date, elevatorId: rec.elevator_id, recordId: rec.id, title: recordName(tl, rec), location: rec.location_name, elevator: rec.elevator_label })
+      push({ kind: 'record', key: `rec-el-${rec.id}`, date: rec.date, elevatorId: rec.elevator_id, recordId: rec.id, title: recordName(tl, rec), location: rec.location_name, elevator: rec.elevator_label ? unitOptionLabel(tc, { label: rec.elevator_label, unit_type: rec.unit_type }) : null })
     }
     for (const r of data?.recurrences ?? []) {
       push({ kind: 'recurrence', key: `rec-${r.recurrence_id}-${r.date}`, date: r.date, id: r.recurrence_id, title: r.title, location: r.location_name })
     }
     return map
-  }, [data, todayStr, tl])
+  }, [data, todayStr, tl, tc])
 
   const days = useMemo(() => {
     const list: Date[] = []

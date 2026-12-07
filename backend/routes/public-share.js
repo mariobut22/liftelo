@@ -11,6 +11,7 @@ const { SHARE_TOKEN_RE, hashShareToken } = require('../utils/shareLinks');
 const { createRateLimiter } = require('../utils/publicRateLimit');
 const { hasFindingsTables, DERIVED_SELECT } = require('../utils/findings');
 const { hasItemElevatorId, itemElevatorJoin, itemLabelSql, itemIdSql: itemIdSqlOrNull, groupRowsByElevator } = require('../utils/elevatorLink');
+const { hasUnitTypeColumn, unitTypeSql } = require('../utils/unitType');
 
 const router = express.Router();
 
@@ -91,7 +92,7 @@ router.get('/:token', async (req, res) => {
     const companyName = company?.name ?? null;
 
     const [elevators] = await db.query(
-      'SELECT id, label FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC LIMIT 200',
+      `SELECT id, label, ${unitTypeSql('elevators', await hasUnitTypeColumn())} AS unit_type FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC LIMIT 200`,
       [locationId, companyId]
     );
 
@@ -184,6 +185,7 @@ router.get('/:token', async (req, res) => {
         const last = lastByElevator.get(e.id) || null;
         return {
           label: e.label,
+          unit_type: e.unit_type || 'elevator',
           last_rms_date: last,
           next_rms_month: last ? addMonths(last.slice(0, 7), frequency) : null,
           open_faults: faultCount.get(e.id) || 0

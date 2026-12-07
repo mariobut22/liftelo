@@ -95,7 +95,8 @@
     "saveFailed": "Could not save the warranty."
   },
   "notice": {
-    "active": "Warranty active on this elevator: {{title}} until {{date}} — repair may be covered"
+    "active": "Warranty active on this elevator: {{title}} until {{date}} — repair may be covered",
+    "active_escalator": "Warranty active on this escalator: {{title}} until {{date}} — repair may be covered"
   },
   "home": {
     "title": "Warranties",

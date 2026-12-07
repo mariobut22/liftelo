@@ -84,7 +84,7 @@ const hashOf = (page) => new URL(page.url()).hash
           check(`${tag}: overflow menu button has an aria-label`, (await more.getAttribute('aria-label')) === L.actions.more)
           await more.click()
           const items = await page.getByRole('menuitem').allInnerTexts()
-          check(`${tag}: overflow menu = edit location, add elevator, share link`, items.length === 3 && items[0].includes(L.editLocation) && items[1].includes(L.addElevator) && items[2].includes(L.actions.shareLink), items.join('|'))
+          check(`${tag}: overflow menu = edit location, add elevator, add escalator, share link`, items.length === 4 && items[0].includes(L.editLocation) && items[1].includes(L.addElevator) && items[2].includes(L.addElevator_escalator) && items[3].includes(L.actions.shareLink), items.join('|'))
           await shot('2-menu')
           await page.getByRole('menuitem', { name: L.actions.shareLink }).click()
           await page.waitForTimeout(300)
@@ -199,7 +199,7 @@ const hashOf = (page) => new URL(page.url()).hash
     const page = await ctx.newPage()
     await page.goto(`${BASE}/dashboard/locations/1#elevators`)
     await page.getByTestId('elevators-empty').waitFor({ timeout: 15000 })
-    check('empty elevators: shared EmptyState with an add button (admin)', (await page.getByTestId('elevators-empty').getByRole('button').count()) === 1)
+    check('empty elevators: shared EmptyState with the add elevator + add escalator buttons (admin)', (await page.getByTestId('elevators-empty').getByRole('button').count()) === 2)
     await page.screenshot({ path: path.join(outDir, 'empty-elevators.png'), fullPage: true })
     await ctx.close()
   }

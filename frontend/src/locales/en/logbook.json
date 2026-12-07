@@ -6,7 +6,9 @@
     "loadFailed": "Could not load the service logbook.",
     "notFound": "This elevator was not found.",
     "retry": "Try again",
-    "elevator": "Elevator {{label}}"
+    "elevator": "Elevator {{label}}",
+    "title_escalator": "Escalator service logbook",
+    "subtitle_escalator": "Everything about this escalator in one place: deadlines, inspections, fire extinguishers, replaced parts, RMS and interventions."
   },
   "meta": {
     "serial": "Serial no.",
@@ -17,7 +19,8 @@
     "rms": "RMS",
     "rmsEvery1": "every month",
     "rmsEvery2": "every 2nd month",
-    "rmsEvery3": "every 3rd month"
+    "rmsEvery3": "every 3rd month",
+    "elevatorId_escalator": "Unit ID #{{id}}"
   },
   "actions": {
     "exportPdf": "Export PDF",
@@ -103,7 +106,8 @@
     "extraordinary_inspection": "Inspection after a change, an incident or on request.",
     "fire_extinguisher": "A fire extinguisher with its last service and expiry.",
     "replaced_part": "A part replaced on this elevator.",
-    "other": "Any other dated record, optionally with an expiry."
+    "other": "Any other dated record, optionally with an expiry.",
+    "replaced_part_escalator": "A part replaced on this escalator."
   },
   "tabs": {
     "label": "Logbook sections",
@@ -132,7 +136,14 @@
     "work_orders": "No work orders for this elevator",
     "warranties": "No warranties recorded for this elevator",
     "readOnly": "Nothing has been recorded yet.",
-    "recordsUnavailable": "Records are not available yet on this server."
+    "recordsUnavailable": "Records are not available yet on this server.",
+    "replaced_partsHint_escalator": "Record parts you replace so the history of this escalator is complete.",
+    "otherHint_escalator": "Use this for anything else that should be kept with the escalator, for example an approval or a certificate.",
+    "rms_escalator": "No RMS visits for this escalator yet",
+    "interventions_escalator": "No interventions for this escalator yet",
+    "findings_escalator": "No faults recorded for this escalator",
+    "work_orders_escalator": "No work orders for this escalator",
+    "warranties_escalator": "No warranties recorded for this escalator"
   },
   "row": {
     "performed": "Done {{date}}",
@@ -220,7 +231,8 @@
     "allValid": "All recorded deadlines are valid",
     "summary": "{{valid}} valid, {{expiring}} expiring, {{expired}} expired",
     "until": "until {{date}}",
-    "open": "Open the service logbook"
+    "open": "Open the service logbook",
+    "title_mixed": "Deadlines of elevators and escalators"
   },
   "calendar": {
     "item": "Expires: {{title}}"

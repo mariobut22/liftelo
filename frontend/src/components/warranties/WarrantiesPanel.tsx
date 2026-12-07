@@ -14,9 +14,10 @@ import WarrantyFormDialog from './WarrantyFormDialog'
 import { useInvalidateWarranties, useWarranties } from '../../hooks/queries/useWarranties'
 import { cn } from '../../lib/utils'
 import { durationText, formatYmd } from '../../lib/warranties'
+import { UnitTypeBadge } from '../units/UnitTypeBadge'
 import { voidWarranty, type Warranty } from '../../services/api'
 
-type ElevatorOption = { id: number; label: string }
+type ElevatorOption = { id: number; label: string; unit_type?: string | null }
 
 type Props = {
   locationId: number
@@ -98,10 +99,10 @@ function WarrantiesPanel({ locationId, elevators, warranties, loading, isAdmin, 
   const groups = useMemo(() => {
     const known = new Set(elevators.map((elevator) => elevator.id))
     const list = elevators
-      .map((elevator) => ({ key: String(elevator.id), label: elevator.label, items: items.filter((w) => w.elevator_id === elevator.id) }))
+      .map((elevator) => ({ key: String(elevator.id), label: elevator.label, unit_type: elevator.unit_type ?? null, items: items.filter((w) => w.elevator_id === elevator.id) }))
       .filter((group) => group.items.length > 0)
     const orphans = items.filter((w) => !known.has(w.elevator_id))
-    if (orphans.length > 0) list.push({ key: 'removed', label: orphans[0].elevator_label || t('panel.removedElevator'), items: orphans })
+    if (orphans.length > 0) list.push({ key: 'removed', label: orphans[0].elevator_label || t('panel.removedElevator'), unit_type: null as string | null, items: orphans })
     return list
   }, [elevators, items, t])
 
@@ -155,7 +156,10 @@ function WarrantiesPanel({ locationId, elevators, warranties, loading, isAdmin, 
           <div className="divide-y divide-zinc-100 [&>*]:py-4 first:[&>*]:pt-0 last:[&>*]:pb-0">
             {groups.map((group) => (
               <div key={group.key} className="space-y-2" data-testid="elevator-warranties" data-elevator={group.label}>
-                <h3 className="text-sm font-semibold text-zinc-900">{group.label}</h3>
+                <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-zinc-900">
+                  {group.label}
+                  <UnitTypeBadge unit={{ unit_type: group.unit_type }} />
+                </h3>
                 <ul className="space-y-2">
                   {group.items.map((warranty) => (
                     <WarrantyRow

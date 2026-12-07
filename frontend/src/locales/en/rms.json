@@ -52,7 +52,9 @@
       },
       "elevators": {
         "title": "Elevators in the building",
-        "description": "Status and comment per elevator."
+        "description": "Status and comment per elevator.",
+        "title_mixed": "Units in the building",
+        "description_mixed": "Status and comment per unit."
       },
       "notes": {
         "title": "Note and status",
@@ -92,16 +94,19 @@
       "optionalComment": "Comment (optional)"
     },
     "loading": {
-      "elevators": "Loading elevators..."
+      "elevators": "Loading elevators...",
+      "elevators_mixed": "Loading units..."
     },
     "empty": {
-      "elevators": "No elevators for this location."
+      "elevators": "No elevators for this location.",
+      "elevators_mixed": "No elevators or escalators for this location."
     },
     "errors": {
       "locationNotFound": "Location not found.",
       "noteOrElevatorsRequired": "Enter a note or add elevators.",
       "locationRequired": "Select a location.",
-      "dateRequired": "Date is required."
+      "dateRequired": "Date is required.",
+      "noteOrElevatorsRequired_mixed": "Enter a note or add units."
     },
     "componentChecks": {
       "locks": "Locks",
@@ -114,7 +119,9 @@
     "statusOptions": {
       "ok": "O.K.",
       "repairInService": "Repair required - Elevator operational",
-      "repairOutOfService": "Repair required - Elevator out of service"
+      "repairOutOfService": "Repair required - Elevator out of service",
+      "repairInService_escalator": "Repair required - Escalator operational",
+      "repairOutOfService_escalator": "Repair required - Escalator out of service"
     },
     "toast": {
       "saved": "RMS record has been saved.",
@@ -128,7 +135,8 @@
       "signing": "Signing...",
       "saving": "Saving...",
       "submit": "Sign and lock RMS",
-      "addOtherElevators": "Add other elevators at this location ({{n}})"
+      "addOtherElevators": "Add other elevators at this location ({{n}})",
+      "addOtherElevators_mixed": "Add other units at this location ({{n}})"
     },
     "prefill": {
       "button": "Prefill from last RMS",
@@ -149,7 +157,8 @@
     "downloadPdf": "Download PDF",
     "items": {
       "title": "Items by elevator",
-      "empty": "No items for this RMS record."
+      "empty": "No items for this RMS record.",
+      "title_mixed": "Items by unit"
     },
     "notes": {
       "title": "General note",

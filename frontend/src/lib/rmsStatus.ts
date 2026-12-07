@@ -1,5 +1,7 @@
 import type { TFunction } from 'i18next'
 
+import { unitCtx } from './units'
+
 /** Status strings stored in the database / sent to the API for RMS visit items and interventions. NEVER translate these values. */
 export const RMS_STATUS = {
   ok: 'O.K.',
@@ -16,8 +18,9 @@ const LABEL_KEYS: Record<string, string> = {
 }
 
 /** Display label for an API status value in the active language; unknown values are shown unchanged. */
-export const rmsStatusLabel = (t: TFunction, status: string | null | undefined): string => {
+export const rmsStatusLabel = (t: TFunction, status: string | null | undefined, unit?: { unit_type?: string | null } | null): string => {
   if (!status) return ''
   const key = LABEL_KEYS[status]
-  return key ? t(key) : status
+  // an escalator shows the escalator wording ("Repair required - escalator in service"); the stored status value is the same
+  return key ? t(key, { context: unitCtx(unit) }) : status
 }

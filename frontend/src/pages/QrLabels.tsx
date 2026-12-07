@@ -14,6 +14,7 @@ import { Card } from '../components/ui/card'
 import { createQrLabels, regenerateElevatorQr } from '../services/api'
 import type { QrLabelData } from '../services/api'
 import { downloadHref, downloadSvg, fileSafeName, qrPngDataUrl, qrSvgString, qrUrl } from '../lib/qr'
+import { setCtx, unitCtx } from '../lib/units'
 import useAuthStore from '../store/authStore'
 
 /** ?locations=1,2,3 (bulk selection from the Locations list): at most 500 valid ids, otherwise ignored. */
@@ -80,14 +81,15 @@ function QrLabels() {
   const { cols, rows } = QR_SHEET_LAYOUTS[layout]
   const aspect = (SHEET_WIDTH_MM / cols) / (SHEET_HEIGHT_MM / rows)
   const first = list[0]
+  const unitsCtx = setCtx(list) // 'mixed' as soon as an escalator is among the labels (generic "units" wording)
   const backTo = locationId ? `/dashboard/locations/${locationId}` : '/dashboard/locations'
   const subtitle = elevatorId && first
-    ? t('locations:qr.labels.forElevator', { name: `${first.location_name} / ${first.label}` })
+    ? t('locations:qr.labels.forElevator', { name: `${first.location_name} / ${first.label}`, context: unitCtx(first) })
     : locationId && first
       ? t('locations:qr.labels.forLocation', { name: first.location_name })
       : locationIds
       ? t('locations:qr.labels.forSelection', { count: locationIds.length })
-      : t('locations:qr.labels.forAll')
+      : t('locations:qr.labels.forAll', { context: unitsCtx })
 
   const downloadPng = async (row: QrLabelData) => {
     downloadHref(await qrPngDataUrl(qrUrl(row.qr_token)), `${fileSafeName('qr', row.location_name, row.label)}.png`)
@@ -119,12 +121,12 @@ function QrLabels() {
         </Card>
       ) : list.length === 0 ? (
         <Card className="rounded-xl border border-zinc-200 p-6 text-sm text-zinc-600 shadow-sm">
-          {t('locations:qr.labels.empty')}
+          {t('locations:qr.labels.empty', { context: unitsCtx })}
         </Card>
       ) : (
         <>
           <Card className="space-y-4 rounded-xl border border-zinc-200 p-4 shadow-sm sm:p-6">
-            <p className="text-sm text-zinc-600">{t('locations:qr.labels.intro')}</p>
+            <p className="text-sm text-zinc-600">{t('locations:qr.labels.intro', { context: elevatorId && first ? unitCtx(first) : unitsCtx })}</p>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <label className="block space-y-1 text-sm font-medium text-zinc-700">
                 <span>{t('locations:qr.labels.layout')}</span>
@@ -164,7 +166,7 @@ function QrLabels() {
                     variant="outline"
                     disabled={regenerate.isPending}
                     onClick={() => {
-                      if (!window.confirm(t('locations:qr.labels.regenerateConfirm'))) return
+                      if (!window.confirm(t('locations:qr.labels.regenerateConfirm', { context: unitCtx(row) }))) return
                       regenerate.mutate(row.id)
                     }}
                   >

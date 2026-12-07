@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge } from '../ui/badge'
 import { cn } from '../../lib/utils'
+import { unitCtx } from '../../lib/units'
 import { SeverityBadge } from './FindingBadges'
 import { useDaysText } from './useDaysText'
 import type { FindingsRole } from '../../lib/findings'
@@ -11,6 +12,8 @@ interface OpenFaultsNoticeProps {
   /** Unique per elevator row (ids and test hooks) */
   idPrefix: string
   elevatorLabel: string
+  /** the elevator / escalator the faults belong to (adapts the wording for escalators) */
+  unit?: { unit_type?: string | null } | null
   faults: Finding[]
   /** per fault "still present" (default) / "fixed in this visit"; the mode only selects the wording (RMS visit vs. intervention) */
   mode: 'rms' | 'intervention'
@@ -24,7 +27,7 @@ interface OpenFaultsNoticeProps {
  * "Fixed" is only offered in the intervention flow. A technician cannot resolve a fault (admin only): the server stores
  * his answer as a comment and tells the office; an admin's answer resolves the fault with this intervention.
  */
-function OpenFaultsNotice({ idPrefix, elevatorLabel, faults, mode, role, fixedIds, onToggleFixed }: OpenFaultsNoticeProps) {
+function OpenFaultsNotice({ idPrefix, elevatorLabel, unit, faults, mode, role, fixedIds, onToggleFixed }: OpenFaultsNoticeProps) {
   const { t } = useTranslation('findings')
   const daysText = useDaysText()
   if (faults.length === 0) return null
@@ -38,7 +41,7 @@ function OpenFaultsNotice({ idPrefix, elevatorLabel, faults, mode, role, fixedId
       className={cn('w-full basis-full space-y-2 rounded-lg border p-3', urgent ? 'border-rose-200 bg-rose-50/60' : 'border-amber-200 bg-amber-50/60')}
     >
       <div>
-        <p className="text-sm font-semibold text-zinc-900">{t('notice.title', { count: faults.length })}</p>
+        <p className="text-sm font-semibold text-zinc-900">{t('notice.title', { count: faults.length, context: unitCtx(unit) })}</p>
         <p className="text-xs text-zinc-500">{canAnswer ? t(mode === 'rms' ? 'notice.hintRmsFixed' : 'notice.hintIntervention') : t('notice.hintRms')}</p>
       </div>
       <ul className="space-y-2">

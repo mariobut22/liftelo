@@ -10,6 +10,9 @@ import EmptyState from '../../ui/empty-state'
 import { Input } from '../../ui/input'
 import { ListSkeleton } from '../../ui/skeletons'
 import type { Finding } from '../../../services/api'
+import { ESCALATOR_CTX, hasEscalator, setCtx, type UnitType } from '../../../lib/units'
+import { UnitIcon } from '../../units/UnitIcon'
+import { UnitTypeBadge } from '../../units/UnitTypeBadge'
 import { RmsStatusBadge, Section } from './ProfileParts'
 import type { ElevatorRow } from './profileUtils'
 
@@ -24,7 +27,7 @@ type Props = {
   canWrite: boolean
   onNewRms: (elevatorId: number) => void
   onNewIntervention: (elevatorId: number) => void
-  onAdd: () => void
+  onAdd: (type: UnitType) => void
   onEdit: (elevator: ElevatorRow) => void
   onDelete: (elevator: ElevatorRow) => void
   onQrLabel: (elevator: ElevatorRow) => void
@@ -61,11 +64,21 @@ function ElevatorsPanel({
     )
   }, [query, elevators])
 
+  const mixed = hasEscalator(elevators)
+  const unitsCtx = setCtx(elevators)
+
+  // two clearly separate actions: a location can have elevators AND escalators
   const addButton = isAdmin ? (
-    <Button size="sm" variant="secondary" onClick={onAdd} data-testid="add-elevator" className="min-h-9">
-      <Plus className="h-4 w-4" />
-      {t('locations:locationDetail.addElevator')}
-    </Button>
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" variant="secondary" onClick={() => onAdd('elevator')} data-testid="add-elevator" className="min-h-9">
+        <Plus className="h-4 w-4" />
+        {t('locations:locationDetail.addElevator')}
+      </Button>
+      <Button size="sm" variant="secondary" onClick={() => onAdd('escalator')} data-testid="add-escalator" className="min-h-9">
+        <UnitIcon type="escalator" className="h-4 w-4" />
+        {t('locations:locationDetail.addElevator', { context: ESCALATOR_CTX })}
+      </Button>
+    </div>
   ) : null
 
   if (loading) return <ListSkeleton rows={2} />
@@ -74,7 +87,7 @@ function ElevatorsPanel({
     return (
       <EmptyState
         icon={Wrench}
-        title={t('common:empty.noElevatorsForLocation')}
+        title={t('common:empty.noUnitsForLocation')}
         description={isAdmin ? t('locations:locationDetail.elevatorsPanel.emptyText') : undefined}
         action={addButton}
         testId="elevators-empty"
@@ -83,15 +96,15 @@ function ElevatorsPanel({
   }
 
   return (
-    <Section title={t('common:labels.elevators')} action={addButton}>
+    <Section title={t('common:labels.elevators', { context: unitsCtx })} action={addButton}>
       <Input
-        aria-label={t('locations:locationDetail.searchElevators')}
-        placeholder={t('locations:locationDetail.searchElevators')}
+        aria-label={t('locations:locationDetail.searchElevators', { context: unitsCtx })}
+        placeholder={t('locations:locationDetail.searchElevators', { context: unitsCtx })}
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         className="mb-4 sm:max-w-xs"
       />
-      {filtered.length === 0 ? <p className="text-sm text-zinc-500">{t('locations:locationDetail.elevatorsPanel.noMatch')}</p> : null}
+      {filtered.length === 0 ? <p className="text-sm text-zinc-500">{t('locations:locationDetail.elevatorsPanel.noMatch', { context: unitsCtx })}</p> : null}
       <ul className="divide-y divide-zinc-100">
         {filtered.map((elevator) => {
           const own = faults.filter((f) => f.elevator_id === elevator.id || (f.elevator_id === null && f.elevator_label === elevator.label))
@@ -106,11 +119,12 @@ function ElevatorsPanel({
           ]
           const filledDetails = details.filter(([, value]) => Boolean(value))
           return (
-            <li key={elevator.id} className="py-4 first:pt-0 last:pb-0" data-testid="elevator-card" data-elevator={elevator.label}>
+            <li key={elevator.id} className="py-4 first:pt-0 last:pb-0" data-testid="elevator-card" data-elevator={elevator.label} data-unit-type={elevator.unit_type === 'escalator' ? 'escalator' : 'elevator'}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h3 className="break-words text-base font-semibold text-zinc-900">{elevator.label}</h3>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <UnitTypeBadge unit={elevator} showElevator={mixed} />
                     {lastStatus ? <RmsStatusBadge status={lastStatus} t={t} /> : null}
                     <button
                       type="button"

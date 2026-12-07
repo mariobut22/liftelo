@@ -14,6 +14,8 @@ import FormError from '../form/FormError'
 import FormActions from '../form/FormActions'
 import useLocations from '../../hooks/queries/useLocations'
 import useLocationElevators from '../../hooks/queries/useLocationElevators'
+import { setCtx, unitCtx } from '../../lib/units'
+import { UnitTypeBadge } from '../units/UnitTypeBadge'
 import useUsers from '../../hooks/queries/useUsers'
 import useAuthStore from '../../store/authStore'
 import { useCreateRms } from '../../hooks/mutations/useCreateRms'
@@ -137,6 +139,8 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
   // open faults of the chosen location; offline / failed = no notice (never blocks the form)
   const { data: openFaultsData } = useOpenFindingsForLocation(selectedLocationId)
   const { data: activeWarrantyData } = useActiveWarrantiesForLocation(selectedLocationId)
+  const unitsCtx = setCtx(elevators) // 'mixed' once the location has an escalator (generic "units" wording)
+  const unitOf = (id?: number) => (id ? elevators?.find((elevator) => elevator.id === id) : undefined)
   const warrantiesFor = (label: string) => (activeWarrantyData?.items ?? []).filter((warranty) => warranty.elevator_label === label)
   const findingsRole = useFindingsRole()
   const openFaultsFor = (label: string) => (openFaultsData?.items ?? []).filter((fault) => fault.elevator_label === label)
@@ -261,7 +265,7 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
     }
 
     if (fields.length === 0 && !values.notes.trim()) {
-      setError('notes', { message: t('create.errors.noteOrElevatorsRequired') })
+      setError('notes', { message: t('create.errors.noteOrElevatorsRequired', { context: unitsCtx }) })
       return
     }
 
@@ -474,7 +478,7 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
                 </div>
               </FormSection>
 
-              <FormSection title={t('create.sections.elevators.title')} description={t('create.sections.elevators.description')}>
+              <FormSection title={t('create.sections.elevators.title', { context: unitsCtx })} description={t('create.sections.elevators.description', { context: unitsCtx })}>
                 {selectedLocationId && fields.length > 0 ? (
                   <div className="space-y-1">
                     <Button type="button" variant="outline" className="h-11 w-full sm:w-auto" onClick={prefillFromLast} disabled={prefillLoading} data-testid="prefill-rms">
@@ -484,21 +488,22 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
                   </div>
                 ) : null}
                 {elevatorsLoading ? (
-                  <div className="text-sm text-zinc-500">{t('create.loading.elevators')}</div>
+                  <div className="text-sm text-zinc-500">{t('create.loading.elevators', { context: unitsCtx })}</div>
                 ) : fields.length === 0 ? (
-                  <div className="text-sm text-zinc-500">{t('create.empty.elevators')}</div>
+                  <div className="text-sm text-zinc-500">{t('create.empty.elevators', { context: unitsCtx })}</div>
                 ) : (
                   <div className="space-y-3">
                     {fields.map((field, index) => (
                       <div key={field.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-zinc-200 p-3">
                         <span className="text-sm font-semibold text-zinc-700">{field.elevator_label}</span>
+                        <UnitTypeBadge unit={unitOf(field.elevator_id)} />
                         <select
                           {...register(`items.${index}.status` as const)}
                           className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700"
                         >
                           {statusOptions.map((option) => (
                             <option key={option.value} value={option.value}>
-                              {t(option.labelKey)}
+                              {t(option.labelKey, { context: unitCtx(unitOf(field.elevator_id)) })}
                             </option>
                           ))}
                         </select>
@@ -507,10 +512,11 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
                           {...register(`items.${index}.comment` as const)}
                           className="flex-1 min-w-[220px]"
                         />
-                        <WarrantyNotice warranties={warrantiesFor(field.elevator_label)} elevatorLabel={field.elevator_label} />
+                        <WarrantyNotice warranties={warrantiesFor(field.elevator_label)} elevatorLabel={field.elevator_label} unit={unitOf(field.elevator_id)} />
                         <OpenFaultsNotice
                           idPrefix={`rms-open-${index}`}
                           elevatorLabel={field.elevator_label}
+                          unit={unitOf(field.elevator_id)}
                           faults={openFaultsFor(field.elevator_label)}
                           mode="rms"
                           role={findingsRole}
@@ -538,7 +544,7 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
                     ))}
                     {hiddenElevators.length > 0 ? (
                       <Button type="button" variant="outline" className="h-11 w-full" onClick={addOtherElevators}>
-                        {t('create.actions.addOtherElevators', { n: hiddenElevators.length })}
+                        {t('create.actions.addOtherElevators', { n: hiddenElevators.length, context: unitsCtx })}
                       </Button>
                     ) : null}
                   </div>

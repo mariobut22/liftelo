@@ -1,6 +1,7 @@
 export interface Elevator {
   id: number
   label: string
+  unit_type?: 'elevator' | 'escalator'
   serial_number?: string | null
   control_group_type?: string | null
   cabin_door_type?: string | null

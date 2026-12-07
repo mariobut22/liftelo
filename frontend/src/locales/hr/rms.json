@@ -52,7 +52,9 @@
       },
       "elevators": {
         "title": "Dizala u zgradi",
-        "description": "Status i komentar po dizalu."
+        "description": "Status i komentar po dizalu.",
+        "title_mixed": "Uređaji u zgradi",
+        "description_mixed": "Status i komentar po uređaju."
       },
       "notes": {
         "title": "Napomena i status",
@@ -92,16 +94,19 @@
       "optionalComment": "Komentar (opcionalno)"
     },
     "loading": {
-      "elevators": "Učitavanje dizala..."
+      "elevators": "Učitavanje dizala...",
+      "elevators_mixed": "Učitavanje uređaja..."
     },
     "empty": {
-      "elevators": "Nema dizala za ovu lokaciju."
+      "elevators": "Nema dizala za ovu lokaciju.",
+      "elevators_mixed": "Nema dizala ni eskalatora za ovu lokaciju."
     },
     "errors": {
       "locationNotFound": "Lokacija nije pronađena.",
       "noteOrElevatorsRequired": "Unesite napomenu ili dodajte dizala.",
       "locationRequired": "Odaberite lokaciju.",
-      "dateRequired": "Datum je obavezan."
+      "dateRequired": "Datum je obavezan.",
+      "noteOrElevatorsRequired_mixed": "Unesite napomenu ili dodajte uređaje."
     },
     "componentChecks": {
       "locks": "Brave",
@@ -114,7 +119,9 @@
     "statusOptions": {
       "ok": "O.K.",
       "repairInService": "Potreban popravak - Dizalo u funkciji",
-      "repairOutOfService": "Potreban popravak - Dizalo nije u funkciji"
+      "repairOutOfService": "Potreban popravak - Dizalo nije u funkciji",
+      "repairInService_escalator": "Potreban popravak - Eskalator u funkciji",
+      "repairOutOfService_escalator": "Potreban popravak - Eskalator nije u funkciji"
     },
     "toast": {
       "saved": "RMS zapis je spremljen.",
@@ -128,7 +135,8 @@
       "signing": "Potpisujem...",
       "saving": "Spremanje...",
       "submit": "Potpiši i Zaključi RMS",
-      "addOtherElevators": "Dodaj ostala dizala na lokaciji ({{n}})"
+      "addOtherElevators": "Dodaj ostala dizala na lokaciji ({{n}})",
+      "addOtherElevators_mixed": "Dodaj ostale uređaje na lokaciji ({{n}})"
     },
     "prefill": {
       "button": "Predispuni iz zadnjeg RMS-a",
@@ -149,7 +157,8 @@
     "downloadPdf": "Preuzmi PDF",
     "items": {
       "title": "Stavke po dizalu",
-      "empty": "Nema stavki za ovaj RMS zapis."
+      "empty": "Nema stavki za ovaj RMS zapis.",
+      "title_mixed": "Stavke po uređajima"
     },
     "notes": {
       "title": "Opći komentar",

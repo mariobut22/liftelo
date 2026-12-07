@@ -4,7 +4,9 @@
     "repairInService": "Repair required - elevator in service",
     "repairOutOfService": "Repair required - elevator out of service",
     "resolved": "Resolved",
-    "unresolved": "Not resolved"
+    "unresolved": "Not resolved",
+    "repairInServiceEscalator": "Repair required - escalator in service",
+    "repairOutOfServiceEscalator": "Repair required - escalator out of service"
   },
   "workOrder": {
     "open": "Open",

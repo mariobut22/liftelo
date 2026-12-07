@@ -6,7 +6,9 @@
     "assignedUsers": "DODIJELJENI KORISNICI",
     "elevators": "DIZALA",
     "items": "STAVKE",
-    "note": "NAPOMENA"
+    "note": "NAPOMENA",
+    "elevatorsEscalators": "ESKALATORI",
+    "elevatorsUnits": "UREĐAJI"
   },
   "labels": {
     "location": "Lokacija",

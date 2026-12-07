@@ -18,7 +18,8 @@
     "interventions": "INTERVENCIJE",
     "findings": "KVAROVI / NALAZI",
     "work_orders": "RADNI NALOZI",
-    "warranties": "JAMSTVA"
+    "warranties": "JAMSTVA",
+    "escalator": "ESKALATOR"
   },
   "labels": {
     "location": "Lokacija",
@@ -30,7 +31,9 @@
     "cabinDoor": "Vrata kabine",
     "lock": "Tip brave",
     "rmsFrequency": "Učestalost RMS-a",
-    "company": "Tvrtka"
+    "company": "Tvrtka",
+    "escalator": "Eskalator",
+    "unitId": "ID uređaja"
   },
   "rmsFrequency": {
     "1": "svaki mjesec",
@@ -139,5 +142,6 @@
     "POZIV": "Poziv",
     "INICIJATIVA": "Inicijativa"
   },
-  "months": "{{count}} mj."
+  "months": "{{count}} mj.",
+  "titleEscalator": "SERVISNA KNJIŽICA ESKALATORA"
 }

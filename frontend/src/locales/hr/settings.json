@@ -185,12 +185,12 @@
     "lockedInactiveBody": "Pretplata nije aktivna. Podatke i dalje možete pregledavati i izvesti, ali ne možete ništa dodavati ni mijenjati dok se ponovno ne aktivira.",
     "exportData": "Izvezi moje podatke",
     "exportHint": "Podaci su vaši: cijeli izvoz možete preuzeti kao ZIP u svakom trenutku.",
-    "elevators": "Dizala",
+    "elevators": "Dizala i eskalatori",
     "elevatorsUnlimited": "{{used}} (neograničeno)",
-    "elevatorsNear": "Blizu ste limita dizala Vašeg paketa.",
-    "elevatorsFull": "Dosegnut je limit dizala. Nadogradite paket za dodavanje novih dizala.",
-    "elevatorsOver": "Imate više dizala nego što Vaš paket uključuje. Sva ostaju, ali ne možete dodavati nova dok ne nadogradite paket.",
-    "planElevatorsUpTo": "Do {{count}} dizala",
-    "planElevatorsUnlimited": "Neograničen broj dizala"
+    "elevatorsNear": "Blizu ste limita dizala i eskalatora Vašeg paketa.",
+    "elevatorsFull": "Dosegnut je limit dizala i eskalatora. Nadogradite paket za dodavanje novih.",
+    "elevatorsOver": "Imate više dizala i eskalatora nego što Vaš paket uključuje. Sva ostaju, ali ne možete dodavati nova dok ne nadogradite paket.",
+    "planElevatorsUpTo": "Do {{count}} dizala i eskalatora",
+    "planElevatorsUnlimited": "Neograničen broj dizala i eskalatora"
   }
 }

@@ -1,4 +1,5 @@
 const express = require('express');
+const { hasUnitTypeColumn, unitTypeSql } = require('../utils/unitType');
 const { resolvePdfName } = require('../utils/pdfFilename');
 const { uploadErrorBody } = require('../utils/uploadErrors');
 const { sniffFileType } = require('../utils/uploadValidation');
@@ -396,7 +397,7 @@ router.get('/:id', async (req, res) => {
     );
 
     const [elevators] = await db.query(
-      `SELECT e.id, e.label AS name
+      `SELECT e.id, e.label AS name, ${unitTypeSql('e', await hasUnitTypeColumn())} AS unit_type
        FROM work_order_elevators woe
        INNER JOIN elevators e ON woe.elevator_id = e.id
        WHERE woe.work_order_id = ?
@@ -785,7 +786,7 @@ router.put('/:id', ensureAdmin, async (req, res) => {
     );
 
     const [detailElevators] = await db.query(
-      `SELECT e.id, e.label AS name
+      `SELECT e.id, e.label AS name, ${unitTypeSql('e', await hasUnitTypeColumn())} AS unit_type
        FROM work_order_elevators woe
        INNER JOIN elevators e ON woe.elevator_id = e.id
        WHERE woe.work_order_id = ?

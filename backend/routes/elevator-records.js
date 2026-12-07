@@ -9,6 +9,7 @@ const router = express.Router();
 const db = require('../db');
 const { logAudit } = require('../utils/auditLog');
 const { getCompanyRole } = require('../utils/membership');
+const { attachUnitTypes } = require('../utils/unitType');
 const { todayYmd, parseYmd } = require('../utils/warranties');
 const {
   TYPES, TECHNICIAN_TYPES, EXPIRING_DAYS, normalizeRecord, hasElevatorRecordsTable, supersededSql, SELECT_SQL, serialize, notifyAdminsExpiring
@@ -91,7 +92,7 @@ router.get('/', async (req, res) => {
       `${SELECT_SQL} WHERE ${where.join(' AND ')} ORDER BY ${orderBy} LIMIT ${limit}`,
       [...params, ...orderParams]
     );
-    return res.json({ items: rows.map((r) => serialize(r, today)), today });
+    return res.json({ items: await attachUnitTypes(req.companyId, rows.map((r) => serialize(r, today))), today });
   } catch (e) {
     console.error('Failed to load elevator records:', e);
     return res.status(500).json({ error: 'Failed to load records', code: 'elevator_records_failed' });
@@ -123,7 +124,7 @@ router.get('/summary', async (req, res) => {
     const valid = Number(row.valid);
     const expiring = Number(row.expiring);
     const expired = Number(row.expired);
-    return res.json({ today, valid, expiring, expired, total: valid + expiring + expired, urgent: urgent.map((r) => serialize(r, today)) });
+    return res.json({ today, valid, expiring, expired, total: valid + expiring + expired, urgent: await attachUnitTypes(req.companyId, urgent.map((r) => serialize(r, today))) });
   } catch (e) {
     console.error('Failed to load elevator records summary:', e);
     return res.status(500).json({ error: 'Failed to load records summary', code: 'elevator_records_failed' });
