@@ -219,10 +219,6 @@ router.get('/monthly-report.pdf', ensureAdmin, async (req, res) => {
 
     const headerTitle = escapeHtml(`${companyRow?.name || 'Liftelo'} – ${padMonth(month)}/${year}`);
     const reportPeriod = `${padMonth(month)}/${year}`;
-    const lifteloLogoAbsolute = path.join(__dirname, '..', 'public', 'logo.png');
-    const lifteloLogoSrc = fs.existsSync(lifteloLogoAbsolute)
-      ? `file://${lifteloLogoAbsolute}`
-      : '';
     const companyLogoAbsolute = resolveLogoFile(companyRow?.logo_path, companyId);
     const companyLogoSrc = companyLogoAbsolute
       ? `file://${companyLogoAbsolute}`
@@ -237,8 +233,7 @@ router.get('/monthly-report.pdf', ensureAdmin, async (req, res) => {
           h1 { font-size: 22px; margin-bottom: 10px; }
           .header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
           .header-logos { display: flex; align-items: center; gap: 12px; }
-          .logo-liftelo { height: 60px; }
-          .logo-company { height: 40px; }
+          .logo-company { height: 50px; }
           h2 { font-size: 16px; margin-top: 28px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; }
           table { width: 100%; border-collapse: collapse; margin-top: 12px; }
           th, td { border: 1px solid #e5e7eb; padding: 8px; font-size: 12px; text-align: left; }
@@ -251,7 +246,6 @@ router.get('/monthly-report.pdf', ensureAdmin, async (req, res) => {
       <body>
         <div class="header">
           <div class="header-logos">
-            ${lifteloLogoSrc ? `<img src="${lifteloLogoSrc}" alt="${t.labels.lifteloLogoAlt}" class="logo-liftelo" />` : ''}
             ${companyLogoSrc ? `<img src="${companyLogoSrc}" alt="${t.labels.companyLogoAlt}" class="logo-company" />` : ''}
           </div>
           <div>

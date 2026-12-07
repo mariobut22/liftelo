@@ -128,13 +128,8 @@ async function generatePdfForWorkOrder(workOrderId, companyId, options = {}) {
       doc.registerFont('DejaVu-Bold', fontBoldPath);
     }
 
-    const logoPath = path.join(__dirname, '..', 'public', 'logo.png');
-    if (fs.existsSync(logoPath)) {
-      doc.image(logoPath, 400, 50, { width: 150 });
-    }
-
-    // company logo (right aligned, left of the Liftelo logo); nothing is drawn without a valid logo
-    drawCompanyLogo(doc, branding, { x: 300, y: 50, width: 90, height: 48 });
+    // The company's own logo, once, top right (no fixed product logo next to it); nothing is drawn without a valid logo
+    drawCompanyLogo(doc, branding, { x: 390, y: 50, width: 160, height: 50 });
 
     doc.fontSize(20)
       .fillColor(headingColor)

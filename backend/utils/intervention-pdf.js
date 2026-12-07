@@ -170,13 +170,8 @@ async function generatePdfForIntervention(interventionData, pdfPath, companyId, 
       setBodyFont();
     });
 
-    const logoPath = path.join(__dirname, '..', 'public', 'logo.png');
-    if (fs.existsSync(logoPath)) {
-      doc.image(logoPath, 425, 50, { width: 120 });
-    }
-
-    // company logo (right aligned, left of the Liftelo logo); nothing is drawn without a valid logo
-    drawCompanyLogo(doc, branding, { x: 335, y: 52, width: 82, height: 44 });
+    // The company's own logo, once, top right (no fixed product logo next to it); nothing is drawn without a valid logo
+    drawCompanyLogo(doc, branding, { x: 385, y: 50, width: 160, height: 50 });
 
     doc.fontSize(15)
        .fillColor(colors.heading)

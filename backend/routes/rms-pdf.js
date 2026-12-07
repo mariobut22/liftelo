@@ -58,12 +58,8 @@ router.get('/:id', async (req, res) => {
     const doc = new PDFDocument();
     doc.pipe(fs.createWriteStream(filePath));
 
-    const logoPath = path.join(__dirname, '..', 'public', 'logo.png');
-    if (fs.existsSync(logoPath)) {
-      doc.image(logoPath, 400, 20, { width: 150 });
-    }
-
-    drawCompanyLogo(doc, { logo: resolveLogoFile(companyRow?.logo_path, companyId) }, { x: 300, y: 22, width: 90, height: 44 });
+    // the company's own logo, once (no fixed product logo next to it)
+    drawCompanyLogo(doc, { logo: resolveLogoFile(companyRow?.logo_path, companyId) }, { x: 390, y: 20, width: 160, height: 50 });
 
     // Naslov
     doc.fontSize(18).text('RMS Zapis', { align: 'center' }).moveDown();

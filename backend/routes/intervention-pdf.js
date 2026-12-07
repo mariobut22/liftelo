@@ -27,7 +27,6 @@ async function generateInterventionPDF(data, fullPath) {
   const html = await ejs.renderFile(
     path.join(__dirname, '..', 'templates', 'intervention-pdf.ejs'),
     {
-      logoPath: '/logo.png',
       companyLogoPath: data.companyLogoPath || '',
       location,
       technician,
