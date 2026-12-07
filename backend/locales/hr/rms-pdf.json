@@ -30,8 +30,8 @@
     "inProgress": "u tijeku",
     "answer": "u ovom RMS-u: {{answer}}",
     "answers": {
-      "waiting_part": "Čeka dio",
-      "in_progress": "U tijeku"
+      "waiting_part": "Ponuda poslana",
+      "in_progress": "Popravak u tijeku"
     },
     "more": "... i još {{count}}"
   }

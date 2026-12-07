@@ -474,8 +474,8 @@ async function main() {
   check('(b) fault opened after the RMS is not listed', !/KASNIJI-B/.test(tHr));
   check('(c) fault resolved AFTER the RMS still listed; resolved BEFORE not listed', /RIJESEN-POSLIJE-C/.test(tHr) && !/RIJESEN-PRIJE-D/.test(tHr));
   check('(c2) fault of this RMS is listed once, as "Kvar:" (not as from-before)', (tHr.match(/VLASTITI-I/g) || []).length === 1 && /Kvar:\s+VLASTITI-I/.test(tHr));
-  check('(d) answer given in this RMS shown ("u ovom RMS-u: U tijeku"), state before answer = open (no "u tijeku" state)', /ODGOVOR-F/.test(tHr) && /u ovom RMS-u: U tijeku/.test(tHr) && (flat.match(/u tijeku/g) || []).length === 0, flat.slice(0, 1200));
-  check('(d2) answer of ANOTHER RMS is not shown', /TUDJI-ODGOVOR-G/.test(tHr) && !/Čeka dio/.test(tHr.replace(/čeka dio/g, '')) );
+  check('(d) answer given in this RMS shown ("u ovom RMS-u: Popravak u tijeku"), state before answer = open (no separate "u tijeku" state tag)', /ODGOVOR-F/.test(tHr) && /u ovom RMS-u: Popravak u tijeku/.test(tHr) && (flat.match(/u tijeku/g) || []).length === 1, flat.slice(0, 1200));
+  check('(d2) answer of ANOTHER RMS is not shown', /TUDJI-ODGOVOR-G/.test(tHr) && !/Ponuda poslana/.test(tHr) );
   check('(e) O.K. elevator with an earlier fault still shows the reminder + its state "čeka dio"', /CEKA-DIO-E/.test(tHr) && /otvoreno 15\. 11\. 2026\. · čeka dio/.test(flat));
   check('(f) cap 10 per elevator, oldest first, then "... i još 2"', (tHr.match(/KAP-\d\d/g) || []).length === 10 && /KAP-01/.test(tHr) && /KAP-10/.test(tHr) && !/KAP-11/.test(tHr) && /\.\.\. i još 2/.test(tHr));
   check('(g) other company\'s fault never appears', !/TUDJA-FIRMA-H/.test(tHr));

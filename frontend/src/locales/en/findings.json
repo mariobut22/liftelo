@@ -212,9 +212,9 @@
     "title_escalator_one": "Open fault on this escalator - answer required",
     "title_escalator_other": "Open faults on this escalator - answer required",
     "hint": "For each fault choose what you saw today. An RMS cannot close a fault: do that with an intervention.",
-    "still_present": "Still the same",
-    "waiting_part": "Waiting for part",
-    "in_progress": "In progress",
+    "still_present": "Status unchanged",
+    "waiting_part": "Quote sent",
+    "in_progress": "Repair in progress",
     "required": "Choose an answer for this fault.",
     "toastMissing_one": "Answer the open fault before saving ({{count}} missing).",
     "toastMissing_other": "Answer every open fault before saving ({{count}} missing)."

@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Odgovori na otvoreni kvar u RMS-u: novi nazivi
+- **Tko:** project lead · **Mario:** umjesto "Još isto / Čeka dio / U tijeku" treba "Status nepromijenjen / Ponuda poslana / Popravak u tijeku" (en: Status unchanged / Quote sent / Repair in progress).
+- Mijenja se samo PRIKAZNI naziv odgovora u RMS formi (`frontend/src/locales/*/findings.json`, `answers`) i u RMS PDF-u ("u ovom RMS-u: ...", `backend/locales/*/rms-pdf.json`). Spremljene vrijednosti ostaju iste (`still_present`, `waiting_part`, `in_progress`), pa nema migracije; opća stanja kvara na stranici Kvarovi ("Čeka dio", "U tijeku") zasad ostaju kako jesu. Test `pdf-formal-test.js` prilagođen.
+
 ## 2026-12-07 – RMS PDF: otvoreni kvarovi "od prije" kao podsjetnik
 - **Tko:** coder · **Mario:** u RMS izvještaju neka budu izlistani i otvoreni kvarovi pojedinih dizala, da se zna da su "od prije", čisto kao reminder.
 - **Što:** pod svakim dizalom/uređajem u "Stavke po dizalima", nakon "Kvar" i "Napomena", redovi "Otvoreni kvar od prije:" (en "Open fault from before:") s opisom i sivim "otvoreno dd. mm. gggg." (+ "čeka dio" / "u tijeku", + "u ovom RMS-u: Čeka dio|U tijeku" ako je serviser odgovorio u tom RMS-u). Najstariji prvi, max 10 po dizalu pa "... i još N" (en "... and N more"). O.K. dizalo s ranijim kvarom također dobiva podsjetnik. Bez boja.

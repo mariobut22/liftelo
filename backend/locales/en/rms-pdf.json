@@ -30,8 +30,8 @@
     "inProgress": "in progress",
     "answer": "in this RMS: {{answer}}",
     "answers": {
-      "waiting_part": "Waiting for part",
-      "in_progress": "In progress"
+      "waiting_part": "Quote sent",
+      "in_progress": "Repair in progress"
     },
     "more": "... and {{count}} more"
   }
