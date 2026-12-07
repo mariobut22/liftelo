@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Izdanje na produkciju (PR #15) i migracija 12f
+- **Tko:** project lead · Mario je spojio PR #15 (formalni PDF-ovi, vrsta lokacije, naziv RMS PDF-a); deploy na produkciji uspio. Migraciju `release_2026_12f` pokrenuo je project lead (`gh api`, ref `develop`, target production, potvrda) na Marijin zahtjev; workflow je prije primjene napravio provjereni backup baze i uploadsa, cijene provjerene (14900, 29900, 64900). Sve postojeće lokacije su `residential`; lokacije koje su firme Mario prebacuje ručno na "Firma".
+
 ## 2026-12-07 – Formalni crno-bijeli PDF-ovi + vrsta lokacije (stambena zgrada / firma), poštanski broj i grad
 - **Tko:** coder · **Mario:** svi PDF-ovi u formalnom crno-bijelom izgledu (referenca: mock rms-mock2), a lokacija dobiva vrstu, poštanski broj i grad.
 - **PDF-ovi (RMS, intervencija, radni nalog, servisna knjižica, mjesečni izvještaj, izvještaj korisnika):** bez boja i bez nijanse boje tvrtke (`brand_accent_color` se u PDF-ovima više ne crta; ostaje samo logo, jednom gore desno u kutiji ~150x46). Mali naslov 12 pt s crnom crtom, sive crte sekcija, statusi običnim tekstom, potpisi kao crta + ime/uloga/vrijeme. Podnožje: tvrtka · broj dokumenta · hash · vrijeme izdavanja. Zajednički kod: novi `backend/utils/pdf-formal.js` (`createFormalDocument`), vodič u `docs/infrastructure.md` §31.
