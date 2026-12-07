@@ -73,7 +73,7 @@ const ClientSignatureBlock = forwardRef<ClientSignatureBlockHandle, Props>(({ di
       <div className={absent ? 'hidden' : 'space-y-3'}>
         <SignaturePad ref={padRef} clearLabel={tCommon('actions.clear')} disabled={disabled} />
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1">
+          <div className="flex flex-col justify-end gap-1">
             <label htmlFor={`${idPrefix}-signer-name`} className="text-sm font-medium text-zinc-700">
               {t('block.nameLabel')}
             </label>
@@ -87,7 +87,7 @@ const ClientSignatureBlock = forwardRef<ClientSignatureBlockHandle, Props>(({ di
               onChange={(event) => setName(event.target.value)}
             />
           </div>
-          <div className="space-y-1">
+          <div className="flex flex-col justify-end gap-1">
             <label htmlFor={`${idPrefix}-signer-role`} className="text-sm font-medium text-zinc-700">
               {t('block.roleLabel')}
             </label>

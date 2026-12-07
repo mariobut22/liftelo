@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Potpis klijenta: polja imena i uloge poravnata
+- **Tko:** project lead · **Mario:** polja "Ime klijenta (tko potpisuje)" i "Uloga" nisu u istoj ravnini kad prva oznaka prelazi u dva retka. `ClientSignatureBlock.tsx`: oba stupca su `flex-col justify-end`, pa su input polja na istoj liniji (na mobitelu, jedan stupac, bez promjene). Samo CSS.
+
 ## 2026-12-07 – Kvarovi: RMS traži odgovor po kvaru, zatvaranje samo intervencijom ili adminom s razlogom
 - **Tko:** coder · **Mario:** (1) "Predispuni iz zadnjeg RMS-a" nema smisla; (2) kvar se u RMS-u ne zatvara; (3) RMS traži odgovor za svaki otvoreni kvar; (4) intervencija bira koje kvarove rješava; (5) admin može ručno zatvoriti kvar samo s razlogom.
 - **RMS forma:** uklonjen gumb/funkcija "Predispuni iz zadnjeg RMS-a" i endpoint `GET /api/rms-visits/prefill/location/:id` (sada 404; predispuna intervencije ostaje). Na vrhu forme (čim je lokacija odabrana) sažetak "Na ovoj lokaciji ima N otvorenih kvarova" po dizalu/uređaju (opis, starost, ozbiljnost, stanje; sklopivo, zatvoreno kad je > 3). Pod svakim dizalom za SVAKI njegov otvoreni kvar obavezan odgovor: "Još isto" / "Čeka dio" / "U tijeku" (nema "popravljeno"). Bez odgovora spremanje je blokirano (toast + crveni okvir + skrol do prvog). Dizalo može biti O.K. uz otvoren kvar, odgovor je svejedno obavezan; kvar dizala koje nije u RMS-u se ne potvrđuje. Ako se kvarovi ne mogu učitati (offline) odgovori se ne traže.
