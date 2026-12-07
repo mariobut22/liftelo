@@ -21,6 +21,8 @@ const d = (n) => new Date(Date.now() - n * 864e5).toISOString()
 const long = 'Stambena zgrada Vukovarska avenija 123 - Kombinirani ulaz A i B (Ivana Gundulica)'
 const locations = [1, 2, 3].map((i) => ({
   id: i, name: i === 1 ? long : `Lokacija ${i}`, address: 'Ulica kralja Zvonimira 12, 51000 Rijeka', rms_frequency: 1,
+  // location type + postal address (location-type-check.cjs): 1 = residential building with city, 2 = company with postal code + city, 3 = legacy row without the new fields
+  ...(i === 1 ? { location_type: 'residential', postal_code: '51000', city: 'Rijeka' } : i === 2 ? { location_type: 'company', postal_code: '10000', city: 'Zagreb' } : {}),
   contact_person: 'Ivan Horvat', contact_phone: '+385 91 234 5678', upravitelj: 'Upravitelj d.o.o.', kljuc_strojarnice: 'Portir', notes: 'Napomena',
   latitude: 45.3, longitude: 14.4, status: 'ok', last_activity: d(2),
   elevators: [{ id: i * 10 + 1, label: 'Lift A', serial_number: 'SN-12345' }, { id: i * 10 + 2, label: 'Lift B', serial_number: 'SN-54321' }],
@@ -439,6 +441,8 @@ let recordsFail = false
 const recordPosts = []
 const ESCALATOR_ID = 13 // escalators-check.cjs: addEscalator() puts "Esk 1" into location 1 (opt-in, other checks never see it)
 const elevatorPosts = [] // bodies of POST /api/locations/:id/elevators (escalators-check.cjs)
+const locationPosts = [] // bodies of POST /api/locations (location-type-check.cjs)
+const locationPuts = [] // { id, body } of PUT /api/locations/:id (location-type-check.cjs)
 const elevatorPuts = [] // bodies of PUT /api/elevators/:id (rename check)
 const recordDeletes = []
 const pdfRequests = []
@@ -640,6 +644,18 @@ function resolve(method, url, scenario) {
     }
     return { __status: 404, body: { error: 'QR code not found', code: 'qr_not_found' } }
   }
+  if (method === 'POST' && p === '/locations') {
+    let body = {}
+    try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+    locationPosts.push(body)
+    return { __status: 201, body: { id: 3, latitude: null, longitude: null } }
+  }
+  if (method === 'PUT' && (m0 = p.match(/^\/locations\/(\d+)$/))) {
+    let body = {}
+    try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+    locationPuts.push({ id: Number(m0[1]), body })
+    return { message: 'Location updated' }
+  }
   if (p === '/locations' || p === '/locations/with-last-activity') return locationsEmpty ? [] : locations
   // share link (share-check.cjs): admin card + PUBLIC page. Token 'EXPIRED...' / 'bad...' answer the identical 404 like the real backend.
   if ((m0 = p.match(/^\/locations\/(\d+)\/share-link$/))) {
@@ -663,7 +679,7 @@ function resolve(method, url, scenario) {
   }
   if (p === '/locations/all-elevators') return locations.flatMap((l) => l.elevators.map((e) => ({ id: e.id, location_id: l.id, label: e.label, serial_number: e.serial_number || null, unit_type: e.unit_type || 'elevator' }))) // offline read cache
   let m
-  if ((m = p.match(/^\/locations\/(\d+)$/))) return locations[0]
+  if ((m = p.match(/^\/locations\/(\d+)$/))) return locations.find((l) => l.id === Number(m[1])) || locations[0]
   if (method === 'POST' && /^\/locations\/\d+\/elevators$/.test(p)) {
     if (!billing.usage.can_add_elevator) return { __status: 409, body: { error: 'Elevator limit reached', code: 'elevator_limit_reached', limit: billing.usage.elevator_limit, used: billing.usage.elevators_used } }
     let body = {}
@@ -907,6 +923,7 @@ module.exports = {
   resetRecords: () => { recordsDb = seedRecords(); recordNextId = 100; recordsFail = false; recordPosts.length = 0; recordDeletes.length = 0; pdfRequests.length = 0 }, // logbook-check.cjs
   setRecordsFail: (v) => { recordsFail = v },
   elevatorPuts, // location-profile-check.cjs (rename)
+  locationPosts, locationPuts, // location-type-check.cjs
   recordPosts, recordDeletes, pdfRequests, // bodies of POST, ids of DELETE /api/elevator-records, URLs of GET .../logbook/pdf
   warrantyPosts, warrantyPuts, warrantyDeletes, // bodies of POST/PUT and ids of DELETE /api/warranties
   setDeadlines: (v) => { deadlinesFixture = v }, // rms-deadlines-check.cjs: fixture of GET /rms/deadlines (null = default)
@@ -941,6 +958,7 @@ module.exports = {
     if (req.method() === 'POST' && url.pathname === '/api/elevator-records') url.searchParams.set('__body', req.postData() || '{}')
     if (['POST', 'PUT'].includes(req.method()) && url.pathname.startsWith('/api/warranties')) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && /^\/api\/elevators\/\d+$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
+    if ((req.method() === 'POST' && url.pathname === '/api/locations') || (req.method() === 'PUT' && /^\/api\/locations\/\d+$/.test(url.pathname))) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'POST' && /^\/api\/locations\/\d+\/elevators$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && url.pathname === '/api/company/branding') url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && /^\/api\/work-orders\/\d+\/items$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')

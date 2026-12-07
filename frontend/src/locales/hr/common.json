@@ -383,7 +383,11 @@
       "elevator_limit_exceeded": "Ovo dizalo ili eskalator ne stane u limit Vašeg paketa.",
       "invalid_unit_type": "Vrsta mora biti dizalo ili eskalator.",
       "unit_type_immutable": "Vrsta dizala ili eskalatora ne može se mijenjati nakon dodavanja.",
-      "unit_type_unavailable": "Eskalatori još nisu dostupni na ovom poslužitelju. Pokušajte ponovno kasnije."
+      "unit_type_unavailable": "Eskalatori još nisu dostupni na ovom poslužitelju. Pokušajte ponovno kasnije.",
+      "invalid_location_type": "Tip lokacije mora biti stambena zgrada ili firma.",
+      "postal_code_too_long": "Poštanski broj je predug (najviše 20 znakova).",
+      "city_too_long": "Naziv grada je predug (najviše 100 znakova).",
+      "location_type_unavailable": "Tip lokacije, poštanski broj i grad još nisu dostupni na ovom poslužitelju. Pokušajte ponovno kasnije."
     },
     "elevatorLimitReached": "Dosegnut je limit dizala i eskalatora ({{used}}/{{limit}}). Nadogradite paket za dodavanje novih."
   },

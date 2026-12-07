@@ -217,49 +217,40 @@ router.get('/monthly-report.pdf', ensureAdmin, async (req, res) => {
       [companyId, year, month]
     );
 
-    const headerTitle = escapeHtml(`${companyRow?.name || 'Liftelo'} – ${padMonth(month)}/${year}`);
     const reportPeriod = `${padMonth(month)}/${year}`;
-    const lifteloLogoAbsolute = path.join(__dirname, '..', 'public', 'logo.png');
-    const lifteloLogoSrc = fs.existsSync(lifteloLogoAbsolute)
-      ? `file://${lifteloLogoAbsolute}`
-      : '';
     const companyLogoAbsolute = resolveLogoFile(companyRow?.logo_path, companyId);
     const companyLogoSrc = companyLogoAbsolute
       ? `file://${companyLogoAbsolute}`
       : '';
-
+    // formal black-and-white look shared with the other PDFs (docs/infrastructure.md "PDF dokumenti: formalni izgled"):
+    // company name top left, the company logo top right, a SMALL title with a black rule, thin grey section rules, no colour
     const html = `
       <html lang="${companyLanguage}">
       <head>
         <meta charset="UTF-8" />
         <style>
-          body { font-family: 'Helvetica', sans-serif; color: #1f2937; margin: 40px; }
-          h1 { font-size: 22px; margin-bottom: 10px; }
-          .header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
-          .header-logos { display: flex; align-items: center; gap: 12px; }
-          .logo-liftelo { height: 60px; }
-          .logo-company { height: 40px; }
-          h2 { font-size: 16px; margin-top: 28px; border-bottom: 1px solid #e5e7eb; padding-bottom: 6px; }
+          body { font-family: 'DejaVu Sans', 'Helvetica', sans-serif; color: #000000; margin: 40px; font-size: 12px; }
+          .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+          .company { font-size: 14px; font-weight: bold; }
+          .logo-company { max-height: 46px; max-width: 150px; }
+          h1 { font-size: 16px; margin: 28px 0 14px 0; padding-bottom: 5px; border-bottom: 1px solid #000000; }
+          h2 { font-size: 13px; margin-top: 24px; border-bottom: 1px solid #999999; padding-bottom: 4px; }
           table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-          th, td { border: 1px solid #e5e7eb; padding: 8px; font-size: 12px; text-align: left; }
-          th { background: #f9fafb; }
-          .muted { color: #6b7280; }
-          .summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 12px; }
-          .summary div { background: #f9fafb; border: 1px solid #e5e7eb; padding: 10px; border-radius: 8px; font-size: 12px; }
+          th, td { border: 1px solid #999999; padding: 7px; font-size: 11px; text-align: left; }
+          th { font-weight: bold; }
+          .muted { color: #555555; }
+          .summary { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
+          .summary div { border: 1px solid #999999; padding: 8px; font-size: 11px; }
         </style>
       </head>
       <body>
         <div class="header">
+          <div class="company">${escapeHtml(companyRow?.name || 'Liftelo')}</div>
           <div class="header-logos">
-            ${lifteloLogoSrc ? `<img src="${lifteloLogoSrc}" alt="${t.labels.lifteloLogoAlt}" class="logo-liftelo" />` : ''}
             ${companyLogoSrc ? `<img src="${companyLogoSrc}" alt="${t.labels.companyLogoAlt}" class="logo-company" />` : ''}
           </div>
-          <div>
-            <h1>${headerTitle}</h1>
-            <div class="muted">${t.header.subtitle}</div>
-          </div>
         </div>
-
+        <h1>${escapeHtml(t.header.subtitle)} ${reportPeriod}</h1>
         <h2>${t.sections.rmsSummary}</h2>
         <div class="summary">
           <div>${t.summary.expected}: <strong>${rmsSummary.expected}</strong></div>

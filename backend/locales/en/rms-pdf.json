@@ -1,29 +1,21 @@
 {
-  "title": "RMS record",
+  "title": "Regular monthly service {{period}}",
+  "executed": "Regular monthly service {{period}} carried out",
   "sections": {
-    "locationInfo": "Location information",
-    "technicians": "Technicians",
-    "serviceData": "Service data",
-    "notes": "Notes",
     "items": "Items by elevator",
+    "itemsUnits": "Items by unit",
+    "notes": "Notes",
     "attachments": "Attached files",
-    "signatures": "Signatures",
-    "itemsUnits": "Items by unit"
+    "technician": "Technician",
+    "signatures": "Signatures"
   },
   "labels": {
-    "location": "Location",
-    "address": "Address",
-    "contactPerson": "Contact person",
-    "phone": "Phone",
-    "primaryTechnician": "Primary technician",
-    "secondTechnician": "Second technician",
-    "serviceDate": "Service date",
-    "createdTime": "Created time",
     "status": "Status",
-    "signatureTechnician": "Technician signature",
-    "signatureClient": "Client signature",
-    "name": "Name",
-    "signatureDate": "Date"
+    "fault": "Fault",
+    "note": "Note",
+    "technician": "Technician",
+    "secondTechnician": "Second technician",
+    "createdAt": "Date created"
   },
   "values": {
     "notAvailable": "N/A"

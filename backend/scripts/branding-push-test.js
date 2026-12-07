@@ -249,7 +249,8 @@ async function main() {
   for (const kind of ['rms', 'int', 'wo']) {
     check(`${kind}: a valid PDF is generated with and without branding`, branded[kind].subarray(0, 5).toString() === '%PDF-' && plain[kind].subarray(0, 5).toString() === '%PDF-');
     check(`${kind}: the company logo is embedded only with a logo (more images)`, imageCount(branded[kind]) > imageCount(plain[kind]), `${imageCount(branded[kind])} vs ${imageCount(plain[kind])}`);
-    check(`${kind}: accent colour used with branding, not without`, usesColor(branded[kind], '#1D4ED8') && !usesColor(plain[kind], '#1D4ED8'));
+    // formal black-and-white PDFs (2026-12-07): the accent colour no longer tints any document, only the logo is branding
+    check(`${kind}: accent colour is NOT used in the PDF (black / grey only), with or without branding`, !usesColor(branded[kind], '#1D4ED8') && !usesColor(plain[kind], '#1D4ED8'));
   }
   // light accents are darkened to stay readable on white paper
   await q('UPDATE companies SET brand_accent_color = ? WHERE id = ?', ['#FFFF00', A]);
@@ -284,7 +285,7 @@ async function main() {
   const row0 = (await q('SELECT document_hash FROM rms_visits WHERE id = ?', [rmsId]))[0];
   created.push(snap.file_path);
   const snapBefore = fs.readFileSync(abs(snap.file_path));
-  check('frozen snapshot carries the branding of the signing moment (logo + accent)', imageCount(snapBefore) >= 1 && usesColor(snapBefore, '#1D4ED8'));
+  check('frozen snapshot carries the logo of the signing moment (the accent colour is no longer drawn)', imageCount(snapBefore) >= 1 && !usesColor(snapBefore, '#1D4ED8'));
   // change the branding completely after signing
   await call('DELETE', '/api/company/logo', { cookie: cAdminA });
   await call('PUT', '/api/company/branding', { cookie: cAdminA, json: { accent_color: '#B91C1C' } });
@@ -294,9 +295,9 @@ async function main() {
   const snap1 = (await q('SELECT document_hash, pdf_sha256 FROM report_snapshots WHERE id = ?', [snap.id]))[0];
   check('content hash unchanged (row + snapshot)', row0.document_hash === row1.document_hash && snap.document_hash === snap1.document_hash && snap.pdf_sha256 === snap1.pdf_sha256);
   const dl = await call('GET', `/api/rms/${rmsId}/pdf`, { cookie: cAdminA });
-  check('the signed document is served from the FROZEN snapshot (byte-identical, old look)', dl.status === 200 && dl.buf.equals(snapBefore) && usesColor(dl.buf, '#1D4ED8') && !usesColor(dl.buf, '#B91C1C'));
+  check('the signed document is served from the FROZEN snapshot (byte-identical, old look)', dl.status === 200 && dl.buf.equals(snapBefore) && imageCount(dl.buf) >= 1);
   const live = await call('GET', `/api/rms/${rmsId}/pdf?live=1&lang=en`, { cookie: cAdminA });
-  check('?live=1 regenerates with the CURRENT branding (documented behaviour); no logo now', live.status === 200 && usesColor(live.buf, '#B91C1C') && imageCount(live.buf) < imageCount(snapBefore));
+  check('?live=1 regenerates with the CURRENT branding (documented behaviour); no logo now', live.status === 200 && !usesColor(live.buf, '#B91C1C') && imageCount(live.buf) < imageCount(snapBefore));
   ver = await call('GET', `/api/reports/rms/${rmsId}/verify`, { cookie: cAdminA });
   check('a live regeneration changes neither the snapshot nor the verification', ver.body?.status === 'ok' && sha(fs.readFileSync(abs(snap.file_path))) === snap.pdf_sha256);
   r = await call('GET', `/api/company`, { cookie: cAdminA });

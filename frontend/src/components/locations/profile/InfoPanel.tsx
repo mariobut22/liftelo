@@ -2,12 +2,16 @@ import { Pencil } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '../../ui/button'
+import { locationTypeLabel } from '../../../lib/locationAddress'
 import { rmsFrequencyLabel } from '../../../lib/rmsFrequency'
 import ShareLinkCard from '../ShareLinkCard'
 import { InfoRow, Section } from './ProfileParts'
 
 type LocationInfo = {
   address?: string | null
+  location_type?: string | null
+  postal_code?: string | null
+  city?: string | null
   contact_person?: string | null
   contact_phone?: string | null
   upravitelj?: string | null
@@ -34,7 +38,10 @@ function InfoPanel({ location, locationId, isAdmin, onEdit }: { location: Locati
         }
       >
         <dl className="space-y-2.5">
+          <InfoRow label={t('locations:locationType.label')}>{locationTypeLabel(t, location)}</InfoRow>
           <InfoRow label={t('common:labels.address')}>{location.address || '—'}</InfoRow>
+          <InfoRow label={t('locations:locationType.postalCode')}>{location.postal_code || '—'}</InfoRow>
+          <InfoRow label={t('locations:locationType.city')}>{location.city || '—'}</InfoRow>
           <InfoRow label={t('locations:locationDetail.contactPerson2')}>{location.contact_person || '—'}</InfoRow>
           <InfoRow label={t('common:labels.phone')}>
             {location.contact_phone ? (

@@ -1,3 +1,5 @@
+import LocationTypeBadge from '../components/locations/LocationTypeBadge'
+import { addressLines } from '../lib/locationAddress'
 import { useEffect, useMemo, useState } from 'react'
 import { Building2, Download, FileSpreadsheet, MapPin, QrCode, X } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -140,13 +142,16 @@ function Locations() {
         accessorKey: 'name',
         header: t('common:labels.name'),
         cell: ({ row }) => (
-          <button
-            type="button"
-            onClick={() => navigate(`/dashboard/locations/${row.original.id}`)}
-            className="text-left font-medium text-zinc-900"
-          >
-            {row.original.name}
-          </button>
+          <div className="flex flex-col items-start gap-1">
+            <button
+              type="button"
+              onClick={() => navigate(`/dashboard/locations/${row.original.id}`)}
+              className="text-left font-medium text-zinc-900"
+            >
+              {row.original.name}
+            </button>
+            <LocationTypeBadge location={row.original} />
+          </div>
         ),
       },
       {
@@ -163,7 +168,15 @@ function Locations() {
         accessorKey: 'address',
         header: t('common:labels.address'),
         cell: ({ row }) => (
-          <span className="text-sm text-zinc-600">{row.original.address ?? '—'}</span>
+          addressLines(row.original).length ? (
+            <span className="text-sm text-zinc-600" data-testid="location-address">
+              {addressLines(row.original).map((line, index) => (
+                <span key={index} className="block">{line}</span>
+              ))}
+            </span>
+          ) : (
+            <span className="text-sm text-zinc-600">—</span>
+          )
         ),
       },
       {

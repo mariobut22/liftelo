@@ -88,7 +88,8 @@
     "duplicate_elevator_in_file": "The elevator \"{{label}}\" appears more than once in this building. It is skipped.",
     "location_value_differs": "{{field}} differs from the first row of this building. The first value is used.",
     "elevator_limit_exceeded": "This elevator or escalator does not fit into your plan limit of {{limit}} elevators and escalators.",
-    "invalid_unit_type": "The type must be elevator or escalator (or empty)."
+    "invalid_unit_type": "The type must be elevator or escalator (or empty).",
+    "invalid_location_type": "The location type must be residential building or company (or empty)."
   },
   "fields": {
     "name": "Name",
@@ -106,7 +107,10 @@
     "lock_type": "Lock type",
     "machine_room_key": "Elevator machine room key",
     "comment": "Comment",
-    "unit_type": "Type"
+    "unit_type": "Type",
+    "location_type": "Location type",
+    "postal_code": "Postal code",
+    "city": "City"
   },
   "entry": {
     "button": "Import from Excel",

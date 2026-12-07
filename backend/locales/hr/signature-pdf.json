@@ -1,6 +1,6 @@
 {
   "technician": "Potpis servisera",
-  "client": "Potpis klijenta",
+  "client": "Potpis ovlaštene osobe",
   "name": "Ime",
   "role": "Uloga",
   "signedAt": "Potpisano",
@@ -13,5 +13,6 @@
   "attachedBy": "Priložio/la",
   "declined": "Zatvoreno bez potpisa klijenta",
   "reason": "Razlog",
-  "recordedBy": "Zabilježio/la"
+  "recordedBy": "Zabilježio/la",
+  "technicianRole": "Serviser"
 }

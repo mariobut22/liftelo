@@ -88,7 +88,8 @@
     "duplicate_elevator_in_file": "Dizalo \"{{label}}\" se u ovoj zgradi pojavljuje više puta. Preskače se.",
     "location_value_differs": "{{field}} se razlikuje od prvog retka ove zgrade. Koristi se prva vrijednost.",
     "elevator_limit_exceeded": "Ovo dizalo ili eskalator ne stane u limit Vašeg paketa od {{limit}} dizala i eskalatora.",
-    "invalid_unit_type": "Vrsta mora biti dizalo ili eskalator (ili prazno)."
+    "invalid_unit_type": "Vrsta mora biti dizalo ili eskalator (ili prazno).",
+    "invalid_location_type": "Tip lokacije mora biti stambena zgrada ili firma (ili prazno)."
   },
   "fields": {
     "name": "Naziv",
@@ -106,7 +107,10 @@
     "lock_type": "Vrsta brave",
     "machine_room_key": "Ključ strojarnice (dizalo)",
     "comment": "Komentar",
-    "unit_type": "Vrsta uređaja"
+    "unit_type": "Vrsta uređaja",
+    "location_type": "Tip lokacije",
+    "postal_code": "Poštanski broj",
+    "city": "Grad"
   },
   "entry": {
     "button": "Uvoz iz Excela",

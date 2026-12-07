@@ -11,6 +11,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { CardSkeleton } from '../components/ui/skeletons'
 import InterventionPhotosDialog from '../components/interventions/InterventionPhotosDialog'
 import { interventionNewPath, rmsNewPath } from '../lib/drafts/draftPaths'
+import LocationTypeBadge from '../components/locations/LocationTypeBadge'
+import { addressLines } from '../lib/locationAddress'
 import ProfileTabs from '../components/locations/profile/ProfileTabs'
 import OverviewPanel from '../components/locations/profile/OverviewPanel'
 import ElevatorsPanel from '../components/locations/profile/ElevatorsPanel'
@@ -140,6 +142,9 @@ function LocationDetailPage() {
     () => ({
       name: location?.name ?? '',
       address: location?.address ?? '',
+      location_type: location?.location_type === 'company' ? 'company' : 'residential',
+      postal_code: location?.postal_code ?? '',
+      city: location?.city ?? '',
       contact_person: location?.contact_person ?? '',
       contact_phone: location?.contact_phone ?? '',
       upravitelj: location?.upravitelj ?? '',
@@ -227,10 +232,17 @@ function LocationDetailPage() {
 
       <header className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-5" data-testid="location-header">
         <h1 className="break-words text-xl font-semibold text-zinc-900 sm:text-2xl">{location.name}</h1>
-        {location.address ? (
-          <p className="mt-1 flex items-start gap-1.5 text-sm text-zinc-500">
+        <div className="mt-1.5">
+          <LocationTypeBadge location={location} />
+        </div>
+        {addressLines(location).length ? (
+          <p className="mt-1.5 flex items-start gap-1.5 text-sm text-zinc-500" data-testid="location-header-address">
             <MapPin className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-            <span className="min-w-0 break-words">{location.address}</span>
+            <span className="min-w-0 break-words">
+              {addressLines(location).map((line, index) => (
+                <span key={index} className="block">{line}</span>
+              ))}
+            </span>
           </p>
         ) : null}
 
@@ -389,6 +401,9 @@ function LocationDetailPage() {
                 await updateLocationMutation.mutateAsync({
                   name: values.name,
                   address: values.address,
+                  location_type: values.location_type === 'company' ? 'company' : 'residential',
+                  postal_code: values.postal_code.trim() || null,
+                  city: values.city.trim() || null,
                   contact_person: values.contact_person || null,
                   contact_phone: values.contact_phone || null,
                   upravitelj: values.upravitelj || null,

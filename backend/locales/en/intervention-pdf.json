@@ -1,28 +1,24 @@
 {
-  "title": "Intervention report",
+  "title": "Intervention {{date}}",
   "sections": {
-    "info": "Intervention information",
-    "technicians": "Technicians",
-    "status": "Intervention status",
-    "notes": "Notes",
     "itemsIntervention": "Items by elevator (intervention)",
-    "itemsLatestRms": "Items by elevator (latest RMS)",
-    "attachments": "Attached files",
-    "signatures": "Signatures",
     "itemsInterventionUnits": "Items by unit (intervention)",
-    "itemsLatestRmsUnits": "Items by unit (latest RMS)"
+    "itemsLatestRms": "Items by elevator (latest RMS)",
+    "itemsLatestRmsUnits": "Items by unit (latest RMS)",
+    "notes": "Notes",
+    "attachments": "Attached files",
+    "technician": "Technician",
+    "signatures": "Signatures"
   },
   "labels": {
-    "location": "Location",
     "date": "Intervention date",
-    "createdTime": "Created time",
-    "primaryTechnician": "Primary technician",
-    "secondTechnician": "Second technician",
     "status": "Status",
-    "signatureTechnician": "Technician signature",
-    "signatureClient": "Client signature",
-    "name": "Name",
-    "signatureDate": "Date"
+    "fault": "Fault",
+    "resolved": "Resolved fault",
+    "note": "Note",
+    "technician": "Technician",
+    "secondTechnician": "Second technician",
+    "createdAt": "Date created"
   },
   "values": {
     "notAvailable": "N/A",

@@ -72,6 +72,9 @@ export const SEVERITY_CHIP: Record<Finding['severity'], string> = {
 export type LocationFormValues = {
   name: string
   address: string
+  location_type: 'residential' | 'company'
+  postal_code: string
+  city: string
   contact_person: string
   contact_phone: string
   upravitelj: string

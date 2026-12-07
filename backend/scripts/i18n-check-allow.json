@@ -45,11 +45,6 @@
     { "file": "utils/work-order-pdf.js", "contains": "RADNI-NALOG", "reason": "internal file name on disk" },
     { "file": "utils/work-order-pdf.js", "contains": "'lokacija'", "reason": "internal file name on disk" },
     { "file": "utils/rms-pdf.js", "contains": "'lokacija'", "reason": "internal file name on disk" },
-    { "file": "routes/pdf.js", "reason": "DEAD: router is not mounted in index.js and not used by the frontend" },
-    { "file": "routes/rms-pdf.js", "reason": "LEGACY: mounted at /api/rms-pdf but the frontend does not use it (frontend uses /api/rms/:id/pdf); PDF content not translated (its JSON errors are English)" },
-    { "file": "routes/intervention-pdf.js", "reason": "DEAD: not required anywhere" },
-    { "file": "templates/intervention-pdf.ejs", "reason": "DEAD: only used by the dead routes/intervention-pdf.js" },
-    { "file": "templates/rms-pdf.ejs", "reason": "DEAD: not used" },
-    { "file": "templates/user-report.ejs", "reason": "BROKEN/UNUSED: GET /api/users/:id/report is not called by the frontend and the template needs a `stats` variable that is never passed" }
+    { "file": "templates/user-report.ejs", "reason": "UNUSED: GET /api/users/:id/report is not called by the frontend; restyled black/white 2026-12-07, the statistics block is skipped because `stats` is never passed" }
   ]
 }

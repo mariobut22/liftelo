@@ -319,5 +319,13 @@
     "csvElevators": "Dizala",
     "csvFile": "lokacije",
     "csvElevators_mixed": "Uređaji"
+  },
+  "locationType": {
+    "label": "Tip lokacije",
+    "residential": "Stambena zgrada",
+    "company": "Firma",
+    "postalCode": "Poštanski broj",
+    "city": "Grad",
+    "badgeLabel": "Tip: {{type}}"
   }
 }

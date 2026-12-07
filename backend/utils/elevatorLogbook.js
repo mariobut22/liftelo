@@ -12,6 +12,7 @@ const { todayYmd, daysBetween, hasWarrantiesTable, SELECT_SQL: WARRANTY_SELECT, 
 const { hasFindingsTables, DERIVED_SELECT, serializeFinding } = require('./findings');
 const { hasItemElevatorId, itemMatch } = require('./elevatorLink');
 const { hasUnitTypeColumn, unitTypeSql } = require('./unitType');
+const { hasLocationTypeColumns, locationTypeSql } = require('./locationType');
 const { hasElevatorRecordsTable, SELECT_SQL: RECORD_SELECT, serialize: serializeRecord } = require('./elevatorRecords');
 
 const DEFAULT_LIMIT = 20;
@@ -81,7 +82,7 @@ async function loadLogbook(companyId, elevatorId, { today = todayYmd(), limit = 
   const cap = Math.min(MAX_LIMIT, Math.max(1, Number.parseInt(limit, 10) || DEFAULT_LIMIT));
   const [[elevator]] = await db.query(
     `SELECT e.id, e.label, e.serial_number, e.control_group_type, e.cabin_door_type, e.lock_type, e.location_id, ${unitTypeSql('e', await hasUnitTypeColumn())} AS unit_type,
-            l.name AS location_name, l.address AS location_address, l.rms_frequency
+            l.name AS location_name, l.address AS location_address, ${locationTypeSql('l', await hasLocationTypeColumns())}, l.rms_frequency
      FROM elevators e
      INNER JOIN locations l ON l.id = e.location_id AND l.company_id = e.company_id
      WHERE e.id = ? AND e.company_id = ? LIMIT 1`,
@@ -220,7 +221,7 @@ async function loadLogbook(companyId, elevatorId, { today = todayYmd(), limit = 
       id: elevator.id, label: elevator.label, serial_number: elevator.serial_number, control_group_type: elevator.control_group_type,
       cabin_door_type: elevator.cabin_door_type, lock_type: elevator.lock_type, unit_type: elevator.unit_type || 'elevator'
     },
-    location: { id: locationId, name: elevator.location_name, address: elevator.location_address, rms_frequency: Number(elevator.rms_frequency) || 1 },
+    location: { id: locationId, name: elevator.location_name, address: elevator.location_address, location_type: elevator.location_type || 'residential', postal_code: elevator.postal_code || null, city: elevator.city || null, rms_frequency: Number(elevator.rms_frequency) || 1 },
     summary: {
       overall_state: overall,
       next_rms: { ...nextRms, last_visit_date: lastVisitDate },

@@ -9,7 +9,9 @@ const { getResolvedLanguage, getLocaleForLanguage } = require('./i18n/getResolve
 const { workOrderStatusLabel } = require('./i18n/statusLabels');
 const { loadTranslations } = require('./i18n/loadTranslations');
 const { drawWorkLinesTable, getWorkLinesTranslations } = require('./work-lines-pdf');
-const { loadBranding, drawCompanyLogo } = require('./pdfBranding');
+const { loadBranding } = require('./pdfBranding');
+const { newDocument, createFormalDocument, registerFonts, COLORS } = require('./pdf-formal');
+const { formatLocationBlock, loadLocationForHeader } = require('./locationType');
 const { loadWorkLines, serializeWorkLine } = require('./workLines');
 
 const getPdfTranslations = (language = 'hr') =>
@@ -20,9 +22,9 @@ const formatDate = (value, locale, fallback) => {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'short' }).format(new Date(value));
 };
 
-const formatTime = (value, locale, fallback) => {
+const formatDateTime = (value, locale, fallback) => {
   if (!value) return fallback;
-  return new Intl.DateTimeFormat(locale, { timeStyle: 'medium' }).format(new Date(value));
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium' }).format(new Date(value));
 };
 
 const sanitizeWorkOrderName = (locationName, dueDate) => {
@@ -36,7 +38,7 @@ const sanitizeWorkOrderName = (locationName, dueDate) => {
 
 async function generatePdfForWorkOrder(workOrderId, companyId, options = {}) {
   const [orders] = await db.query(
-    `SELECT w.*, l.name AS location_name, l.address, l.contact_person, l.contact_phone
+    `SELECT w.*, l.name AS location_name
      FROM work_orders w
      LEFT JOIN locations l ON w.location_id = l.id
      WHERE w.id = ?
@@ -55,7 +57,6 @@ async function generatePdfForWorkOrder(workOrderId, companyId, options = {}) {
     [companyId]
   );
   const branding = await loadBranding(companyId);
-  const headingColor = branding.heading || '#000000';
   const companyLanguage = await getResolvedLanguage({
     // options.language = language requested for this export (?lang=); otherwise the company default
     userLanguage: options.language,
@@ -109,192 +110,90 @@ async function generatePdfForWorkOrder(workOrderId, companyId, options = {}) {
     fs.mkdirSync(pdfsDir, { recursive: true });
   }
 
+  const locationRow = workOrder.location_id ? await loadLocationForHeader(companyId, workOrder.location_id) : null;
+
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({
-      margin: 50,
-      size: 'A4',
-      bufferPages: true
-    });
+    const doc = newDocument();
     const writeStream = fs.createWriteStream(filePath);
     doc.pipe(writeStream);
 
-    const fontPath = path.join(__dirname, '..', 'fonts', 'DejaVuSans.ttf');
-    const fontBoldPath = path.join(__dirname, '..', 'fonts', 'DejaVuSans-Bold.ttf');
+    const fonts = registerFonts(doc);
+    const footerText = [companyRow?.name || 'Liftelo', `${t.footer.generatedAt} ${formatDateTime(new Date(), locale, '')}`].join('  ·  ');
+    const formal = createFormalDocument(doc, { fonts, footerText });
 
-    if (fs.existsSync(fontPath)) {
-      doc.registerFont('DejaVu', fontPath);
-    }
-    if (fs.existsSync(fontBoldPath)) {
-      doc.registerFont('DejaVu-Bold', fontBoldPath);
-    }
+    formal.header({ lines: formatLocationBlock(locationRow || { name: workOrder.location_name }, companyLanguage), branding });
+    formal.title(t.title);
 
-    const logoPath = path.join(__dirname, '..', 'public', 'logo.png');
-    if (fs.existsSync(logoPath)) {
-      doc.image(logoPath, 400, 50, { width: 150 });
-    }
+    formal.section(t.sections.workOrderInfo);
+    formal.field(t.labels.status, workOrderStatusLabel(workOrder.status, companyLanguage) || t.values.notAvailable, { labelWidth: 110 });
+    formal.field(t.labels.issuedDate, formatDate(workOrder.issued_date, locale, t.values.notAvailable), { labelWidth: 110 });
+    formal.field(t.labels.dueDate, formatDate(workOrder.due_date, locale, t.values.notAvailable), { labelWidth: 110 });
+    formal.field(t.labels.createdAt, formatDateTime(workOrder.created_at, locale, t.values.notAvailable), { labelWidth: 110 });
+    doc.y += 10;
 
-    // company logo (right aligned, left of the Liftelo logo); nothing is drawn without a valid logo
-    drawCompanyLogo(doc, branding, { x: 300, y: 50, width: 90, height: 48 });
-
-    doc.fontSize(20)
-      .fillColor(headingColor)
-      .font(fs.existsSync(fontBoldPath) ? 'DejaVu-Bold' : 'Helvetica-Bold')
-      .text(t.title, 50, 50);
-
-    doc.moveDown(2);
-
-    doc.fontSize(14)
-      .fillColor(headingColor)
-      .font(fs.existsSync(fontBoldPath) ? 'DejaVu-Bold' : 'Helvetica-Bold')
-      .text(t.sections.locationInfo);
-
-    doc.fontSize(11)
-      .fillColor('#000000')
-      .font(fs.existsSync(fontPath) ? 'DejaVu' : 'Helvetica');
-
-    doc.moveDown(0.5);
-    doc.text(`${t.labels.location}: ${workOrder.location_name || t.values.notAvailable}`);
-    doc.text(`${t.labels.address}: ${workOrder.address || t.values.notAvailable}`);
-    doc.text(`${t.labels.contactPerson}: ${workOrder.contact_person || t.values.notAvailable}`);
-    doc.text(`${t.labels.contactPhone}: ${workOrder.contact_phone || t.values.notAvailable}`);
-
-    doc.moveDown(1.5);
-
-    doc.fontSize(14)
-      .fillColor(headingColor)
-      .font(fs.existsSync(fontBoldPath) ? 'DejaVu-Bold' : 'Helvetica-Bold')
-      .text(t.sections.workOrderInfo);
-
-    doc.fontSize(11)
-      .fillColor('#000000')
-      .font(fs.existsSync(fontPath) ? 'DejaVu' : 'Helvetica');
-
-    doc.moveDown(0.5);
-    doc.text(`${t.labels.status}: ${workOrderStatusLabel(workOrder.status, companyLanguage) || t.values.notAvailable}`);
-    doc.text(`${t.labels.issuedDate}: ${formatDate(workOrder.issued_date, locale, t.values.notAvailable)}`);
-    doc.text(`${t.labels.dueDate}: ${formatDate(workOrder.due_date, locale, t.values.notAvailable)}`);
-    doc.text(`${t.labels.createdDate}: ${formatDate(workOrder.created_at, locale, t.values.notAvailable)}`);
-    doc.text(`${t.labels.createdTime}: ${formatTime(workOrder.created_at, locale, t.values.notAvailable)}`);
-
-    doc.moveDown(1.5);
-
-    doc.fontSize(14)
-      .fillColor(headingColor)
-      .font(fs.existsSync(fontBoldPath) ? 'DejaVu-Bold' : 'Helvetica-Bold')
-      .text(t.sections.assignedUsers);
-
-    doc.fontSize(11)
-      .fillColor('#000000')
-      .font(fs.existsSync(fontPath) ? 'DejaVu' : 'Helvetica');
-
-    doc.moveDown(0.5);
+    formal.section(t.sections.assignedUsers);
     if (!userRows.length) {
-      doc.text(t.values.noAssignedUsers);
+      formal.paragraph(t.values.noAssignedUsers, { gap: 10 });
     } else {
-      userRows.forEach(user => {
-        const label = user.full_name || user.username || t.values.notAvailable;
-        doc.text(`• ${label}`);
+      userRows.forEach((user) => {
+        formal.ensureSpace(14);
+        doc.font(fonts.regular).fontSize(9.5).fillColor(COLORS.text).text(`• ${user.full_name || user.username || t.values.notAvailable}`, formal.left, doc.y, { width: formal.width });
       });
+      doc.y += 10;
     }
 
-    doc.moveDown(1.5);
-
-    doc.fontSize(14)
-      .fillColor(headingColor)
-      .font(fs.existsSync(fontBoldPath) ? 'DejaVu-Bold' : 'Helvetica-Bold')
-      .text(elevatorRows.length === 0 || elevatorRows.every((u) => u.unit_type !== 'escalator') ? t.sections.elevators : elevatorRows.every((u) => u.unit_type === 'escalator') ? t.sections.elevatorsEscalators : t.sections.elevatorsUnits);
-
-    doc.fontSize(11)
-      .fillColor('#000000')
-      .font(fs.existsSync(fontPath) ? 'DejaVu' : 'Helvetica');
-
-    doc.moveDown(0.5);
+    formal.section(elevatorRows.length === 0 || elevatorRows.every((u) => u.unit_type !== 'escalator') ? t.sections.elevators : elevatorRows.every((u) => u.unit_type === 'escalator') ? t.sections.elevatorsEscalators : t.sections.elevatorsUnits);
     if (!elevatorRows.length) {
-      doc.text(t.values.noElevators);
+      formal.paragraph(t.values.noElevators, { gap: 10 });
     } else {
-      elevatorRows.forEach(elevator => {
-        doc.text(`• ${elevator.label}`);
+      elevatorRows.forEach((elevator) => {
+        formal.ensureSpace(14);
+        doc.font(fonts.regular).fontSize(9.5).fillColor(COLORS.text).text(`• ${elevator.label}`, formal.left, doc.y, { width: formal.width });
       });
+      doc.y += 10;
     }
 
-    doc.moveDown(1.5);
-
-    doc.fontSize(14)
-      .fillColor(headingColor)
-      .font(fs.existsSync(fontBoldPath) ? 'DejaVu-Bold' : 'Helvetica-Bold')
-      .text(t.sections.items);
-
-    doc.fontSize(11)
-      .fillColor('#000000')
-      .font(fs.existsSync(fontPath) ? 'DejaVu' : 'Helvetica');
-
-    doc.moveDown(0.5);
+    formal.section(t.sections.items);
     if (!items.length) {
-      doc.text(t.values.noItems);
+      formal.paragraph(t.values.noItems, { gap: 10 });
     } else {
-      items.forEach(item => {
-        doc.text(`• ${item.description}`);
+      items.forEach((item) => {
+        formal.ensureSpace(14);
+        doc.font(fonts.regular).fontSize(9.5).fillColor(COLORS.text).text(`• ${item.description}`, formal.left, doc.y, { width: formal.width });
       });
+      doc.y += 10;
     }
-
-    doc.moveDown(1.5);
 
     // work / material table: empty ruled table for handwriting when nothing was entered, otherwise the entered rows
-    const workLinesBottom = () => doc.page.height - doc.page.margins.bottom - 30;
-    if (doc.y + 130 > workLinesBottom()) doc.addPage();
-    doc.fontSize(14)
-      .fillColor(headingColor)
-      .font(fs.existsSync(fontBoldPath) ? 'DejaVu-Bold' : 'Helvetica-Bold')
-      .text(getWorkLinesTranslations(companyLanguage).title, 50, doc.y);
-    doc.moveDown(0.5);
+    formal.ensureSpace(130);
+    formal.section(getWorkLinesTranslations(companyLanguage).title);
     drawWorkLinesTable({
       doc,
       lines: workLines,
       language: companyLanguage,
       locale,
-      fonts: {
-        regular: fs.existsSync(fontPath) ? 'DejaVu' : 'Helvetica',
-        bold: fs.existsSync(fontBoldPath) ? 'DejaVu-Bold' : 'Helvetica-Bold'
-      },
-      colors: { text: '#000000' },
-      bottomLimit: workLinesBottom
+      fonts,
+      colors: { text: COLORS.text },
+      bottomLimit: formal.bottomLimit
     });
-    doc.moveDown(1.5);
+    doc.y += 12;
 
     if (workOrder.general_comment) {
-      doc.fontSize(14)
-        .fillColor(headingColor)
-        .font(fs.existsSync(fontBoldPath) ? 'DejaVu-Bold' : 'Helvetica-Bold')
-        .text(t.sections.note);
-
-      doc.fontSize(11)
-        .fillColor('#000000')
-        .font(fs.existsSync(fontPath) ? 'DejaVu' : 'Helvetica');
-
-      doc.moveDown(0.5);
-      doc.text(workOrder.general_comment, { width: 500, align: 'left' });
-      doc.moveDown(1.5);
+      formal.section(t.sections.note);
+      formal.paragraph(workOrder.general_comment, { gap: 16 });
     }
 
-    doc.moveDown(2);
-    if (doc.y + 40 > doc.page.height - doc.page.margins.bottom - 30) doc.addPage();
-    doc.fontSize(10).fillColor('#000000').font(fs.existsSync(fontPath) ? 'DejaVu' : 'Helvetica');
-    doc.text('_________________________________');
-    doc.text(t.labels.signatureTechnician);
-
-    const footerTextDate = `${t.footer.generatedAt}: ${new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'medium' }).format(new Date())}`;
-    const footerTextCompany = companyRow?.name || 'Liftelo';
-    const footerFont = fs.existsSync(fontPath) ? 'DejaVu' : 'Helvetica';
-    const footerRange = doc.bufferedPageRange();
-    for (let i = 0; i < footerRange.count; i += 1) {
-      doc.switchToPage(footerRange.start + i);
-      const footerTopY = doc.page.height - doc.page.margins.bottom - 18;
-      doc.fontSize(8)
-        .fillColor('#666666')
-        .font(footerFont)
-        .text(footerTextDate, 50, footerTopY, { align: 'left', lineBreak: false });
-      doc.text(footerTextCompany, 50, footerTopY + 10, { align: 'left', lineBreak: false });
-    }
+    // signatures: two empty lines for handwriting (a work order has no in-app signature)
+    formal.ensureSpace(110);
+    formal.section(t.sections.signatures);
+    const gap = 30;
+    const colWidth = (formal.width - gap) / 2;
+    const top = doc.y + 4;
+    [[formal.left, t.labels.signatureTechnician], [formal.left + colWidth + gap, t.labels.signatureClient]].forEach(([x, caption]) => {
+      doc.font(fonts.regular).fontSize(9).fillColor(COLORS.muted).text(caption, x, top, { width: colWidth, lineBreak: false });
+      doc.moveTo(x, top + 62).lineTo(x + colWidth, top + 62).lineWidth(0.6).strokeColor(COLORS.text).stroke();
+    });
+    doc.y = top + 72;
 
     doc.end();
 

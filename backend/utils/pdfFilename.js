@@ -1,7 +1,10 @@
 const db = require('../db');
+const { rmsLabel } = require('./rmsLabel');
 
 /*
- * Friendly PDF file names: "<type>_<location>_<date>_<id>.pdf", e.g. RMS_Stambena-zgrada-Vukovarska_2026-11-11_12.pdf
+ * Friendly PDF file names: "<type>_<location>_<date>_<id>.pdf", e.g. Intervencija_Stambena-zgrada-Vukovarska_2026-11-11_12.pdf
+ * An RMS is named after its period and location instead: "RMS 12-26 - N. KATUNARA 4.pdf" (the period is the month the RMS counts
+ * for = rms_month, else the visit month; "/" cannot be used in a file name, so "12/26" becomes "12-26"; no date, no id).
  * Browsers (iOS especially) name a downloaded/shared PDF after the LAST PATH SEGMENT of the URL, not the Content-Disposition
  * header, so GET /api/<type>/:id/pdf redirects to /api/<type>/:id/pdf/<friendly name>.pdf (the name segment is ignored on input
  * and always recomputed from the database; it only exists to give the URL a meaningful end).
@@ -24,7 +27,8 @@ const slug = (value, max = 40) =>
     .replace(/-+$/g, '');
 
 const QUERIES = {
-  rms: `SELECT l.name AS location_name, DATE_FORMAT(v.visit_date, '%Y-%m-%d') AS doc_date
+  rms: `SELECT l.name AS location_name, DATE_FORMAT(v.visit_date, '%Y-%m-%d') AS doc_date,
+               DATE_FORMAT(COALESCE(v.rms_month, v.visit_date), '%Y-%m-%d') AS period_date
         FROM rms_visits v
         LEFT JOIN locations l ON l.id = v.location_id AND l.company_id = v.company_id
         WHERE v.id = ? AND v.company_id = ? LIMIT 1`,
@@ -43,8 +47,27 @@ const QUERIES = {
         WHERE e.id = ? AND e.company_id = ? LIMIT 1`,
 };
 
-function buildPdfFilename({ kind, language, locationName, date, id, extra }) {
+// readable location part of an RMS file name: keeps letters (without diacritics), digits, spaces and dots
+const readable = (value, max = 60) =>
+  String(value || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/Đ/g, 'D')
+    .replace(/đ/g, 'd')
+    .replace(/[^A-Za-z0-9 .-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max)
+    .trim();
+
+function buildPdfFilename({ kind, language, locationName, date, id, extra, periodDate }) {
   const labels = LABELS[language] || LABELS.hr;
+  if (kind === 'rms') {
+    const period = rmsLabel(periodDate).replace('/', '-'); // "RMS 12-26"
+    const place = readable(locationName);
+    const name = [period, place].filter(Boolean).join(' - ');
+    if (name) return `${name}.pdf`;
+  }
   const parts = [labels[kind] || 'Dokument', slug(locationName), slug(extra, 20), /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : '', String(id).replace(/[^0-9]/g, '')];
   return `${parts.filter(Boolean).join('_')}.pdf`;
 }
@@ -62,7 +85,7 @@ async function resolvePdfName(req, res, { kind, id, companyId }) {
   } catch (err) {
     console.error('[pdfFilename] lookup failed:', err.message);
   }
-  const filename = buildPdfFilename({ kind, language, locationName: row?.location_name, date: row?.doc_date, id, extra: row?.extra });
+  const filename = buildPdfFilename({ kind, language, locationName: row?.location_name, date: row?.doc_date, id, extra: row?.extra, periodDate: row?.period_date });
 
   if (!req.params.name) {
     const queryStart = req.originalUrl.indexOf('?');

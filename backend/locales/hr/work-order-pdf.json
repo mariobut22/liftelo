@@ -1,26 +1,22 @@
 {
-  "title": "RADNI NALOG",
+  "title": "Radni nalog",
   "sections": {
-    "locationInfo": "INFORMACIJE O LOKACIJI",
-    "workOrderInfo": "PODACI O RADNOM NALOGU",
-    "assignedUsers": "DODIJELJENI KORISNICI",
-    "elevators": "DIZALA",
-    "items": "STAVKE",
-    "note": "NAPOMENA",
-    "elevatorsEscalators": "ESKALATORI",
-    "elevatorsUnits": "UREĐAJI"
+    "workOrderInfo": "Podaci o radnom nalogu",
+    "assignedUsers": "Dodijeljeni korisnici",
+    "elevators": "Dizala",
+    "elevatorsEscalators": "Eskalatori",
+    "elevatorsUnits": "Uređaji",
+    "items": "Stavke",
+    "note": "Napomena",
+    "signatures": "Potpisi"
   },
   "labels": {
-    "location": "Lokacija",
-    "address": "Adresa",
-    "contactPerson": "Kontakt osoba",
-    "contactPhone": "Telefon",
     "status": "Status",
     "issuedDate": "Datum izdavanja",
     "dueDate": "Rok",
-    "createdDate": "Datum kreiranja",
-    "createdTime": "Vrijeme kreiranja",
-    "signatureTechnician": "Potpis servisera"
+    "createdAt": "Datum kreiranja",
+    "signatureTechnician": "Potpis servisera",
+    "signatureClient": "Potpis ovlaštene osobe"
   },
   "values": {
     "notAvailable": "N/A",
@@ -29,6 +25,6 @@
     "noItems": "Nema stavki."
   },
   "footer": {
-    "generatedAt": "Generirano"
+    "generatedAt": "Izdano"
   }
 }

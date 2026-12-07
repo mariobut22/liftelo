@@ -6,6 +6,7 @@ const { logAudit } = require('../utils/auditLog');
 const { getOpenForElevator } = require('../utils/findings');
 const { hasItemElevatorId, itemMatch } = require('../utils/elevatorLink');
 const { isUnitType, hasUnitTypeColumn, unitTypeSql } = require('../utils/unitType');
+const { hasLocationTypeColumns } = require('../utils/locationType');
 
 // ---- QR labels -------------------------------------------------------------------------------------------------
 // The QR code encodes https://<app>/q/<qr_token>. The token is an opaque random value (never the numeric id) and is
@@ -84,7 +85,7 @@ router.get('/by-qr/:token', async (req, res) => {
     const [[elevator]] = await db.query(
       `SELECT e.id, e.label, e.serial_number, e.control_group_type, e.cabin_door_type, e.lock_type,
               e.machine_room_key, e.comment, e.location_id, ${unitTypeSql('e', await hasUnitTypeColumn())} AS unit_type,
-              l.name AS location_name, l.address AS location_address
+              l.name AS location_name, l.address AS location_address, ${(await hasLocationTypeColumns()) ? 'l.location_type, l.postal_code AS location_postal_code, l.city AS location_city' : "'residential' AS location_type, NULL AS location_postal_code, NULL AS location_city"}
        FROM elevators e
        JOIN locations l ON l.id = e.location_id AND l.company_id = e.company_id
        WHERE e.qr_token = ? AND e.company_id = ?
