@@ -26,8 +26,8 @@
   },
   "earlier": {
     "openedOn": "otvoreno {{date}}",
-    "waitingPart": "čeka dio",
-    "inProgress": "u tijeku",
+    "waitingPart": "ponuda poslana",
+    "inProgress": "popravak u tijeku",
     "answer": "u ovom RMS-u: {{answer}}",
     "answers": {
       "waiting_part": "Ponuda poslana",

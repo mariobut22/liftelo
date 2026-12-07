@@ -27,8 +27,8 @@
   },
   "state": {
     "open": "Otvoren",
-    "waiting_part": "Čeka dio",
-    "in_progress": "U tijeku",
+    "waiting_part": "Ponuda poslana",
+    "in_progress": "Popravak u tijeku",
     "resolved": "Riješen"
   },
   "category": {
@@ -118,8 +118,8 @@
     "commentPlaceholder": "Napišite bilješku",
     "addNote": "Dodaj bilješku",
     "setOpen": "Postavi na otvoren",
-    "setWaitingPart": "Čeka dio",
-    "setInProgress": "U tijeku",
+    "setWaitingPart": "Ponuda poslana",
+    "setInProgress": "Popravak u tijeku",
     "partsOrdered": "Dijelovi naručeni",
     "resolve": "Označi riješenim",
     "reopen": "Ponovno otvori",
@@ -150,7 +150,7 @@
     "open_other": "{{count}} otvorenih",
     "outOfService": "Nije u funkciji",
     "toOrder": "Za naručiti",
-    "waitingPart": "Čeka dio",
+    "waitingPart": "Ponuda poslana",
     "inService": "U funkciji",
     "oldest_one": "Najstariji: {{count}} dan",
     "oldest_few": "Najstariji: {{count}} dana",

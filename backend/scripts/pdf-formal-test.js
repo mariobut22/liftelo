@@ -476,7 +476,7 @@ async function main() {
   check('(c2) fault of this RMS is listed once, as "Kvar:" (not as from-before)', (tHr.match(/VLASTITI-I/g) || []).length === 1 && /Kvar:\s+VLASTITI-I/.test(tHr));
   check('(d) answer given in this RMS shown ("u ovom RMS-u: Popravak u tijeku"), state before answer = open (no separate "u tijeku" state tag)', /ODGOVOR-F/.test(tHr) && /u ovom RMS-u: Popravak u tijeku/.test(tHr) && (flat.match(/u tijeku/g) || []).length === 1, flat.slice(0, 1200));
   check('(d2) answer of ANOTHER RMS is not shown', /TUDJI-ODGOVOR-G/.test(tHr) && !/Ponuda poslana/.test(tHr) );
-  check('(e) O.K. elevator with an earlier fault still shows the reminder + its state "čeka dio"', /CEKA-DIO-E/.test(tHr) && /otvoreno 15\. 11\. 2026\. · čeka dio/.test(flat));
+  check('(e) O.K. elevator with an earlier fault still shows the reminder + its state "ponuda poslana"', /CEKA-DIO-E/.test(tHr) && /otvoreno 15\. 11\. 2026\. · ponuda poslana/.test(flat));
   check('(f) cap 10 per elevator, oldest first, then "... i još 2"', (tHr.match(/KAP-\d\d/g) || []).length === 10 && /KAP-01/.test(tHr) && /KAP-10/.test(tHr) && !/KAP-11/.test(tHr) && /\.\.\. i još 2/.test(tHr));
   check('(g) other company\'s fault never appears', !/TUDJA-FIRMA-H/.test(tHr));
   const order = ['ZASTARIO-A', 'RIJESEN-POSLIJE-C', 'ODGOVOR-F'].map((k) => tHr.indexOf(k));
@@ -484,8 +484,8 @@ async function main() {
   const nEn = await call('GET', `/api/rms/${rmsN.id}/pdf?lang=en`, { cookie: cAdmin });
   const tEn = textOf(nEn.buf, 'earlier-en');
   const flatEn = tEn.replace(/\s+/g, ' ');
-  check('(h) en: "Open fault from before:", "opened 20. 11. 2026.", "waiting for part", "in this RMS: In progress", "... and 2 more"',
-    /Open fault from before:/.test(tEn) && /opened 20\. 11\. 2026\./.test(flatEn) && /opened 15\. 11\. 2026\. · waiting for part/.test(flatEn) && /in this RMS: In progress/.test(flatEn) && /\.\.\. and 2 more/.test(tEn), tEn.slice(0, 800));
+  check('(h) en: "Open fault from before:", "opened 20. 11. 2026.", "quote sent", "in this RMS: Repair in progress", "... and 2 more"',
+    /Open fault from before:/.test(tEn) && /opened 20\. 11\. 2026\./.test(flatEn) && /opened 15\. 11\. 2026\. · quote sent/.test(flatEn) && /in this RMS: Repair in progress/.test(flatEn) && /\.\.\. and 2 more/.test(tEn), tEn.slice(0, 800));
   check('(i) black / grey only (pixels + colour operators), hr and en', onlyGrey(nHr.buf, 'px-earlier-hr').colored === 0 && onlyGrey(nEn.buf, 'px-earlier-en').colored === 0 && pdfColorOps(nHr.buf) === 0 && pdfColorOps(nEn.buf) === 0);
   // an elevator without any earlier fault shows no extra rows; a location with none shows none at all
   const cleanPdf = textOf((await call('GET', `/api/rms/${rmsCompany.id}/pdf?lang=hr`, { cookie: cAdmin })).buf, 'earlier-none');

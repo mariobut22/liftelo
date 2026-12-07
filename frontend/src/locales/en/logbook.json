@@ -168,8 +168,8 @@
   },
   "findingState": {
     "open": "Open",
-    "waiting_part": "Waiting for part",
-    "in_progress": "In progress",
+    "waiting_part": "Quote sent",
+    "in_progress": "Repair in progress",
     "resolved": "Resolved"
   },
   "severity": {

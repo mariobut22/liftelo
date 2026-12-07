@@ -26,8 +26,8 @@
   },
   "state": {
     "open": "Open",
-    "waiting_part": "Waiting for part",
-    "in_progress": "In progress",
+    "waiting_part": "Quote sent",
+    "in_progress": "Repair in progress",
     "resolved": "Resolved"
   },
   "category": {
@@ -115,8 +115,8 @@
     "commentPlaceholder": "Write a note",
     "addNote": "Add note",
     "setOpen": "Set to open",
-    "setWaitingPart": "Waiting for part",
-    "setInProgress": "In progress",
+    "setWaitingPart": "Quote sent",
+    "setInProgress": "Repair in progress",
     "partsOrdered": "Parts ordered",
     "resolve": "Mark resolved",
     "reopen": "Reopen",
@@ -146,7 +146,7 @@
     "open_other": "{{count}} open",
     "outOfService": "Out of service",
     "toOrder": "To order",
-    "waitingPart": "Waiting for part",
+    "waitingPart": "Quote sent",
     "inService": "In service",
     "oldest_one": "Oldest: {{count}} day",
     "oldest_other": "Oldest: {{count}} days",

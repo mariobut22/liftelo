@@ -118,8 +118,8 @@
   },
   "findingStates": {
     "open": "Otvoreno",
-    "waiting_part": "Čeka dio",
-    "in_progress": "U tijeku",
+    "waiting_part": "Ponuda poslana",
+    "in_progress": "Popravak u tijeku",
     "resolved": "Riješeno"
   },
   "severities": {

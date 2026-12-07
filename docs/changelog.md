@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Stanja kvara preimenovana: "Ponuda poslana" i "Popravak u tijeku"
+- **Tko:** project lead · **Mario:** isti nazivi i za opća stanja kvara, ne samo za odgovore u RMS-u.
+- Prikazni nazivi stanja `waiting_part` → "Ponuda poslana" (en: Quote sent) i `in_progress` → "Popravak u tijeku" (en: Repair in progress): stranica Kvarovi (oznaka stanja, gumbi akcija, kartica na početnoj), povijest kvara u servisnoj knjižici (aplikacija i PDF) te redovi u RMS PDF-u. Vrijednosti u bazi i API-ju se ne mijenjaju. Nije dirano: općenito stanje radnog naloga i ostalih entiteta ("U tijeku"), "Za naručiti" i "Dijelovi naručeni" (to je praćenje dijelova, nije stanje kvara). Test `pdf-formal-test.js` prilagođen.
+
 ## 2026-12-07 – Odgovori na otvoreni kvar u RMS-u: novi nazivi
 - **Tko:** project lead · **Mario:** umjesto "Još isto / Čeka dio / U tijeku" treba "Status nepromijenjen / Ponuda poslana / Popravak u tijeku" (en: Status unchanged / Quote sent / Repair in progress).
 - Mijenja se samo PRIKAZNI naziv odgovora u RMS formi (`frontend/src/locales/*/findings.json`, `answers`) i u RMS PDF-u ("u ovom RMS-u: ...", `backend/locales/*/rms-pdf.json`). Spremljene vrijednosti ostaju iste (`still_present`, `waiting_part`, `in_progress`), pa nema migracije; opća stanja kvara na stranici Kvarovi ("Čeka dio", "U tijeku") zasad ostaju kako jesu. Test `pdf-formal-test.js` prilagođen.

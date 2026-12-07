@@ -26,8 +26,8 @@
   },
   "earlier": {
     "openedOn": "opened {{date}}",
-    "waitingPart": "waiting for part",
-    "inProgress": "in progress",
+    "waitingPart": "quote sent",
+    "inProgress": "repair in progress",
     "answer": "in this RMS: {{answer}}",
     "answers": {
       "waiting_part": "Quote sent",
