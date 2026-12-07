@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowLeft } from 'lucide-react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog'
+import { Card } from '../ui/card'
+import DraftStatus from '../drafts/DraftStatus'
+import { useFormDraft, type DraftSnapshot } from '../../hooks/useFormDraft'
+import type { DraftRecord } from '../../lib/drafts/draftCore'
 import OfflineNotice from '../offline/OfflineNotice'
 import FormSection from '../form/FormSection'
 import FormGrid from '../form/FormGrid'
@@ -20,7 +24,7 @@ import useUsers from '../../hooks/queries/useUsers'
 import useAuthStore from '../../store/authStore'
 import { useCreateRms } from '../../hooks/mutations/useCreateRms'
 import SignaturePad, { type SignaturePadHandle } from '../SignaturePad'
-import ClientSignatureBlock, { type ClientSignatureBlockHandle } from '../signature/ClientSignatureBlock'
+import ClientSignatureBlock, { type ClientSignatureBlockHandle, type ClientSignatureValue } from '../signature/ClientSignatureBlock'
 import i18n from '../../i18n'
 import { evaluateClientSignature } from '../../lib/reportSignatures'
 import { signReport, type CreateRmsPayload } from '../../services/api'
@@ -74,13 +78,29 @@ type RmsFormValues = {
   >
 }
 
-interface RmsCreateModalProps {
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  /** Optional: preselect this location when the dialog opens (used by the QR landing page). */
+/** Everything of the form that a draft keeps (signatures as PNG data URLs; RMS has no photos). */
+export type RmsDraftData = {
+  values: RmsFormValues
+  locationId: number | null
+  locationSearch: string
+  showAll: boolean
+  preset: { locationId: number | null; elevatorId: number | null }
+  faultAnswers: Record<number, RmsFaultAnswer>
+  techSignature: string | null
+  client: ClientSignatureValue | null
+}
+
+interface RmsFormProps {
+  /** a saved draft to continue (null = a new form) */
+  draft: DraftRecord<RmsDraftData> | null
+  /** Optional: preselect this location (QR scan, location profile) */
   presetLocationId?: number | null
   /** Optional: with presetLocationId, start with only this elevator in the list (QR scan); the rest can be added. */
   presetElevatorId?: number | null
+  /** the first write of a NEW draft happened: the page moves from /new to /draft/:id */
+  onDraftCreated?: (id: string) => void
+  /** leave the page (back to where the user came from) */
+  onLeave: () => void
 }
 
 const buildRmsMonth = (value: string) => {
@@ -95,39 +115,43 @@ const buildRmsMonth = (value: string) => {
 
 const getToday = () => new Date().toISOString().slice(0, 10)
 
-function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId }: RmsCreateModalProps) {
+function RmsForm({ draft, presetLocationId: presetLocationProp, presetElevatorId: presetElevatorProp, onDraftCreated, onLeave }: RmsFormProps) {
+  // a restored draft keeps the preset it was started with
+  const presetLocationId = draft ? draft.data.preset.locationId : (presetLocationProp ?? null)
+  const presetElevatorId = draft ? draft.data.preset.elevatorId : (presetElevatorProp ?? null)
   const { t } = useTranslation('rms')
   const { t: tFindings } = useTranslation('findings')
+  const { t: tDrafts } = useTranslation('drafts')
   const { data: locations } = useLocations()
   const { data: users } = useUsers()
   const authUser = useAuthStore((state) => state.user)
   const createRms = useCreateRms()
-  const [locationSearch, setLocationSearch] = useState('')
-  const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null)
-  const [isSigned, setIsSigned] = useState(false)
+  const [locationSearch, setLocationSearch] = useState(draft?.data.locationSearch ?? '')
+  const [selectedLocationId, setSelectedLocationId] = useState<number | null>(draft?.data.locationId ?? null)
+  const [isSigned] = useState(false)
   const [isSigning, setIsSigning] = useState(false)
   // set when the user tried to save with a repair status but no description of the fault
   const [showFindingErrors, setShowFindingErrors] = useState(false)
   // answer per already open fault (required for every fault of the elevators in this RMS; an RMS never resolves a fault)
-  const [faultAnswers, setFaultAnswers] = useState<Record<number, RmsFaultAnswer | undefined>>({})
+  const [faultAnswers, setFaultAnswers] = useState<Record<number, RmsFaultAnswer | undefined>>(draft?.data.faultAnswers ?? {})
   // set when the user tried to save with unanswered open faults
   const [showAnswerErrors, setShowAnswerErrors] = useState(false)
   const techSignatureRef = useRef<SignaturePadHandle | null>(null)
   const clientBlockRef = useRef<ClientSignatureBlockHandle | null>(null)
   // one id per record: every retry (also after a lost connection) re-sends it, so the server never stores the visit twice
-  const requestIdRef = useRef<string>(newRecordId())
+  const requestIdRef = useRef<string>(draft?.id ?? newRecordId())
 
   const {
     register,
     handleSubmit,
     control,
-    reset,
+    getValues,
     setValue,
     watch,
     setError,
     formState: { errors },
   } = useForm<RmsFormValues>({
-    defaultValues: {
+    defaultValues: draft?.data.values ?? {
       technician: '',
       secondTechnician: '',
       address: '',
@@ -141,7 +165,8 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
 
   const { data: elevators, isLoading: elevatorsLoading } = useLocationElevators(selectedLocationId ?? undefined)
   // open faults of the chosen location; offline / failed = no notice (never blocks the form)
-  const { data: openFaultsData } = useOpenFindingsForLocation(selectedLocationId)
+  // a reopened draft re-reads the faults from the server (someone may have closed one meanwhile)
+  const { data: openFaultsData, isFetching: openFaultsFetching, isError: openFaultsError } = useOpenFindingsForLocation(selectedLocationId, { fresh: Boolean(draft) })
   const { data: activeWarrantyData } = useActiveWarrantiesForLocation(selectedLocationId)
   const unitsCtx = setCtx(elevators) // 'mixed' once the location has an escalator (generic "units" wording)
   const unitOf = (id?: number) => (id ? elevators?.find((elevator) => elevator.id === id) : undefined)
@@ -151,8 +176,10 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
   const { fields, replace, append } = useFieldArray({ control, name: 'items' })
   const watchedItems = watch('items')
   // Exact-elevator preselection (QR scan): only that elevator, until the user adds the others
-  const [showAllElevators, setShowAllElevators] = useState(false)
-  const showAllRef = useRef(false)
+  const [showAllElevators, setShowAllElevators] = useState(draft?.data.showAll ?? false)
+  const showAllRef = useRef(draft?.data.showAll ?? false)
+  // items of a restored draft: kept (merged with the elevators the location has now) instead of being replaced by a fresh list
+  const restoredItemsRef = useRef<RmsFormValues['items'] | null>(draft ? draft.data.values.items : null)
   const onlyElevatorId =
     presetElevatorId && presetLocationId && selectedLocationId === presetLocationId && !showAllElevators ? presetElevatorId : null
   const presetFound = Boolean(onlyElevatorId && elevators?.some((elevator) => elevator.id === onlyElevatorId))
@@ -165,12 +192,31 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
   }, [authUser, setValue])
 
   useEffect(() => {
-    if (open && !watch('date')) {
+    if (!watch('date')) {
       setValue('date', getToday())
     }
-  }, [open, setValue, watch])
+  }, [setValue, watch])
 
   useEffect(() => {
+    const saved = restoredItemsRef.current
+    if (saved) {
+      // draft restored: wait for the elevators, then keep the saved rows of elevators that still exist and add new ones
+      if (!elevators) return
+      restoredItemsRef.current = null
+      if (elevators.length === 0) {
+        replace([])
+        return
+      }
+      const known = saved.filter((item) => elevators.some((elevator) => elevator.id === item.elevator_id))
+      const presetOnly = Boolean(presetElevatorId && presetLocationId && selectedLocationId === presetLocationId && !showAllRef.current)
+      const added = presetOnly
+        ? []
+        : elevators
+            .filter((elevator) => !saved.some((item) => item.elevator_id === elevator.id))
+            .map((elevator) => ({ elevator_label: elevator.label, elevator_id: elevator.id, status: 'O.K.', comment: '', ...emptyFindingDraft() }))
+      replace([...known, ...added])
+      return
+    }
     if (!elevators || elevators.length === 0) {
       replace([])
       return
@@ -197,13 +243,16 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
     append(hiddenElevators.map((elevator) => ({ elevator_label: elevator.label, elevator_id: elevator.id, status: 'O.K.', comment: '', ...emptyFindingDraft() })))
   }
 
+  // the preset is applied once (a restored draft already has its own location)
+  const presetAppliedRef = useRef(Boolean(draft))
   useEffect(() => {
-    if (!open || !presetLocationId || selectedLocationId === presetLocationId) return
+    if (presetAppliedRef.current || !presetLocationId) return
     const preset = (locations ?? []).find((location) => location.id === presetLocationId)
     if (!preset) return
+    presetAppliedRef.current = true
     setSelectedLocationId(preset.id)
     setValue('address', preset.address || preset.name)
-  }, [open, presetLocationId, locations, selectedLocationId, setValue])
+  }, [presetLocationId, locations, setValue])
 
   const filteredLocations = useMemo(() => {
     const list = locations ?? []
@@ -234,6 +283,94 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
       setSelectedLocationId(null)
     }
   }
+
+  // ---- device-local draft (autosave) ----
+  const hasMeaning = (values: RmsFormValues, techSignature: string | null, client: ClientSignatureValue | null) =>
+    Boolean(
+      values.secondTechnician?.trim() ||
+        values.notes?.trim() ||
+        values.rms_period?.trim() ||
+        values.status !== 'O.K.' ||
+        values.items?.some(
+          (item) =>
+            item.status !== 'O.K.' ||
+            item.comment?.trim() ||
+            item.finding_description?.trim() ||
+            item.finding_part_note?.trim() ||
+            item.finding_skip ||
+            (item.finding_extra ?? []).some((extra) => extra.description?.trim() || extra.part_note?.trim())
+        ) ||
+        Object.keys(faultAnswers).length > 0 ||
+        techSignature ||
+        (client && (client.signature || client.name.trim() || client.role.trim() || client.absent))
+    )
+  const collectDraft = (): DraftSnapshot<RmsDraftData> => {
+    const values = getValues()
+    const techPad = techSignatureRef.current
+    const techSignature = techPad && !techPad.isEmpty() ? techPad.getPngDataUrl() : null
+    const client = clientBlockRef.current?.snapshot() ?? null
+    const clientOk = evaluateClientSignature(clientBlockRef.current?.read()).ok
+    const locationName = (locations ?? []).find((location) => location.id === selectedLocationId)?.name ?? ''
+    const answers: Record<number, RmsFaultAnswer> = {}
+    for (const [id, answer] of Object.entries(faultAnswers)) if (answer) answers[Number(id)] = answer
+    return {
+      data: {
+        values: JSON.parse(JSON.stringify(values)) as RmsFormValues,
+        locationId: selectedLocationId,
+        locationSearch,
+        showAll: showAllRef.current,
+        preset: { locationId: presetLocationId, elevatorId: presetElevatorId },
+        faultAnswers: answers,
+        techSignature,
+        client,
+      },
+      photos: [],
+      title: locationName,
+      date: values.date || null,
+      progress: { done: [Boolean(selectedLocationId), Boolean(techSignature), clientOk].filter(Boolean).length, total: 3 },
+      meaningful: Boolean(hasMeaning(values, techSignature, client)),
+    }
+  }
+  const draftApi = useFormDraft<RmsDraftData>({
+    kind: 'rms',
+    draftId: requestIdRef.current,
+    collect: collectDraft,
+    existing: draft ? { createdAt: draft.createdAt } : null,
+    onCreated: onDraftCreated,
+  })
+  const { schedule: scheduleDraft, markClean } = draftApi
+  // state that is not a plain form input: every change schedules a save (identical state is skipped by the fingerprint)
+  useEffect(() => {
+    scheduleDraft()
+  }, [faultAnswers, selectedLocationId, showAllElevators, fields.length, locations, scheduleDraft])
+
+  // restore the drawn signatures once (the pads are mounted and sized by now)
+  const restoredRef = useRef(false)
+  useEffect(() => {
+    if (!draft || restoredRef.current) return
+    restoredRef.current = true
+    void (async () => {
+      if (draft.data.techSignature) await techSignatureRef.current?.restore(draft.data.techSignature)
+      if (draft.data.client) await clientBlockRef.current?.restore(draft.data.client)
+      markClean()
+    })()
+  }, [draft, markClean])
+
+  // faults closed by someone else while the draft was on the phone: their answers are dropped silently
+  useEffect(() => {
+    if (!draft || !openFaultsData || openFaultsFetching || openFaultsError) return
+    const openIds = new Set(openFaultsData.items.map((fault) => fault.id))
+    setFaultAnswers((prev) => {
+      const kept = Object.entries(prev).filter(([id]) => openIds.has(Number(id)))
+      return kept.length === Object.keys(prev).length ? prev : Object.fromEntries(kept.map(([id, answer]) => [Number(id), answer]))
+    })
+  }, [draft, openFaultsData, openFaultsFetching, openFaultsError])
+
+  // the record was accepted (server or outbox): only now the draft is deleted
+  const finish = useCallback(async () => {
+    await draftApi.discard()
+    onLeave()
+  }, [draftApi, onLeave])
 
   const onSubmit = handleSubmit(async (values) => {
     const location = resolveLocation(values.address)
@@ -312,7 +449,7 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
           afterFailedAttempt,
         })
         toast.success(t('offline:toast.saved'))
-        closeModal(false)
+        await finish()
       } catch (error) {
         console.error('[rms] could not save on device', error)
         toast.error(t('offline:toast.saveFailed'))
@@ -330,7 +467,7 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
       const rmsId = result?.id
       if (!rmsId) {
         toast.success(t('common:toast.sentSuccessfully'))
-        closeModal(false)
+        await finish()
         return
       }
       createdId = rmsId
@@ -345,7 +482,7 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
         language: i18n.language,
       })
       toast.success(t('common:toast.sentSuccessfully'))
-      closeModal(false)
+      await finish()
     } catch (error) {
       if (isNetworkFailure(error) && canQueueOffline()) {
         await saveOnDevice(createdId, true)
@@ -357,36 +494,27 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
     }
   })
 
-  const closeModal = (nextOpen: boolean) => {
-    if (!nextOpen) {
-      reset()
-      setLocationSearch('')
-      setSelectedLocationId(null)
-      setShowAllElevators(false)
-      showAllRef.current = false
-      setIsSigned(false)
-      setIsSigning(false)
-      setShowFindingErrors(false)
-      setFaultAnswers({})
-      setShowAnswerErrors(false)
-      requestIdRef.current = newRecordId()
-      techSignatureRef.current?.clear()
-      clientBlockRef.current?.clear()
-    }
-    onOpenChange(nextOpen)
-  }
-
   return (
-    <Dialog open={open} onOpenChange={closeModal}>
-      <DialogContent className="max-w-3xl p-0">
-        <form onSubmit={onSubmit} className="flex flex-col max-h-[90vh]">
-          <div className="px-6 py-4 border-b border-zinc-200 shrink-0">
-            <DialogTitle>{t('create.title')}</DialogTitle>
-            <DialogDescription>{t('create.description')}</DialogDescription>
+    <Card className="mx-auto w-full max-w-3xl overflow-hidden p-0" data-testid="rms-form-page">
+        <form onSubmit={onSubmit} onChange={scheduleDraft} onInput={scheduleDraft} onClick={scheduleDraft} className="flex flex-col">
+          <div className="border-b border-zinc-200 px-4 py-4 sm:px-6">
+            <div className="flex items-start gap-2">
+              <Button type="button" variant="ghost" size="sm" className="-ml-2 h-11 shrink-0" onClick={onLeave} data-testid="form-back" aria-label={tDrafts('actions.back')}>
+                <ArrowLeft className="h-4 w-4" />
+                <span className="hidden sm:inline">{tDrafts('actions.back')}</span>
+              </Button>
+              <div className="min-w-0">
+                <h1 className="text-lg font-semibold text-zinc-900">{t('create.title')}</h1>
+                <p className="text-sm text-zinc-500">{t('create.description')}</p>
+              </div>
+            </div>
             <OfflineNotice className="mt-2" />
+            <div className="mt-2">
+              <DraftStatus status={draftApi.status} savedAt={draftApi.savedAt} />
+            </div>
           </div>
 
-          <div className="relative flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-4">
+          <div className="relative space-y-4 px-4 py-4 sm:px-6">
             {isSigned ? (
               <div className="relative z-20 flex items-center justify-between rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-700">
                 <span className="font-semibold">{t('create.status.signed')}</span>
@@ -581,17 +709,18 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
                   label={t('create.labels.signatureTechnician')}
                   clearLabel={t('create.actions.clearSignature')}
                   disabled={isSigned}
+                  onChange={() => scheduleDraft()}
                 />
-                <ClientSignatureBlock ref={clientBlockRef} idPrefix="rms" disabled={isSigned} />
+                <ClientSignatureBlock ref={clientBlockRef} idPrefix="rms" disabled={isSigned} onChange={scheduleDraft} />
               </div>
             </FormSection>
 
           </div>
 
-          <div className="px-6 py-4 border-t border-zinc-200 shrink-0 bg-white">
+          <div className="sticky bottom-0 z-20 border-t border-zinc-200 bg-white px-4 py-3 sm:px-6">
             <FormActions>
-              <Button type="button" variant="ghost" onClick={() => closeModal(false)}>
-                {t('create.actions.cancel')}
+              <Button type="button" variant="ghost" className="h-11" onClick={onLeave} data-testid="form-leave">
+                {tDrafts('actions.back')}
               </Button>
               <Button type="submit" disabled={createRms.isPending || isSigning || isSigned}>
                 {isSigning ? t('create.actions.signing') : createRms.isPending ? t('create.actions.saving') : t('create.actions.submit')}
@@ -599,9 +728,8 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
             </FormActions>
           </div>
         </form>
-      </DialogContent>
-    </Dialog>
+    </Card>
   )
 }
 
-export default RmsCreateModal
+export default RmsForm

@@ -20,6 +20,7 @@ import {
   QrCode,
   Search,
   Settings,
+  FileClock,
 } from 'lucide-react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react'
@@ -53,15 +54,16 @@ import EmailVerificationBanner from '../components/onboarding/EmailVerificationB
 import InstallHint from '../components/offline/InstallHint'
 import { useOutboxRunner } from '../hooks/useOutbox'
 import { applyUpdate, usePwaUpdateAvailable } from '../lib/pwa'
-import RmsCreateModal from '../components/rms/RmsCreateModal'
 import WorkOrderCreateModal from '../components/work-orders/WorkOrderCreateModal'
-import InterventionCreateModal from '../components/interventions/InterventionCreateModal'
+import { DRAFTS_PATH, interventionNewPath, rmsNewPath } from '../lib/drafts/draftPaths'
+import { draftStorage } from '../lib/drafts/draftStorage'
+import { useDraftCount } from '../hooks/useDraftCount'
 import VehicleCreateModal from '../components/vehicles/VehicleCreateModal'
 import QrScanFlow from '../components/qr/QrScanFlow'
 import useQrScanStore from '../store/qrScanStore'
 import useBillingCurrent from '../hooks/queries/useBillingCurrent'
 
-type NavItem = { labelKey: string; to: string; icon: typeof Home }
+type NavItem = { labelKey: string; to: string; icon: typeof Home; /** shows a count pill (device-local drafts) */ badge?: 'drafts' }
 type NavGroup = { id: string; headingKey: string | null; items: NavItem[] }
 
 // Sidebar structure (presentation only: routes and permissions are NOT decided here, every page stays reachable by URL).
@@ -78,6 +80,7 @@ const workGroup: NavGroup = {
     { labelKey: 'nav:items.findings', to: '/dashboard/findings', icon: AlertTriangle },
     { labelKey: 'nav:items.warranties', to: '/dashboard/warranties', icon: ShieldCheck },
     { labelKey: 'nav:items.calendar', to: '/dashboard/calendar', icon: CalendarDays },
+    { labelKey: 'nav:items.drafts', to: DRAFTS_PATH, icon: FileClock, badge: 'drafts' },
   ],
 }
 const reportsGroup: NavGroup = {
@@ -132,6 +135,7 @@ const pageTitleKeys: Record<string, string> = {
   '/dashboard/profile': 'nav:items.profile',
   '/dashboard/stats': 'nav:items.stats',
   '/dashboard/outbox': 'offline:outbox.title',
+  '/dashboard/drafts': 'nav:items.drafts',
 }
 
 const roleBadgeClass: Record<'admin' | 'technician' | 'viewer', string> = {
@@ -159,12 +163,14 @@ const SidebarNavItem = ({
   icon: Icon,
   collapsed,
   onNavigate,
+  badge,
 }: {
   label: string
   to: string
   icon: typeof Home
   collapsed: boolean
   onNavigate?: () => void
+  badge?: number
 }) => (
   <NavLink
     to={to}
@@ -188,6 +194,14 @@ const SidebarNavItem = ({
         />
         <Icon className="h-4 w-4 flex-shrink-0" aria-hidden="true" />
         {!collapsed ? <span>{label}</span> : null}
+        {badge ? (
+          <span
+            data-testid="drafts-badge"
+            className={`inline-flex min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[11px] font-semibold leading-5 text-white ${collapsed ? 'absolute right-1 top-0.5' : 'ml-auto'}`}
+          >
+            {badge}
+          </span>
+        ) : null}
         {collapsed ? (
           <span
             aria-hidden="true"
@@ -214,6 +228,7 @@ const SidebarNav = ({
   onNavigate?: () => void
 }) => {
   const { t } = useTranslation()
+  const draftCount = useDraftCount()
   return (
     <nav aria-label={t('nav:appLayout.mainNavigation')} className="mt-8 flex flex-1 flex-col overflow-y-auto">
       {home ? (
@@ -241,6 +256,7 @@ const SidebarNav = ({
                 icon={item.icon}
                 collapsed={collapsed}
                 onNavigate={onNavigate}
+                badge={item.badge === 'drafts' ? draftCount : undefined}
               />
             ))}
           </div>
@@ -274,12 +290,24 @@ function AppLayout() {
   const pwaUpdateAvailable = usePwaUpdateAvailable()
   const activeCompany = companies.find((company) => company.id === user?.company_id) ?? companies[0]
 
+  const isViewerRole = activeCompany?.role === 'viewer'
+  // drafts not touched for 60 days are deleted when the app loads
+  const draftOwnerId = user?.id
+  useEffect(() => {
+    if (!draftOwnerId || !draftStorage.available()) return
+    draftStorage.purgeExpired().catch((error) => console.error('[draft] cleanup failed', error))
+  }, [draftOwnerId])
+
+  // the RMS / intervention form pages have their own sticky Back / Submit bar: the floating "+" menu would cover the submit button
+  const isReportFormPage = /^\/dashboard\/(rms|interventions)\/new(\/|$)/.test(location.pathname)
   const navHome = isSuperadmin ? null : homeItem
   const homePath = isSuperadmin ? '/superadmin' : homeItem.to
   const navGroups = useMemo<NavGroup[]>(() => {
     if (isSuperadmin) return [superadminGroup]
-    return isAdmin ? [workGroup, reportsGroup, otherGroup, adminGroup] : [workGroup, reportsGroup, otherGroup]
-  }, [isAdmin, isSuperadmin])
+    // viewers never create reports, so they have no drafts
+    const work = isViewerRole ? { ...workGroup, items: workGroup.items.filter((item) => item.badge !== 'drafts') } : workGroup
+    return isAdmin ? [work, reportsGroup, otherGroup, adminGroup] : [work, reportsGroup, otherGroup]
+  }, [isAdmin, isSuperadmin, isViewerRole])
 
   // A new app version is ready: ask, never reload by itself (an open form would be lost)
   useEffect(() => {
@@ -353,8 +381,6 @@ function AppLayout() {
       items[prevIndex].focus()
     }
   }
-  const [rmsModalOpen, setRmsModalOpen] = useState(false)
-  const [interventionModalOpen, setInterventionModalOpen] = useState(false)
   const [workOrderModalOpen, setWorkOrderModalOpen] = useState(false)
   const [vehicleModalOpen, setVehicleModalOpen] = useState(false)
   const openQrScanner = useQrScanStore((state) => state.openScanner)
@@ -737,12 +763,13 @@ function AppLayout() {
               </Button>
             </div>
           ) : null}
-          <div key={location.pathname} className="animate-fade-in">
+          {/* the page remounts (fade-in) on every path change, except /new -> /new/:id of the draft form pages: the first autosave only adds the id to the URL */}
+          <div key={location.pathname.replace(/^(\/dashboard\/(?:rms|interventions)\/new)\/.+$/, '$1')} className="animate-fade-in">
             <Outlet />
           </div>
         </main>
 
-        {isAuthenticated ? (
+        {isAuthenticated && !isReportFormPage ? (
           <div className="fixed bottom-4 right-4 z-50 sm:bottom-6 sm:right-6">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -764,8 +791,8 @@ function AppLayout() {
                   <QrCode className="mr-2 inline h-4 w-4 align-text-bottom" aria-hidden="true" />
                   {t('nav:appLayout.scanQr')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setRmsModalOpen(true)}>{t('nav:appLayout.createRms')}</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setInterventionModalOpen(true)}>{t('nav:appLayout.createIntervention')}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate(rmsNewPath())}>{t('nav:appLayout.createRms')}</DropdownMenuItem>
+                <DropdownMenuItem onClick={() => navigate(interventionNewPath())}>{t('nav:appLayout.createIntervention')}</DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setWorkOrderModalOpen(true)}>{t('nav:appLayout.createWorkOrder')}</DropdownMenuItem>
                 {isAdmin ? (
                   <DropdownMenuItem onClick={() => setVehicleModalOpen(true)}>{t('nav:appLayout.newVehicle')}</DropdownMenuItem>
@@ -776,8 +803,6 @@ function AppLayout() {
         ) : null}
 
         <QrScanFlow />
-        <RmsCreateModal open={rmsModalOpen} onOpenChange={setRmsModalOpen} />
-        <InterventionCreateModal open={interventionModalOpen} onOpenChange={setInterventionModalOpen} />
         <WorkOrderCreateModal open={workOrderModalOpen} onOpenChange={setWorkOrderModalOpen} />
         <VehicleCreateModal open={vehicleModalOpen} onOpenChange={setVehicleModalOpen} />
       </div>

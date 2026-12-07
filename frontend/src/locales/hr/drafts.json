@@ -1,0 +1,60 @@
+{
+  "title": "Nacrti",
+  "description": "Izvještaji koje ste započeli, a niste ih poslali. Čuvaju se samo na ovom mobitelu.",
+  "toast": {
+    "saved": "Spremljeno kao nacrt",
+    "notFound": "Ovaj nacrt više ne postoji.",
+    "deleted": "Nacrt obrisan"
+  },
+  "status": {
+    "autosave": "Unos se automatski sprema kao nacrt na ovom uređaju.",
+    "saved": "Spremljeno kao nacrt · {{ago}}",
+    "justNow": "upravo sada",
+    "secondsAgo_one": "prije {{count}} s",
+    "secondsAgo_few": "prije {{count}} s",
+    "secondsAgo_other": "prije {{count}} s",
+    "unavailable": "Nacrt se ne sprema na ovom uređaju (pohrana nije dostupna). Završite i pošaljite ovaj izvještaj odmah.",
+    "photosDropped": "Nacrt je spremljen bez fotografija: na uređaju nema više mjesta. Pošaljite izvještaj uskoro."
+  },
+  "actions": {
+    "back": "Natrag",
+    "backHint": "Natrag zadržava vaš nacrt."
+  },
+  "kind": {
+    "rms": "RMS",
+    "intervention": "Intervencija"
+  },
+  "card": {
+    "noLocation": "Lokacija još nije odabrana",
+    "date": "Datum: {{date}}",
+    "lastEdited": "Zadnja izmjena {{ago}}",
+    "justNow": "upravo sada",
+    "progress": "Gotovo {{done}} od {{total}} koraka",
+    "photos_one": "{{count}} fotografija",
+    "photos_few": "{{count}} fotografije",
+    "photos_other": "{{count}} fotografija",
+    "open": "Nastavi",
+    "delete": "Obriši"
+  },
+  "delete": {
+    "title": "Obrisati ovaj nacrt?",
+    "description": "Napola ispunjen izvještaj, potpisi i fotografije bit će uklonjeni s ovog mobitela. Ovo se ne može poništiti.",
+    "confirm": "Obriši nacrt",
+    "cancel": "Zadrži nacrt"
+  },
+  "empty": {
+    "title": "Nema nacrta",
+    "description": "Kad započnete RMS ili intervenciju i ostavite je nedovršenu, pojavit će se ovdje."
+  },
+  "unavailable": {
+    "title": "Nacrti nisu dostupni",
+    "description": "Ovaj preglednik ne dopušta spremanje nacrta na uređaju."
+  },
+  "loadFailed": "Nije moguće pročitati nacrte s ovog uređaja.",
+  "loading": "Učitavanje nacrta...",
+  "home": {
+    "title": "Nedovršeni nacrti",
+    "open": "Otvori nacrte"
+  },
+  "badge": "{{count}} nacrta"
+}

@@ -203,13 +203,13 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
       for (let k = 0; k < n; k++) {
         if (k > 0) await page.click('div.fixed.bottom-4 button')
         await items.nth(k).click()
-        try { await page.waitForSelector(selector, { timeout: 2500 }); return true } catch { await page.keyboard.press('Escape').catch(() => {}) }
+        try { await page.waitForSelector(selector, { timeout: 2500 }); return true } catch { await page.keyboard.press('Escape').catch(() => {}); if (/\/(rms|interventions)\/new/.test(page.url())) { await page.goBack().catch(() => {}); await page.waitForTimeout(400) } }
       }
       return false
     }
     const sign = async () => {
-      await page.locator('[role=dialog] [data-testid=client-absent]').check() // the client signs later (name + role are required for a drawn client signature)
-      const canvases = page.locator('[role=dialog] canvas')
+      await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=client-absent]').check() // the client signs later (name + role are required for a drawn client signature)
+      const canvases = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) canvas')
       for (let c = 0; c < (await canvases.count()); c++) {
         if (!(await canvases.nth(c).isVisible())) continue
         await canvases.nth(c).scrollIntoViewIfNeeded()
@@ -218,16 +218,16 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
         await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); await page.mouse.move(b.x + b.width - 20, b.y + 30, { steps: 6 }); await page.mouse.up()
       }
     }
-    const submit = async () => { const b = page.locator('[role=dialog] button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
+    const submit = async () => { const b = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
 
     await page.goto(BASE + '/dashboard/home', { waitUntil: 'networkidle' })
     check('RMS dialog opens', await openFab('#rms-address'))
     await page.fill('#rms-address', 'Lokacija 2')
     await page.locator('li', { hasText: 'Lokacija 2' }).first().click().catch(() => {})
     await page.locator('#rms-address').blur()
-    await page.waitForFunction(() => document.querySelectorAll('[role=dialog] select').length >= 2)
+    await page.waitForFunction(() => document.querySelectorAll(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) select').length >= 2)
     check('no finding form while every elevator is O.K.', await page.locator('[data-testid=finding-fields]').count() === 0)
-    const selects = page.locator('[role=dialog] form select')
+    const selects = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select')
     await selects.nth(0).selectOption(OOS)
     await page.waitForSelector('[data-testid=finding-fields]')
     check('repair status shows the "What is wrong?" form for THAT elevator only', await page.locator('[data-testid=finding-fields]').count() === 1)
@@ -263,7 +263,7 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await shot('rms_extra')
     await overflow('RMS dialog with an extra fault')
     // Lokacija 1 has open faults: every one needs an answer before the RMS can be saved
-    const answerBlocks = page.locator('[role=dialog] [data-testid=rms-fault-answers]')
+    const answerBlocks = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=rms-fault-answers]')
     for (let k = 0; k < (await answerBlocks.count()); k++) await answerBlocks.nth(k).locator('[data-testid=fault-answer-still_present]').check()
     await submit()
     await sleep(500)
@@ -271,7 +271,7 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await page.fill('#rms-finding-0-x0-desc', 'Kabina vibrira')
     await page.selectOption('#rms-finding-0-x0-cat', 'car')
     await submit()
-    await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
+    await page.waitForFunction(() => !document.querySelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])'), null, { timeout: 8000 }).catch(() => {})
     const rmsReq = requests.find((r) => r.url === '/api/rms-visits')
     const body = rmsReq ? JSON.parse(rmsReq.body) : {}
     check('RMS request carries 3 findings (Lift A fault 1 + extra fault, then Lift B), with category / part', Array.isArray(body.findings) && body.findings.length === 3
@@ -287,8 +287,8 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await page.fill('#int-location', 'Lokacija 2')
     await page.locator('li', { hasText: 'Lokacija 2' }).first().click().catch(() => {})
     await page.locator('#int-location').blur()
-    await page.waitForFunction(() => document.querySelectorAll('[role=dialog] form select').length >= 3)
-    await page.locator('[role=dialog] form select').nth(1).selectOption(OOS)
+    await page.waitForFunction(() => document.querySelectorAll(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').length >= 3)
+    await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').nth(1).selectOption(OOS)
     await page.waitForSelector('[data-testid=finding-fields]')
     await sign()
     await submit()

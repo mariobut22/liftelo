@@ -74,7 +74,8 @@
     "stats": "Statistika",
     "superadminDashboard": "Nadzorna ploča",
     "companies": "Tvrtke",
-    "calendar": "Kalendar"
+    "calendar": "Kalendar",
+    "drafts": "Nacrti"
   },
   "breadcrumb": {
     "superadmin": "Superadmin",

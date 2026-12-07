@@ -10,8 +10,7 @@ import { Card } from '../components/ui/card'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../components/ui/dropdown-menu'
 import { CardSkeleton } from '../components/ui/skeletons'
 import InterventionPhotosDialog from '../components/interventions/InterventionPhotosDialog'
-import InterventionCreateModal from '../components/interventions/InterventionCreateModal'
-import RmsCreateModal from '../components/rms/RmsCreateModal'
+import { interventionNewPath, rmsNewPath } from '../lib/drafts/draftPaths'
 import ProfileTabs from '../components/locations/profile/ProfileTabs'
 import OverviewPanel from '../components/locations/profile/OverviewPanel'
 import ElevatorsPanel from '../components/locations/profile/ElevatorsPanel'
@@ -52,7 +51,6 @@ import { useFindingsRole } from '../lib/findings'
 
 const chipBase = 'inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400'
 
-type Preset = { elevatorId: number | null } | null
 
 function LocationDetailPage() {
   const { t } = useTranslation()
@@ -69,8 +67,6 @@ function LocationDetailPage() {
   const [isEditLocationOpen, setIsEditLocationOpen] = useState(false)
   const [addUnitType, setAddUnitType] = useState<UnitType | null>(null) // which kind of unit the add dialog creates (null = closed)
   const [elevatorToEdit, setElevatorToEdit] = useState<ElevatorRow | null>(null)
-  const [rmsPreset, setRmsPreset] = useState<Preset>(null)
-  const [interventionPreset, setInterventionPreset] = useState<Preset>(null)
 
   // The active tab lives in the URL hash (#faults, ...) so deep links and the back button keep it; no/unknown hash = overview.
   const hash = routerLocation.hash.replace('#', '')
@@ -280,13 +276,13 @@ function LocationDetailPage() {
           <div className="mt-4 flex flex-wrap items-center gap-2" data-testid="location-actions">
             {canWrite ? (
               <>
-                <Button className="h-12 min-w-[9rem] flex-1 sm:h-11 sm:flex-none" onClick={() => setRmsPreset({ elevatorId: null })} data-testid="action-new-rms">
+                <Button className="h-12 min-w-[9rem] flex-1 sm:h-11 sm:flex-none" onClick={() => navigate(rmsNewPath({ locationId }))} data-testid="action-new-rms">
                   <ClipboardList className="h-4 w-4" />
                   {t('locations:locationDetail.actions.newRms')}
                 </Button>
                 <Button
                   className="h-12 min-w-[9rem] flex-1 sm:h-11 sm:flex-none"
-                  onClick={() => setInterventionPreset({ elevatorId: null })}
+                  onClick={() => navigate(interventionNewPath({ locationId }))}
                   data-testid="action-new-intervention"
                 >
                   <Wrench className="h-4 w-4" />
@@ -355,8 +351,8 @@ function LocationDetailPage() {
             lastStatusByLabel={lastStatusByLabel}
             isAdmin={isAdmin}
             canWrite={canWrite}
-            onNewRms={(elevatorId) => setRmsPreset({ elevatorId })}
-            onNewIntervention={(elevatorId) => setInterventionPreset({ elevatorId })}
+            onNewRms={(elevatorId) => navigate(rmsNewPath({ locationId, elevatorId }))}
+            onNewIntervention={(elevatorId) => navigate(interventionNewPath({ locationId, elevatorId }))}
             onAdd={setAddUnitType}
             onEdit={setElevatorToEdit}
             onDelete={confirmDelete}
@@ -453,27 +449,6 @@ function LocationDetailPage() {
                 toast.error(err instanceof Error ? err.message : t('locations:locationDetail.failedUpdateElevator', { context: unitCtx(elevatorToEdit) }))
               }
             }}
-          />
-        </>
-      ) : null}
-
-      {canWrite ? (
-        <>
-          <RmsCreateModal
-            open={rmsPreset !== null}
-            onOpenChange={(open) => {
-              if (!open) setRmsPreset(null)
-            }}
-            presetLocationId={locationId}
-            presetElevatorId={rmsPreset?.elevatorId ?? null}
-          />
-          <InterventionCreateModal
-            open={interventionPreset !== null}
-            onOpenChange={(open) => {
-              if (!open) setInterventionPreset(null)
-            }}
-            presetLocationId={locationId}
-            presetElevatorId={interventionPreset?.elevatorId ?? null}
           />
         </>
       ) : null}

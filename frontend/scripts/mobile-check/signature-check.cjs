@@ -26,10 +26,10 @@ require('fs').mkdirSync(outDir, { recursive: true })
   for (let k = 0; k < count && !opened; k++) {
     if (k > 0) await page.click('div.fixed.bottom-4 button')
     await items.nth(k).click()
-    try { await page.waitForSelector('[role=dialog] canvas', { timeout: 4000 }); opened = true } catch { await page.keyboard.press('Escape').catch(() => {}) }
+    try { await page.waitForSelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) canvas', { timeout: 4000 }); opened = true } catch { await page.keyboard.press('Escape').catch(() => {}); if (/\/(rms|interventions)\/new/.test(page.url())) { await page.goBack().catch(() => {}); await page.waitForTimeout(400) } }
   }
   if (!opened) throw new Error('no dialog with a signature canvas found')
-  const canvas = page.locator('[role=dialog] canvas').first()
+  const canvas = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) canvas').first()
   await canvas.scrollIntoViewIfNeeded()
   await page.waitForTimeout(500)
   const cdp = await ctx.newCDPSession(page)

@@ -1,16 +1,14 @@
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, CalendarCheck, ChevronRight, ClipboardList, QrCode, Wrench } from 'lucide-react'
 
-import InterventionCreateModal from '../interventions/InterventionCreateModal'
-import RmsCreateModal from '../rms/RmsCreateModal'
 import { Badge } from '../ui/badge'
 import { Button } from '../ui/button'
 import { Card } from '../ui/card'
 import { useFindingsSummary } from '../../hooks/queries/useFindings'
 import { useFindingsRole } from '../../lib/findings'
 import { cn } from '../../lib/utils'
+import { interventionNewPath, rmsNewPath } from '../../lib/drafts/draftPaths'
 import useQrScanStore from '../../store/qrScanStore'
 import type { HomeSummary } from '../../types/home'
 import { getLocale } from '../../i18n'
@@ -43,8 +41,7 @@ function TodayCard({ summary, language }: { summary: HomeSummary; language: stri
   const canCreate = role !== 'viewer'
   const openQrScanner = useQrScanStore((state) => state.openScanner)
   const { data: faults } = useFindingsSummary()
-  const [rmsOpen, setRmsOpen] = useState(false)
-  const [interventionOpen, setInterventionOpen] = useState(false)
+  const navigate = useNavigate()
   const locale = getLocale(language)
 
   const today = startOfToday()
@@ -85,11 +82,11 @@ function TodayCard({ summary, language }: { summary: HomeSummary; language: stri
           <p className="text-xs text-zinc-500">{t('scanQr.text')}</p>
           {canCreate ? (
             <div className="grid grid-cols-2 gap-2">
-              <Button variant="outline" className="h-12 text-sm" data-testid="today-new-rms" onClick={() => setRmsOpen(true)}>
+              <Button variant="outline" className="h-12 text-sm" data-testid="today-new-rms" onClick={() => navigate(rmsNewPath())}>
                 <ClipboardList className="h-4 w-4" />
                 {t('today.newRms')}
               </Button>
-              <Button variant="outline" className="h-12 text-sm" data-testid="today-new-intervention" onClick={() => setInterventionOpen(true)}>
+              <Button variant="outline" className="h-12 text-sm" data-testid="today-new-intervention" onClick={() => navigate(interventionNewPath())}>
                 <Wrench className="h-4 w-4" />
                 {t('today.newIntervention')}
               </Button>
@@ -157,13 +154,6 @@ function TodayCard({ summary, language }: { summary: HomeSummary; language: stri
           </p>
         ) : null}
       </div>
-
-      {canCreate ? (
-        <>
-          <RmsCreateModal open={rmsOpen} onOpenChange={setRmsOpen} />
-          <InterventionCreateModal open={interventionOpen} onOpenChange={setInterventionOpen} />
-        </>
-      ) : null}
     </Card>
   )
 }

@@ -9,7 +9,7 @@ import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
 import DataTable from '../components/table/DataTable'
 import EmptyState from '../components/ui/empty-state'
-import RmsCreateModal from '../components/rms/RmsCreateModal'
+import { rmsNewPath } from '../lib/drafts/draftPaths'
 import usePersistedListState, { useSavedListState } from '../hooks/usePersistedListState'
 import { useFindingsRole } from '../lib/findings'
 import useUsers from '../hooks/queries/useUsers'
@@ -55,7 +55,6 @@ function Rms() {
   const initialParams = useMemo(() => searchParams, [searchParams])
   const { data: users } = useUsers()
   const isViewer = useFindingsRole() === 'viewer'
-  const [createOpen, setCreateOpen] = useState(false)
   // Remembered per user (localStorage); query params in the URL win over the saved state.
   const saved = useSavedListState<RmsListState>('rms', ['date_from', 'date_to', 'technician', 'status', 'signature'])
   const [dateFrom, setDateFrom] = useState(() => initialParams.get('date_from') ?? saved.dateFrom ?? '')
@@ -306,7 +305,7 @@ function Rms() {
               description={t('empty.hint')}
               action={
                 isViewer ? undefined : (
-                  <Button size="sm" onClick={() => setCreateOpen(true)}>
+                  <Button size="sm" onClick={() => navigate(rmsNewPath())}>
                     {t('empty.action')}
                   </Button>
                 )
@@ -329,16 +328,6 @@ function Rms() {
               : t('error.loadFailed')}
           </p>
         </Card>
-      ) : null}
-
-      {!isViewer ? (
-        <RmsCreateModal
-          open={createOpen}
-          onOpenChange={(open) => {
-            setCreateOpen(open)
-            if (!open) handleFilter()
-          }}
-        />
       ) : null}
     </div>
   )

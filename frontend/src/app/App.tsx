@@ -16,6 +16,9 @@ import Register from '../pages/Register'
 import ProjectDetailPage from '../pages/ProjectDetail'
 import Projects from '../pages/Projects'
 import Rms from '../pages/Rms'
+import RmsFormPage from '../pages/RmsFormPage'
+import InterventionFormPage from '../pages/InterventionFormPage'
+import Drafts from '../pages/Drafts'
 import RmsDetailPage from '../pages/RmsDetail'
 import InterventionDetailPage from '../pages/InterventionDetail'
 import RmsOverview from '../pages/RmsOverview'
@@ -124,9 +127,13 @@ function App() {
           <Route path="qr-labels" element={<QrLabels />} />
           <Route path="import" element={<ImportLocations />} />
           <Route path="rms" element={<Rms />} />
+          {/* ONE route for the new form and a saved draft (optional :id): when the first draft is written the URL gets the id without remounting the form */}
+          <Route path="rms/new/:id?" element={<RmsFormPage />} />
           <Route path="rms-overview" element={<RmsOverview />} />
           <Route path="rms/:id" element={<RmsDetailPage />} />
           <Route path="interventions" element={<Interventions />} />
+          <Route path="interventions/new/:id?" element={<InterventionFormPage />} />
+          <Route path="drafts" element={<Drafts />} />
           <Route path="interventions/:id" element={<InterventionDetailPage />} />
           <Route path="findings" element={<Findings />} />
           <Route path="warranties" element={<Warranties />} />

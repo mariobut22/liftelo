@@ -1,12 +1,10 @@
-import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ClipboardList, MapPin, QrCode, Wrench } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
 import QrOpenFaults from '../components/findings/QrOpenFaults'
-import InterventionCreateModal from '../components/interventions/InterventionCreateModal'
-import RmsCreateModal from '../components/rms/RmsCreateModal'
+import { interventionNewPath, rmsNewPath } from '../lib/drafts/draftPaths'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
@@ -27,8 +25,6 @@ function QrLanding() {
   const { t } = useTranslation()
   const { token = '' } = useParams()
   const navigate = useNavigate()
-  const [rmsOpen, setRmsOpen] = useState(false)
-  const [interventionOpen, setInterventionOpen] = useState(false)
   const user = useAuthStore((state) => state.user)
   const companies = useAuthStore((state) => state.companies)
   const activeCompanyId = user?.company_id ?? companies[0]?.id
@@ -111,11 +107,11 @@ function QrLanding() {
           <p className="rounded-lg bg-zinc-50 p-3 text-sm text-zinc-600">{t('locations:qr.landing.readOnly')}</p>
         ) : (
           <div className="grid gap-2 sm:grid-cols-2">
-            <Button className="h-12 text-base" onClick={() => setRmsOpen(true)}>
+            <Button className="h-12 text-base" onClick={() => navigate(rmsNewPath({ locationId: elevator.location_id, elevatorId: elevator.id }))}>
               <ClipboardList className="h-5 w-5" />
               {t('locations:qr.landing.newRms')}
             </Button>
-            <Button className="h-12 text-base" variant="secondary" onClick={() => setInterventionOpen(true)}>
+            <Button className="h-12 text-base" variant="secondary" onClick={() => navigate(interventionNewPath({ locationId: elevator.location_id, elevatorId: elevator.id }))}>
               <Wrench className="h-5 w-5" />
               {t('locations:qr.landing.newIntervention')}
             </Button>
@@ -169,18 +165,6 @@ function QrLanding() {
           </ul>
         )}
       </Card>
-
-      {!isViewer ? (
-        <>
-          <RmsCreateModal open={rmsOpen} onOpenChange={setRmsOpen} presetLocationId={elevator.location_id} presetElevatorId={elevator.id} />
-          <InterventionCreateModal
-            open={interventionOpen}
-            onOpenChange={setInterventionOpen}
-            presetLocationId={elevator.location_id}
-            presetElevatorId={elevator.id}
-          />
-        </>
-      ) : null}
     </div>
   )
 }

@@ -145,9 +145,9 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
       await page.waitForSelector('#rms-address', { timeout: 8000 })
       await page.waitForTimeout(800)
       check(`[${tag}] New RMS opens with the location preselected`, (await page.inputValue('#rms-address')) === 'Ulica kralja Zvonimira 12, 51000 Rijeka')
-      { const dlgText = await page.locator('[role=dialog]').innerText(); check(`[${tag}] New RMS lists only the scanned elevator (exact preselection)`, dlgText.includes('Lift A') && !dlgText.includes('Lift B')) }
+      { const rowsN = await page.locator('[data-testid=rms-form-page] input[name$=".comment"]').count(); const labels = await page.locator('[data-testid=rms-form-page] form span.font-semibold').allInnerTexts(); check(`[${tag}] New RMS lists only the scanned elevator (exact preselection)`, rowsN === 1 && labels.includes('Lift A') && !labels.includes('Lift B'), JSON.stringify(labels)) }
       await page.screenshot({ path: path.join(outDir, `${tag}-5-rms-modal.png`) })
-      await page.keyboard.press('Escape')
+      await page.goBack() // the RMS form is a page now: back to the landing
       await page.getByRole('button', { name: lang === 'en' ? 'New intervention' : 'Nova intervencija', exact: true }).click()
       await page.waitForSelector('#int-location', { timeout: 8000 })
       await page.waitForTimeout(500)

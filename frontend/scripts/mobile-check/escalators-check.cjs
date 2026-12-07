@@ -125,7 +125,7 @@ const word = lang === 'hr' ? /dizal/i : /\belevator/i // wording that must NOT a
 
     // ---- New RMS from the escalator card
     await card(page, 'Esk 1').getByRole('button', { name: L.actions.newRms }).click()
-    const rms = page.getByRole('dialog')
+    const rms = page.getByTestId('rms-form-page') // the RMS form is a page (no longer a dialog)
     await rms.waitFor({ timeout: 5000 })
     await page.waitForTimeout(500)
     const rmsText = await rms.innerText()

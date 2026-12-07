@@ -74,7 +74,8 @@
     "stats": "Statistics",
     "superadminDashboard": "Dashboard",
     "companies": "Companies",
-    "calendar": "Calendar"
+    "calendar": "Calendar",
+    "drafts": "Drafts"
   },
   "breadcrumb": {
     "superadmin": "Superadmin",

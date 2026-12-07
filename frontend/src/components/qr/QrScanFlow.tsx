@@ -3,11 +3,10 @@ import { ClipboardList, Eye, MapPin, QrCode, Wrench } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-import InterventionCreateModal from '../interventions/InterventionCreateModal'
-import RmsCreateModal from '../rms/RmsCreateModal'
 import { Button } from '../ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../ui/dialog'
 import { parseScannedCode } from '../../lib/qrScan'
+import { interventionNewPath, rmsNewPath } from '../../lib/drafts/draftPaths'
 import { unitCtx, unitTypeOf } from '../../lib/units'
 import QrOpenFaults from '../findings/QrOpenFaults'
 import { UnitTypeBadge } from '../units/UnitTypeBadge'
@@ -116,8 +115,6 @@ function QrScanFlow() {
 
   const [scanned, setScanned] = useState<Scanned | null>(null)
   const [sheetOpen, setSheetOpen] = useState(false)
-  const [rmsOpen, setRmsOpen] = useState(false)
-  const [interventionOpen, setInterventionOpen] = useState(false)
 
   // A route change closes the scanner (the camera must never stay on in the background); so does hiding the tab
   useEffect(() => {
@@ -139,8 +136,9 @@ function QrScanFlow() {
 
   const startModal = (kind: 'rms' | 'intervention') => {
     setSheetOpen(false)
-    if (kind === 'rms') setRmsOpen(true)
-    else setInterventionOpen(true)
+    if (!scanned) return
+    const preset = { locationId: scanned.locationId, elevatorId: scanned.elevatorId }
+    navigate(kind === 'rms' ? rmsNewPath(preset) : interventionNewPath(preset))
   }
 
   const viewElevator = () => {
@@ -226,23 +224,6 @@ function QrScanFlow() {
           </div>
         </DialogContent>
       </Dialog>
-
-      {!isViewer && scanned ? (
-        <>
-          <RmsCreateModal
-            open={rmsOpen}
-            onOpenChange={setRmsOpen}
-            presetLocationId={scanned.locationId}
-            presetElevatorId={scanned.elevatorId}
-          />
-          <InterventionCreateModal
-            open={interventionOpen}
-            onOpenChange={setInterventionOpen}
-            presetLocationId={scanned.locationId}
-            presetElevatorId={scanned.elevatorId}
-          />
-        </>
-      ) : null}
     </>
   )
 }

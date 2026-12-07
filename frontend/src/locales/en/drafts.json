@@ -1,0 +1,58 @@
+{
+  "title": "Drafts",
+  "description": "Reports you started but have not sent yet. They are kept on this phone only.",
+  "toast": {
+    "saved": "Saved as a draft",
+    "notFound": "This draft no longer exists.",
+    "deleted": "Draft deleted"
+  },
+  "status": {
+    "autosave": "Your entries are saved automatically as a draft on this device.",
+    "saved": "Saved as a draft · {{ago}}",
+    "justNow": "just now",
+    "secondsAgo_one": "{{count}} s ago",
+    "secondsAgo_other": "{{count}} s ago",
+    "unavailable": "Draft is not saved on this device (storage unavailable). Finish and send this report now.",
+    "photosDropped": "Draft saved without the photos: this device has no more room. Send the report soon."
+  },
+  "actions": {
+    "back": "Back",
+    "backHint": "Back keeps your draft."
+  },
+  "kind": {
+    "rms": "RMS",
+    "intervention": "Intervention"
+  },
+  "card": {
+    "noLocation": "No location chosen yet",
+    "date": "Date: {{date}}",
+    "lastEdited": "Last edited {{ago}}",
+    "justNow": "just now",
+    "progress": "{{done}} of {{total}} steps done",
+    "photos_one": "{{count}} photo",
+    "photos_other": "{{count}} photos",
+    "open": "Continue",
+    "delete": "Delete"
+  },
+  "delete": {
+    "title": "Delete this draft?",
+    "description": "The half-filled report, signatures and photos will be removed from this phone. This cannot be undone.",
+    "confirm": "Delete draft",
+    "cancel": "Keep draft"
+  },
+  "empty": {
+    "title": "No drafts",
+    "description": "When you start an RMS or intervention and leave it unfinished, it appears here."
+  },
+  "unavailable": {
+    "title": "Drafts are not available",
+    "description": "This browser does not allow storing drafts on the device."
+  },
+  "loadFailed": "Could not read the drafts from this device.",
+  "loading": "Loading draft...",
+  "home": {
+    "title": "Unfinished drafts",
+    "open": "Open drafts"
+  },
+  "badge": "{{count}} drafts"
+}

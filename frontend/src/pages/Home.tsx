@@ -18,6 +18,7 @@ import { cn } from '../lib/utils'
 import useAuthStore from '../store/authStore'
 import { getLocale } from '../i18n'
 import TodayCard from '../components/home/TodayCard'
+import DraftsCard from '../components/home/DraftsCard'
 import AwaitingClientCard from '../components/signature/AwaitingClientCard'
 import GetStartedCard from '../components/import/GetStartedCard'
 import SignupWelcomeCard from '../components/onboarding/SignupWelcomeCard'
@@ -322,6 +323,8 @@ function Home() {
       ) : null}
 
       <TodayCard summary={summary} language={i18n.language} />
+
+      <DraftsCard />
 
       <RmsDeadlinesCard />
       <WarrantiesCard />

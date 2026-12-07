@@ -75,10 +75,10 @@ const hashOf = (page) => new URL(page.url()).hash
           check(`${tag}: New RMS and New intervention are large touch targets`, (await newRms.count()) === 1 && (await newInt.count()) === 1 && (await newRms.boundingBox()).height >= 44 && (await newInt.boundingBox()).height >= 44)
           check(`${tag}: QR labels + overflow menu only for admin`, role === 'admin' ? (await qrBtn.count()) === 1 && (await more.count()) === 1 : (await qrBtn.count()) === 0 && (await more.count()) === 0 && (await page.getByRole('button', { name: /QR/ }).count()) === 0)
           await newRms.click()
-          await page.getByRole('dialog').waitFor({ timeout: 5000 })
-          check(`${tag}: New RMS opens the form dialog`, await page.getByRole('dialog').isVisible())
-          await page.keyboard.press('Escape')
-          await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
+          await page.getByTestId('rms-form-page').waitFor({ timeout: 5000 })
+          check(`${tag}: New RMS opens the form page with the location preset`, new URL(page.url()).pathname === '/dashboard/rms/new' && new URL(page.url()).searchParams.get('location') === '1')
+          await page.goBack()
+          await page.getByTestId('rms-form-page').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
         }
         if (role === 'admin') {
           check(`${tag}: overflow menu button has an aria-label`, (await more.getAttribute('aria-label')) === L.actions.more)
@@ -101,10 +101,10 @@ const hashOf = (page) => new URL(page.url()).hash
         check(`${tag}: no horizontal overflow (elevators)`, !(await overflow(page)))
         if (role !== 'viewer') {
           await page.getByTestId('elevator-card').first().getByRole('button', { name: L.actions.newRms }).click()
-          await page.getByRole('dialog').waitFor({ timeout: 5000 })
-          check(`${tag}: elevator card New RMS opens the dialog`, true)
-          await page.keyboard.press('Escape')
-          await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
+          await page.getByTestId('rms-form-page').waitFor({ timeout: 5000 })
+          check(`${tag}: elevator card New RMS opens the form page with the elevator preset`, new URL(page.url()).searchParams.get('elevator') !== null)
+          await page.goBack()
+          await page.getByTestId('rms-form-page').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {})
         } else {
           check(`${tag}: viewer: no New RMS / intervention buttons on elevator cards`, (await page.getByTestId('elevator-card').getByRole('button').filter({ hasText: /RMS|interven/i }).count()) === 0)
         }

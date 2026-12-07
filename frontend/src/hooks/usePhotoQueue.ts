@@ -5,6 +5,7 @@ import { ImageProcessError, processImage } from '../lib/imagePipeline'
 import { newClientRequestId, uploadInterventionPhoto } from '../lib/photoUpload'
 import { isNetworkFailure } from '../lib/offline/enqueue'
 import type { PhotoKind } from '../types/intervention'
+import type { DraftPhoto } from '../lib/drafts/draftCore'
 
 export const MAX_PHOTOS_PER_FORM = 20
 
@@ -173,6 +174,47 @@ export function usePhotoQueue() {
     []
   )
 
+  /** Draft autosave: every photo that has its compressed blob (kept as Blob, not base64). */
+  const draftSnapshot = useCallback(
+    (): DraftPhoto[] =>
+      itemsRef.current
+        .filter((item): item is PhotoItem & { blob: Blob } => item.blob !== null)
+        .map((item) => ({
+          id: item.id,
+          clientRequestId: item.clientRequestId,
+          blob: item.blob,
+          kind: item.kind,
+          caption: item.caption,
+          takenAt: item.takenAt,
+          originalBytes: item.originalBytes,
+          finalBytes: item.finalBytes,
+        })),
+    []
+  )
+
+  /** Puts photos of a saved draft back as ready (already compressed, so processImage is not run again). */
+  const restore = useCallback(
+    (saved: DraftPhoto[]) => {
+      if (saved.length === 0) return
+      const restored: PhotoItem[] = saved.map((photo) => ({
+        id: photo.id,
+        previewUrl: URL.createObjectURL(photo.blob),
+        status: 'ready',
+        progress: 0,
+        error: null,
+        kind: photo.kind,
+        caption: photo.caption,
+        blob: photo.blob,
+        takenAt: photo.takenAt,
+        clientRequestId: photo.clientRequestId,
+        originalBytes: photo.originalBytes,
+        finalBytes: photo.finalBytes,
+      }))
+      commit([...itemsRef.current, ...restored])
+    },
+    [commit]
+  )
+
   const busy = items.some((item) => item.status === 'processing' || item.status === 'uploading')
-  return { items, addFiles, remove, setKind, setCaption, uploadAll, reset, busy, snapshot }
+  return { items, addFiles, remove, setKind, setCaption, uploadAll, reset, busy, snapshot, draftSnapshot, restore }
 }

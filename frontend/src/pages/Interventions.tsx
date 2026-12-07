@@ -10,7 +10,7 @@ import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
 import DataTable from '../components/table/DataTable'
 import EmptyState from '../components/ui/empty-state'
-import InterventionCreateModal from '../components/interventions/InterventionCreateModal'
+import { interventionNewPath } from '../lib/drafts/draftPaths'
 import usePersistedListState, { useSavedListState } from '../hooks/usePersistedListState'
 import { useFindingsRole } from '../lib/findings'
 import InterventionPhotosDialog from '../components/interventions/InterventionPhotosDialog'
@@ -59,7 +59,6 @@ function Interventions() {
   const [searchParams, setSearchParams] = useSearchParams()
   const initialParams = useMemo(() => searchParams, [searchParams])
   const isViewer = useFindingsRole() === 'viewer'
-  const [createOpen, setCreateOpen] = useState(false)
   // Remembered per user (localStorage); query params in the URL win over the saved state.
   const saved = useSavedListState<InterventionsListState>('interventions', ['date_from', 'date_to', 'technician', 'status', 'signature'])
   const [dateFrom, setDateFrom] = useState(() => initialParams.get('date_from') ?? saved.dateFrom ?? '')
@@ -420,7 +419,7 @@ function Interventions() {
               description={t('interventions:interventions.emptyHint')}
               action={
                 isViewer ? undefined : (
-                  <Button size="sm" onClick={() => setCreateOpen(true)}>
+                  <Button size="sm" onClick={() => navigate(interventionNewPath())}>
                     {t('interventions:interventions.emptyAction')}
                   </Button>
                 )
@@ -442,16 +441,6 @@ function Interventions() {
               : t('interventions:interventions.weCanTLoadInterventions')}
           </p>
         </Card>
-      ) : null}
-
-      {!isViewer ? (
-        <InterventionCreateModal
-          open={createOpen}
-          onOpenChange={(open) => {
-            setCreateOpen(open)
-            if (!open) handleFilter()
-          }}
-        />
       ) : null}
     </div>
   )

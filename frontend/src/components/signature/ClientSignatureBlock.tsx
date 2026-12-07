@@ -15,6 +15,10 @@ export type ClientSignatureValue = {
 export type ClientSignatureBlockHandle = {
   read: () => ClientSignatureValue
   clear: () => void
+  /** like read() but keeps the drawn signature even while "not present" is ticked (for drafts) */
+  snapshot: () => ClientSignatureValue
+  /** puts a saved value (draft) back: name, role, "not present" and the drawn signature (editable, locks nothing) */
+  restore: (value: ClientSignatureValue) => Promise<void>
 }
 
 type Props = {
@@ -22,32 +26,58 @@ type Props = {
   /** hide the "client not present" choice (used when collecting a late signature) */
   hideAbsent?: boolean
   idPrefix?: string
+  /** something changed (signature drawn/cleared, name, role, "not present"): used by the draft autosave */
+  onChange?: () => void
 }
 
 /**
  * Client part of the signing step: drawn signature + the signer's name and role (required), or "client not present - sign later".
  * Kept as one small component so the RMS / intervention dialogs only need to render it and call read().
  */
-const ClientSignatureBlock = forwardRef<ClientSignatureBlockHandle, Props>(({ disabled, hideAbsent, idPrefix = 'client' }, ref) => {
+const ClientSignatureBlock = forwardRef<ClientSignatureBlockHandle, Props>(({ disabled, hideAbsent, idPrefix = 'client', onChange }, ref) => {
   const { t } = useTranslation('signature')
   const { t: tCommon } = useTranslation('common')
   const padRef = useRef<SignaturePadHandle | null>(null)
   const [absent, setAbsent] = useState(false)
   const [name, setName] = useState('')
   const [role, setRole] = useState('')
+  // mirror of the three fields, updated synchronously, so read() (draft autosave) never sees a stale value inside a change handler
+  const valueRef = useRef({ absent: false, name: '', role: '' })
+  const update = (patch: Partial<typeof valueRef.current>) => {
+    valueRef.current = { ...valueRef.current, ...patch }
+    if (patch.absent !== undefined) setAbsent(patch.absent)
+    if (patch.name !== undefined) setName(patch.name)
+    if (patch.role !== undefined) setRole(patch.role)
+    onChange?.()
+  }
 
   useImperativeHandle(ref, () => ({
     read: () => ({
-      absent,
-      signature: absent ? null : padRef.current?.getPngDataUrl() || null,
-      name: name.trim(),
-      role: role.trim(),
+      absent: valueRef.current.absent,
+      signature: valueRef.current.absent ? null : padRef.current?.getPngDataUrl() || null,
+      name: valueRef.current.name.trim(),
+      role: valueRef.current.role.trim(),
+    }),
+    snapshot: () => ({
+      absent: valueRef.current.absent,
+      signature: padRef.current?.isEmpty() ? null : padRef.current?.getPngDataUrl() || null,
+      name: valueRef.current.name,
+      role: valueRef.current.role,
     }),
     clear: () => {
       padRef.current?.clear()
+      valueRef.current = { absent: false, name: '', role: '' }
       setAbsent(false)
       setName('')
       setRole('')
+    },
+    restore: async (value) => {
+      // draw first (the pad is visible and sized), then possibly hide it with "not present"
+      if (value.signature) await padRef.current?.restore(value.signature)
+      valueRef.current = { absent: value.absent, name: value.name, role: value.role }
+      setAbsent(value.absent)
+      setName(value.name)
+      setRole(value.role)
     },
   }))
 
@@ -61,7 +91,7 @@ const ClientSignatureBlock = forwardRef<ClientSignatureBlockHandle, Props>(({ di
             className="mt-1 h-4 w-4"
             checked={absent}
             disabled={disabled}
-            onChange={(event) => setAbsent(event.target.checked)}
+            onChange={(event) => update({ absent: event.target.checked })}
             data-testid="client-absent"
           />
           <span>
@@ -71,7 +101,7 @@ const ClientSignatureBlock = forwardRef<ClientSignatureBlockHandle, Props>(({ di
         </label>
       )}
       <div className={absent ? 'hidden' : 'space-y-3'}>
-        <SignaturePad ref={padRef} clearLabel={tCommon('actions.clear')} disabled={disabled} />
+        <SignaturePad ref={padRef} clearLabel={tCommon('actions.clear')} disabled={disabled} onChange={() => onChange?.()} />
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col justify-end gap-1">
             <label htmlFor={`${idPrefix}-signer-name`} className="text-sm font-medium text-zinc-700">
@@ -84,7 +114,7 @@ const ClientSignatureBlock = forwardRef<ClientSignatureBlockHandle, Props>(({ di
               autoComplete="off"
               placeholder={t('block.namePlaceholder')}
               disabled={disabled}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => update({ name: event.target.value })}
             />
           </div>
           <div className="flex flex-col justify-end gap-1">
@@ -98,7 +128,7 @@ const ClientSignatureBlock = forwardRef<ClientSignatureBlockHandle, Props>(({ di
               autoComplete="off"
               placeholder={t('block.rolePlaceholder')}
               disabled={disabled}
-              onChange={(event) => setRole(event.target.value)}
+              onChange={(event) => update({ role: event.target.value })}
             />
           </div>
         </div>

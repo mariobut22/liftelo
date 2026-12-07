@@ -101,13 +101,13 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
       for (let k = 0; k < n; k++) {
         if (k > 0) await page.click('div.fixed.bottom-4 button')
         await items.nth(k).click()
-        try { await page.waitForSelector(selector, { timeout: 2500 }); return true } catch { await page.keyboard.press('Escape').catch(() => {}) }
+        try { await page.waitForSelector(selector, { timeout: 2500 }); return true } catch { await page.keyboard.press('Escape').catch(() => {}); if (/\/(rms|interventions)\/new/.test(page.url())) { await page.goBack().catch(() => {}); await page.waitForTimeout(400) } }
       }
       return false
     }
     const sign = async () => {
-      await page.locator('[role=dialog] [data-testid=client-absent]').check()
-      const canvases = page.locator('[role=dialog] canvas')
+      await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=client-absent]').check()
+      const canvases = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) canvas')
       for (let c = 0; c < (await canvases.count()); c++) {
         if (!(await canvases.nth(c).isVisible())) continue
         await canvases.nth(c).scrollIntoViewIfNeeded()
@@ -116,12 +116,12 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
         await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 6 }); await page.mouse.move(b.x + b.width - 20, b.y + 30, { steps: 6 }); await page.mouse.up()
       }
     }
-    const submit = async () => { const b = page.locator('[role=dialog] button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
+    const submit = async () => { const b = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) button[type=submit]'); await b.scrollIntoViewIfNeeded(); await b.click() }
     const pickLocation = async (inputSel, formSel, minSelects) => {
       await page.fill(inputSel, 'Lokacija 2')
       await page.locator('li', { hasText: 'Lokacija 2' }).first().click().catch(() => {})
       await page.locator(inputSel).blur()
-      await page.waitForFunction((n) => document.querySelectorAll('[role=dialog] form select').length >= n, minSelects)
+      await page.waitForFunction((n) => document.querySelectorAll(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) form select').length >= n, minSelects)
       void formSel
     }
     const goOffline = () => page.evaluate(() => { window.__off = true; window.dispatchEvent(new Event('offline')) })
@@ -151,7 +151,7 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     check(`${role}: no summary before a location is chosen`, await page.locator('[data-testid=open-faults-summary]').count() === 0)
     await h.pickLocation('#rms-address', null, 2)
     await page.waitForSelector('[data-testid=open-faults-summary]')
-    check(`${role}: NO "prefill from last RMS" button`, await page.locator('[data-testid=prefill-rms]').count() === 0 && !(await page.locator('[role=dialog]').innerText()).includes(lang === 'hr' ? 'Predispuni iz zadnjeg RMS' : 'Prefill from last RMS'))
+    check(`${role}: NO "prefill from last RMS" button`, await page.locator('[data-testid=prefill-rms]').count() === 0 && !(await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])').innerText()).includes(lang === 'hr' ? 'Predispuni iz zadnjeg RMS' : 'Prefill from last RMS'))
     const summary = page.locator('[data-testid=open-faults-summary]')
     const titleKey = lang === 'hr' ? 'title_few' : 'title_other'
     check(`${role}: summary says how many open faults the location has ("${fmt(FND.rmsSummary[titleKey], { count: 2 })}")`, (await summary.innerText()).includes(fmt(FND.rmsSummary[titleKey], { count: 2 })), await summary.innerText())
@@ -165,17 +165,17 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     check(`${role}: summary sits ABOVE the elevator rows`, sumBeforeElevators)
     await shot('rms_summary')
     await overflow('RMS dialog')
-    const answers = page.locator('[role=dialog] [data-testid=rms-fault-answers]')
+    const answers = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=rms-fault-answers]')
     check(`${role}: each elevator with an open fault has its answer block (2)`, await answers.count() === 2)
-    check(`${role}: three answers per fault, none preselected`, await page.locator('[role=dialog] [data-testid=open-fault]').first().locator('input[type=radio]').count() === 3 && await page.locator('[role=dialog] [data-testid^=fault-answer-]:checked').count() === 0)
+    check(`${role}: three answers per fault, none preselected`, await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=open-fault]').first().locator('input[type=radio]').count() === 3 && await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid^=fault-answer-]:checked').count() === 0)
     check(`${role}: answers are "${FND.answers.still_present}" / "${FND.answers.waiting_part}" / "${FND.answers.in_progress}", NO "fixed" option`,
       (await answers.first().innerText()).includes(FND.answers.still_present) && (await answers.first().innerText()).includes(FND.answers.waiting_part) && (await answers.first().innerText()).includes(FND.answers.in_progress)
-      && await page.locator('[role=dialog] [data-testid=fault-fixed]').count() === 0)
-    check(`${role}: the page offers no way to resolve a fault in the RMS (no "fixed" wording)`, !/fixed in this visit|Popravljeno u ovom posjetu/i.test(await page.locator('[role=dialog]').innerText()))
+      && await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=fault-fixed]').count() === 0)
+    check(`${role}: the page offers no way to resolve a fault in the RMS (no "fixed" wording)`, !/fixed in this visit|Popravljeno u ovom posjetu/i.test(await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])').innerText()))
     await h.sign()
     await h.submit()
     await sleep(500)
-    check(`${role}: saving with unanswered faults is BLOCKED (dialog stays, nothing sent)`, await page.locator('[role=dialog]').count() === 1 && srv.posts.length === 0)
+    check(`${role}: saving with unanswered faults is BLOCKED (dialog stays, nothing sent)`, await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])').count() === 1 && srv.posts.length === 0)
     check(`${role}: toast says every open fault needs an answer`, (await h.toastText()).includes(fmt(FND.answers[lang === 'hr' ? 'toastMissing_few' : 'toastMissing_other'], { count: 2 })), await h.toastText())
     check(`${role}: both unanswered faults are highlighted inline with a message`, await page.locator('[data-unanswered=true]').count() === 2 && await page.locator('[data-testid=fault-answer-required]').count() === 2)
     await shot('rms_unanswered')
@@ -183,13 +183,13 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     check(`${role}: answering one fault clears only its highlight`, await page.locator('[data-unanswered=true]').count() === 1)
     await h.submit()
     await sleep(400)
-    check(`${role}: one fault still unanswered -> still blocked`, srv.posts.length === 0 && await page.locator('[role=dialog]').count() === 1)
+    check(`${role}: one fault still unanswered -> still blocked`, srv.posts.length === 0 && await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])').count() === 1)
     await answers.nth(1).locator('[data-testid=fault-answer-still_present]').check()
     check(`${role}: all answered -> no highlight left`, await page.locator('[data-unanswered=true]').count() === 0)
     await page.fill('input[name="items.1.comment"]', 'Typed by me')
     await shot('rms_answered')
     await h.submit()
-    await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
+    await page.waitForFunction(() => !document.querySelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])'), null, { timeout: 8000 }).catch(() => {})
     const rmsPost = srv.posts.find((p) => p.url === '/api/rms-visits')
     const rmsBody = rmsPost ? JSON.parse(rmsPost.body) : {}
     check(`${role}: RMS request carries one answer per fault [{3, waiting_part}, {4, still_present}] and the typed comment`, JSON.stringify(rmsBody.finding_updates) === JSON.stringify([{ finding_id: 3, action: 'waiting_part' }, { finding_id: 4, action: 'still_present' }]) && rmsBody.items?.[1]?.comment === 'Typed by me', JSON.stringify(rmsBody.finding_updates))
@@ -224,14 +224,14 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     check(`${role}: prefilling created nothing (no intervention POST)`, srv.posts.filter((p) => p.url === '/api/interventions').length === 0)
 
     // "This intervention resolves:" checkboxes under the elevator (Lift A has fault 3, Lift B fault 4)
-    const resolveBlocks = page.locator('[role=dialog] [data-testid=resolve-faults]')
+    const resolveBlocks = page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=resolve-faults]')
     check(`${role}: each elevator with an open fault shows "${FND.resolveList.title}" with a checkbox per fault`, await resolveBlocks.count() === 2 && (await resolveBlocks.first().innerText()).includes(FND.resolveList.title) && await resolveBlocks.first().locator('input[type=checkbox]').count() === 1 && await resolveBlocks.first().locator('input[type=checkbox]:checked').count() === 0)
-    check(`${role}: no radio "fixed / still present" answers in the intervention form any more`, await page.locator('[role=dialog] [data-testid=fault-fixed]').count() === 0)
+    check(`${role}: no radio "fixed / still present" answers in the intervention form any more`, await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=fault-fixed]').count() === 0)
     await shot('intervention_resolves')
     await resolveBlocks.first().locator('input[type=checkbox]').check()
     await h.sign()
     await h.submit()
-    await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
+    await page.waitForFunction(() => !document.querySelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])'), null, { timeout: 8000 }).catch(() => {})
     const intPost = srv.posts.find((p) => p.url === '/api/interventions')
     const intUpdates = intPost && /name="finding_updates"\r\n\r\n(.*)\r\n/.exec(intPost.body)
     check(`${role}: intervention request carries finding_updates [{3, fixed}] only for the ticked fault`, Boolean(intUpdates) && JSON.stringify(JSON.parse(intUpdates[1])) === JSON.stringify([{ finding_id: 3, action: 'fixed' }]), intUpdates ? intUpdates[1] : 'none')
@@ -242,13 +242,13 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await page.goto(BASE + '/dashboard/home', { waitUntil: 'networkidle' })
     check('RMS dialog opens (offline test)', await h.openFab('#rms-address'))
     await h.pickLocation('#rms-address', null, 2)
-    await page.waitForSelector('[role=dialog] [data-testid=rms-fault-answers]')
-    await page.locator('[role=dialog] [data-testid=rms-fault-answers]').nth(0).locator('[data-testid=fault-answer-in_progress]').check()
-    await page.locator('[role=dialog] [data-testid=rms-fault-answers]').nth(1).locator('[data-testid=fault-answer-still_present]').check()
+    await page.waitForSelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=rms-fault-answers]')
+    await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=rms-fault-answers]').nth(0).locator('[data-testid=fault-answer-in_progress]').check()
+    await page.locator(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page]) [data-testid=rms-fault-answers]').nth(1).locator('[data-testid=fault-answer-still_present]').check()
     await h.goOffline()
     await h.sign()
     await h.submit()
-    await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
+    await page.waitForFunction(() => !document.querySelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])'), null, { timeout: 8000 }).catch(() => {})
     check('offline: RMS saved on the device (toast), nothing sent', (await h.toastText()).includes(OFF.toast.saved) && srv.posts.filter((p) => p.url === '/api/rms-visits').length === 1 /* the online one from step 2a */)
     let items = await h.idbItems()
     check('outbox payload keeps the per-fault answers (works offline)', items.length === 1 && items[0].kind === 'rms' && JSON.stringify(items[0].payload.finding_updates) === JSON.stringify([{ finding_id: 3, action: 'in_progress' }, { finding_id: 4, action: 'still_present' }]), JSON.stringify(items.map((i) => i.payload.finding_updates)))
@@ -258,7 +258,7 @@ const INS = 'Potreban popravak - Dizalo u funkciji'
     await h.pickLocation('#int-location', null, 3)
     await h.sign()
     await h.submit()
-    await page.waitForFunction(() => !document.querySelector('[role=dialog]'), null, { timeout: 8000 }).catch(() => {})
+    await page.waitForFunction(() => !document.querySelector(':is([role=dialog],[data-testid=rms-form-page],[data-testid=intervention-form-page])'), null, { timeout: 8000 }).catch(() => {})
     items = await h.idbItems()
     check('outbox holds 1 RMS + 1 intervention', items.length === 2 && items.some((i) => i.kind === 'rms') && items.some((i) => i.kind === 'intervention'))
 
