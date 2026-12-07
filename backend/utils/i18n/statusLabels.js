@@ -8,6 +8,8 @@ const RMS_STATUS_KEYS = {
   'O.K.': 'ok',
   'Potreban popravak - Dizalo u funkciji': 'repairInService',
   'Potreban popravak - Dizalo nije u funkciji': 'repairOutOfService',
+  Intervencija: 'isolatedCase',
+  // earlier stored value of the same status (history rows are never rewritten)
   'Izolirani slučaj': 'isolatedCase',
   RIJESENO: 'resolved',
   'RIJEŠENO': 'resolved',

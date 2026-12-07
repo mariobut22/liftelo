@@ -21,7 +21,7 @@ import useAuthStore from '../store/authStore'
 import { filterRecords, updateInterventionStatus } from '../services/api'
 import { getLocale } from '../i18n'
 import { pdfUrl } from '../lib/pdf'
-import { INTERVENTION_STATUS_VALUES, RMS_STATUS, rmsStatusLabel } from '../lib/rmsStatus'
+import { INTERVENTION_STATUS_VALUES, LEGACY_ISOLATED_CASE, RMS_STATUS, rmsStatusLabel } from '../lib/rmsStatus'
 import WaitingToSendList from '../components/offline/WaitingToSendList'
 import SignatureStateBadge from '../components/signature/SignatureStateBadge'
 import ReportSignatureDialog from '../components/signature/ReportSignatureDialog'
@@ -38,6 +38,7 @@ const statusStyles: Record<string, string> = {
   [RMS_STATUS.repairInService]: 'bg-amber-100 text-amber-700',
   [RMS_STATUS.repairOutOfService]: 'bg-rose-100 text-rose-700',
   [RMS_STATUS.isolatedCase]: 'bg-sky-100 text-sky-700',
+  [LEGACY_ISOLATED_CASE]: 'bg-sky-100 text-sky-700',
 }
 
 interface InterventionsListState {

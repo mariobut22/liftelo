@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Status intervencije: šifra u bazi je sada `Intervencija`
+- **Tko:** project lead · **Mario:** "šifru u bazi prebaci u Intervencija, uredno". Vrijednost spremljena u `interventions.status` / `intervention_items.status` je `Intervencija` (prikaz: hr "Intervencija", en "Intervention"). Sudara li se s čime: ne, nijedan drugi status ni kod ne uspoređuje tu riječ (naziv dokumenta u `pdfFilename.js` je odvojena stvar).
+- Raniji spremljeni naziv `Izolirani slučaj` (samo moguće testne intervencije na stagingu) i dalje se čita kao isti status (`LEGACY_ISOLATED_CASE` u `lib/rmsStatus.ts`, ključ u `backend/utils/i18n/statusLabels.js`), bez migracije, jer su zapisi povijesti INSERT-only i ne prepisuju se. Nema produkcijskih podataka s tom vrijednošću (nije izdano).
+
 ## 2026-12-07 – Status "Izolirani slučaj" preimenovan u prikazu u "Intervencija"
 - **Tko:** project lead · **Mario:** prikazni naziv je samo "Intervencija" (en: "Intervention"). Vrijednost spremljena u bazi ostaje `Izolirani slučaj` (stabilna šifra, ne prevodi se; ništa se ne migrira). Mijenjaju se samo prijevodi `isolatedCase` u `frontend/src/locales/*/common.json` i `backend/locales/*/statuses.json`.
 

@@ -717,7 +717,7 @@ router.put('/:id/status', async (req, res) => {
     'O.K.',
     'Potreban popravak - Dizalo u funkciji',
     'Potreban popravak - Dizalo nije u funkciji',
-    'Izolirani slučaj'
+    'Intervencija'
   ];
 
   if (!allowed.includes(status)) {

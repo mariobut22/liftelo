@@ -8,8 +8,14 @@ export const RMS_STATUS = {
   repairInService: 'Potreban popravak - Dizalo u funkciji',
   repairOutOfService: 'Potreban popravak - Dizalo nije u funkciji',
   /** interventions only: an isolated case (rescue, inspection, unexplained stop that cleared after a reset); no repair needed, no fault created */
-  isolatedCase: 'Izolirani slučaj',
+  isolatedCase: 'Intervencija',
 } as const
+
+/** Earlier stored value of the same status (before it was renamed). History rows are never rewritten, so it is still read. */
+export const LEGACY_ISOLATED_CASE = 'Izolirani slučaj'
+
+export const isIsolatedCase = (status: string | null | undefined): boolean =>
+  status === RMS_STATUS.isolatedCase || status === LEGACY_ISOLATED_CASE
 
 export const RMS_STATUS_VALUES = [RMS_STATUS.ok, RMS_STATUS.repairInService, RMS_STATUS.repairOutOfService] as const
 
@@ -21,6 +27,7 @@ const LABEL_KEYS: Record<string, string> = {
   [RMS_STATUS.repairInService]: 'common:rmsStatus.repairInService',
   [RMS_STATUS.repairOutOfService]: 'common:rmsStatus.repairOutOfService',
   [RMS_STATUS.isolatedCase]: 'common:rmsStatus.isolatedCase',
+  [LEGACY_ISOLATED_CASE]: 'common:rmsStatus.isolatedCase',
 }
 
 /** Display label for an API status value in the active language; unknown values are shown unchanged. */

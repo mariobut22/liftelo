@@ -19,7 +19,7 @@ import { useFindings } from '../hooks/queries/useFindings'
 import { API_BASE_URL, getInterventionPhotos } from '../services/api'
 import { getLocale } from '../i18n'
 import { pdfUrl } from '../lib/pdf'
-import { RMS_STATUS, rmsStatusLabel } from '../lib/rmsStatus'
+import { LEGACY_ISOLATED_CASE, RMS_STATUS, rmsStatusLabel } from '../lib/rmsStatus'
 
 const formatDate = (value?: string | null) =>
   value ? new Date(value).toLocaleDateString(getLocale()) : '—'
@@ -29,6 +29,7 @@ const statusStyles: Record<string, string> = {
   [RMS_STATUS.repairInService]: 'bg-amber-100 text-amber-700',
   [RMS_STATUS.repairOutOfService]: 'bg-rose-100 text-rose-700',
   [RMS_STATUS.isolatedCase]: 'bg-sky-100 text-sky-700',
+  [LEGACY_ISOLATED_CASE]: 'bg-sky-100 text-sky-700',
 }
 
 /** Everything about one intervention in the app (no PDF needed): header, texts, photos, work table, signature, faults. */

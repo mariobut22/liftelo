@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { TFunction } from 'i18next'
 
 import { Badge } from '../../ui/badge'
-import { RMS_STATUS, rmsStatusLabel } from '../../../lib/rmsStatus'
+import { RMS_STATUS, isIsolatedCase, rmsStatusLabel } from '../../../lib/rmsStatus'
 import { cn } from '../../../lib/utils'
 
 export function RmsStatusBadge({ status, t }: { status: string | null | undefined; t: TFunction }) {
@@ -10,7 +10,7 @@ export function RmsStatusBadge({ status, t }: { status: string | null | undefine
   if (status === RMS_STATUS.ok) return <Badge className="bg-emerald-100 text-emerald-700">{rmsStatusLabel(t, status)}</Badge>
   if (status === RMS_STATUS.repairInService) return <Badge className="bg-amber-100 text-amber-700">{rmsStatusLabel(t, status)}</Badge>
   if (status === RMS_STATUS.repairOutOfService) return <Badge className="bg-rose-100 text-rose-700">{rmsStatusLabel(t, status)}</Badge>
-  if (status === RMS_STATUS.isolatedCase) return <Badge className="bg-sky-100 text-sky-700">{rmsStatusLabel(t, status)}</Badge>
+  if (isIsolatedCase(status)) return <Badge className="bg-sky-100 text-sky-700">{rmsStatusLabel(t, status)}</Badge>
   return <Badge variant="secondary">{status}</Badge>
 }
 
