@@ -63,6 +63,7 @@ Kad Mario pita "što imamo nerješeno", odgovori iz ovog popisa (kratko, po prio
 17. **Izdanje na produkciju:** priprema je u `docs/release-checklist.md` (redoslijed, migracije po popisu, env, smoke test, rollback). **Najveći rizik:** postojeće tvrtke s isteklim `trial_ends_at` bile bi odmah zaključane (read-only) nakon izdanja; prije izdanja treba odluka o grace/dodjeli razdoblja (točka 2 popisa). Hotfix PR #7 (sigurnost) preporuča se spojiti PRIJE velikog izdanja.
 
 18. **Istraživanja gotova (2026-11-06, `docs/business/research-*.md`):** offline, QR, fotografije, pravo/GDPR; čekaju Marijine odgovore (pravni subjekt, regija servera, SMTP, DPO) i odluku o redoslijedu gradnje. Pravna dokumentacija traži odvjetnika.
+- **Web liftelo.app (odgođeno, odluka Marija 2026-12-07):** nova verzija izgleda (žuti CTA, beton-siva) mu se ne sviđa; NE objavljivati. Izmjene stoje samo na grani `website-polish` (+ `docs/website-design-plan.md`, `docs/website-preview/`), nije spojeno u `develop`. Vratiti se kasnije uz Marijine upute o željenom stilu.
 
 ## Gotovo
 - **Čišćenje navigacije (develop/staging, 2026-11-21, čeka Marijin pogled):** grupirani bočni izbornik po ulozi, Profil/Aktivne sesije u izborniku računa, bez "Liftelo v2", oznaka firme bez izbornika dok je višefirmski rad isključen. Detalji: `docs/infrastructure.md` §21b.

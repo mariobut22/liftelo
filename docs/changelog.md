@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Web: redizajn odgođen (nije objavljen)
+· glavna sesija · Redizajn weba na grani `website-polish` nije prihvaćen i nije spojen u `develop`; javni web liftelo.app ostaje nepromijenjen. Bez promjena koda. Migracija `20261205_history_elevator_id.sql` pokrenuta na stagingu (rms_visit_items 39 redaka, 1 bez elevator_id; intervention_items 4, 0; findings 0).
+
 ## 2026-12-07 – Povijest vezana na stabilan ID dizala (zamjena privremene zaštite naziva)
 - **Tko:** coder · **Commit:** vidi `git log -- backend/utils/elevatorLink.js` · **Mario:** svako dizalo ima stabilan ID; povijest (RMS, intervencije, kvarovi) veže se na ID, pa preimenovanje ("D1" -> "Dizalo 1") nikad ne gubi povijest.
 - **Baza:** migracija `backend/migrations/20261205_history_elevator_id.sql` (ponovno pokretanje sigurno): `elevator_id INT NULL` + indeks `(company_id, elevator_id)` na `rms_visit_items` i `intervention_items`; backfill samo tog stupca gdje firma + lokacija + oznaka odgovaraju TOČNO JEDNOM dizalu (ostalo NULL); `findings.elevator_id` NULL-ovi se popunjavaju osim za kvarove potpisanih izvješća; izlaz: brojevi redaka bez id-a po tablici. Produkcija: `docs/production-migrations-2026-12d.sql` + `production-migrate` opcija `release_2026_12d` (poslije 12c; `docs/release-checklist.md` "IZDANJE 2026-12d"). **Popravak:** u paketu `docs/production-migrations-2026-12c.sql` jedna linija komentara bila je bez `--` (sintaksna greška koja bi zaustavila pokretanje na produkciji); sada je komentar.
