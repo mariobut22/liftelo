@@ -10,6 +10,7 @@
   },
   "meta": {
     "serial": "Serial no.",
+    "elevatorId": "Elevator ID #{{id}}",
     "control": "Control group",
     "door": "Cabin door",
     "lock": "Lock type",

@@ -197,7 +197,7 @@
       "confirmation_required": "Please confirm the action.",
       "current_password_incorrect": "The current password is incorrect.",
       "elevator_label_exists": "An elevator with this label already exists.",
-      "elevator_label_locked": "The label cannot be changed because the elevator has history (RMS, interventions, faults); the history is linked by label.",
+      "elevator_rename_unavailable": "Renaming elevators needs a pending database migration. Please try again later.",
       "email_exists": "A user with this email already exists.",
       "export_in_progress": "An export of your company is already running. Please wait a moment.",
       "export_rate_limited": "You exported recently. Please try again in a few minutes.",

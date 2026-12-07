@@ -25,6 +25,7 @@
     "address": "Address",
     "elevator": "Elevator",
     "serial": "Serial number",
+    "elevatorId": "Elevator ID",
     "controlGroup": "Control group",
     "cabinDoor": "Cabin door",
     "lock": "Lock type",

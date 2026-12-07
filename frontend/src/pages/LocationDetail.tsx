@@ -68,7 +68,6 @@ function LocationDetailPage() {
   const [isEditLocationOpen, setIsEditLocationOpen] = useState(false)
   const [isAddElevatorOpen, setIsAddElevatorOpen] = useState(false)
   const [elevatorToEdit, setElevatorToEdit] = useState<ElevatorRow | null>(null)
-  const [labelLockedByServer, setLabelLockedByServer] = useState(false) // the API answered 409 elevator_label_locked for the open dialog
   const [rmsPreset, setRmsPreset] = useState<Preset>(null)
   const [interventionPreset, setInterventionPreset] = useState<Preset>(null)
 
@@ -428,26 +427,18 @@ function LocationDetailPage() {
             mode="edit"
             open={elevatorToEdit !== null}
             onOpenChange={(open) => {
-              if (!open) { setElevatorToEdit(null); setLabelLockedByServer(false) }
+              if (!open) setElevatorToEdit(null)
             }}
             initial={editElevatorInitial}
-            labelLocked={Boolean(elevatorToEdit?.has_history) || labelLockedByServer}
+            elevatorId={elevatorToEdit?.id}
             pending={updateElevatorMutation.isPending}
             onSubmit={async (values) => {
               if (!elevatorToEdit) return
               try {
-                const { label: newLabel, ...rest } = values
-                // a locked label is never sent (the other fields stay saveable); the server refuses a rename once history exists
-                const labelChanged = !(elevatorToEdit.has_history || labelLockedByServer) && newLabel !== undefined && newLabel.trim() !== (elevatorToEdit.label ?? '').trim()
-                await updateElevatorMutation.mutateAsync({ id: elevatorToEdit.id, data: labelChanged ? { ...rest, label: newLabel } : rest })
+                await updateElevatorMutation.mutateAsync({ id: elevatorToEdit.id, data: { ...values } })
                 toast.success(t('locations:locationDetail.elevatorUpdated'))
                 setElevatorToEdit(null)
-                setLabelLockedByServer(false)
               } catch (err) {
-                if (err instanceof ApiError && err.code === 'elevator_label_locked') {
-                  setLabelLockedByServer(true) // the dialog now shows the inline hint and disables the label; other fields can be saved
-                  return
-                }
                 toast.error(err instanceof Error ? err.message : t('locations:locationDetail.failedUpdateElevator'))
               }
             }}

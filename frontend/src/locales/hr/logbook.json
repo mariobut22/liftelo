@@ -10,6 +10,7 @@
   },
   "meta": {
     "serial": "Serijski br.",
+    "elevatorId": "ID dizala #{{id}}",
     "control": "Upravljački sklop",
     "door": "Vrata kabine",
     "lock": "Tip brave",

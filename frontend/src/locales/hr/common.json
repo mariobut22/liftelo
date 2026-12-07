@@ -197,7 +197,7 @@
       "confirmation_required": "Potvrdite radnju.",
       "current_password_incorrect": "Trenutna lozinka nije ispravna.",
       "elevator_label_exists": "Dizalo s tom oznakom već postoji.",
-      "elevator_label_locked": "Naziv se ne može mijenjati jer dizalo ima povijest (RMS, intervencije, kvarovi); povijest je povezana po nazivu.",
+      "elevator_rename_unavailable": "Promjena naziva dizala čeka migraciju baze. Pokušajte kasnije.",
       "email_exists": "Korisnik s ovom e-mail adresom već postoji.",
       "export_in_progress": "Izvoz podataka vaše tvrtke već je u tijeku. Pričekajte trenutak.",
       "export_rate_limited": "Nedavno ste izvezli podatke. Pokušajte ponovno za nekoliko minuta.",

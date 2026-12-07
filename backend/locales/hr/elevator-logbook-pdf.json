@@ -25,6 +25,7 @@
     "address": "Adresa",
     "elevator": "Dizalo",
     "serial": "Serijski broj",
+    "elevatorId": "ID dizala",
     "controlGroup": "Upravljački sklop",
     "cabinDoor": "Vrata kabine",
     "lock": "Tip brave",

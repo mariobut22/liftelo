@@ -753,7 +753,7 @@ export function searchGlobal(query: string, signal?: AbortSignal): Promise<Globa
 }
 
 export function getLocationElevators(locationId: number) {
-  return apiFetch<Array<{ id: number; label: string; serial_number?: string | null; control_group_type?: string | null; cabin_door_type?: string | null; lock_type?: string | null; machine_room_key?: string | null; comment?: string | null; has_history?: boolean }>>(`/api/locations/${locationId}/elevators`)
+  return apiFetch<Array<{ id: number; label: string; serial_number?: string | null; control_group_type?: string | null; cabin_door_type?: string | null; lock_type?: string | null; machine_room_key?: string | null; comment?: string | null }>>(`/api/locations/${locationId}/elevators`)
 }
 
 export function createLocationElevator(locationId: number, payload: {
@@ -1188,6 +1188,8 @@ export interface CreateRmsPayload {
   notes_general?: string
   items: Array<{
     elevator_label: string
+    /** stable elevator id; the server verifies it (company + location) and falls back to the label when it is missing */
+    elevator_id?: number
     status:
       | 'O.K.'
       | 'Potreban popravak - Dizalo u funkciji'
@@ -1236,6 +1238,7 @@ export interface CreateInterventionPayload {
   status?: string
   elevator_items?: Array<{
     elevator_label: string
+    elevator_id?: number
     status?: string
     comment?: string
   }>

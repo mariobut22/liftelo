@@ -4,6 +4,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
 const db = require('../db');
+const { hasItemElevatorId, itemIdSql, itemsByCurrentLabel } = require('./elevatorLink');
 const { generateRMSDocumentName, documentNameToFilename } = require('./document-naming');
 const { getResolvedLanguage, getLocaleForLanguage } = require('./i18n/getResolvedLanguage');
 const { rmsStatusLabel } = require('./i18n/statusLabels');
@@ -65,19 +66,18 @@ async function generatePdfForRms(rmsId, companyId, options = {}) {
 
   if (rms.location_id) {
     const [elevatorRows] = await db.query(
-      'SELECT label FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC',
+      'SELECT id, label FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC',
       [rms.location_id, companyId]
     );
     elevators = elevatorRows || [];
 
     const [itemRows] = await db.query(
-      'SELECT elevator_label, status, comment FROM rms_visit_items WHERE visit_id = ? AND company_id = ?',
+      `SELECT elevator_label, ${itemIdSql('rms_visit_items', await hasItemElevatorId('rms_visit_items'))} AS elevator_id, status, comment
+       FROM rms_visit_items WHERE visit_id = ? AND company_id = ?`,
       [rms.id, companyId]
     );
-    latestVisitItemsByLabel = (itemRows || []).reduce((acc, item) => {
-      acc[item.elevator_label] = item;
-      return acc;
-    }, {});
+    // matched to the CURRENT elevators by id (survives renames); rows without an id by their label
+    latestVisitItemsByLabel = itemsByCurrentLabel(itemRows || [], elevators);
   }
 
   // Generiraj naziv dokumenta (s "/")

@@ -418,7 +418,7 @@ router.get('/:id', async (req, res) => {
     let findings = [];
     if (await hasFindingsTables()) {
       const [rows] = await db.query(
-        `SELECT DISTINCT f.id, f.elevator_label, f.severity, LEFT(f.description, 200) AS description
+        `SELECT DISTINCT f.id, COALESCE((SELECT el.label FROM elevators el WHERE el.id = f.elevator_id AND el.company_id = f.company_id), f.elevator_label) AS elevator_label, f.severity, LEFT(f.description, 200) AS description
          FROM finding_events e
          INNER JOIN findings f ON f.id = e.finding_id AND f.company_id = e.company_id
          WHERE e.company_id = ? AND e.work_order_id = ? AND e.event_type = 'work_order_created'

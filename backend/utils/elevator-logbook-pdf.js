@@ -133,7 +133,7 @@ async function generateLogbookPdf(data, companyId, { language: requested } = {})
     const e = data.elevator;
     const l = data.location;
     const info = [
-      [tr('labels.elevator'), e.label], [tr('labels.location'), l.name], [tr('labels.address'), l.address], [tr('labels.serial'), e.serial_number],
+      [tr('labels.elevator'), e.label], [tr('labels.location'), l.name], [tr('labels.serial'), e.serial_number], [tr('labels.elevatorId'), `#${e.id}`], [tr('labels.address'), l.address],
       [tr('labels.controlGroup'), e.control_group_type], [tr('labels.cabinDoor'), e.cabin_door_type], [tr('labels.lock'), e.lock_type],
       [tr('labels.rmsFrequency'), tr(`rmsFrequency.${[1, 2, 3].includes(l.rms_frequency) ? l.rms_frequency : 1}`)]
     ];

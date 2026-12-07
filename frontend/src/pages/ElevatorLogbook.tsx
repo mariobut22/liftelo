@@ -210,6 +210,7 @@ function ElevatorLogbookPage() {
     }
     const meta = [
       lb.elevator.serial_number ? `${t('meta.serial')}: ${lb.elevator.serial_number}` : null,
+      t('meta.elevatorId', { id: lb.elevator.id }),
       lb.elevator.control_group_type ? `${t('meta.control')}: ${lb.elevator.control_group_type}` : null,
       lb.elevator.cabin_door_type ? `${t('meta.door')}: ${lb.elevator.cabin_door_type}` : null,
       lb.elevator.lock_type ? `${t('meta.lock')}: ${lb.elevator.lock_type}` : null,

@@ -42,7 +42,7 @@ interface InterventionFormValues {
   notes: string
   date: string
   status: string
-  elevator_items: Array<{ elevator_label: string; status: string; comment: string } & FindingDraft>
+  elevator_items: Array<{ elevator_label: string; elevator_id?: number; status: string; comment: string } & FindingDraft>
 }
 
 interface InterventionCreateModalProps {
@@ -151,6 +151,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
     replace(
       (only ? [only] : elevators).map((elevator) => ({
         elevator_label: elevator.label,
+        elevator_id: elevator.id,
         status: 'O.K.',
         comment: '',
         ...emptyFindingDraft(),
@@ -184,7 +185,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
   const addOtherElevators = () => {
     showAllRef.current = true
     setShowAllElevators(true)
-    append(hiddenElevators.map((elevator) => ({ elevator_label: elevator.label, status: 'O.K.', comment: '', ...emptyFindingDraft() })))
+    append(hiddenElevators.map((elevator) => ({ elevator_label: elevator.label, elevator_id: elevator.id, status: 'O.K.', comment: '', ...emptyFindingDraft() })))
   }
 
   useEffect(() => {
@@ -269,6 +270,7 @@ function InterventionCreateModal({ open, onOpenChange, presetLocationId, presetE
       status: values.status || undefined,
       elevator_items: values.elevator_items.map((item) => ({
         elevator_label: item.elevator_label,
+        ...(item.elevator_id ? { elevator_id: item.elevator_id } : {}),
         status: item.status || 'O.K.',
         comment: item.comment || '',
       })),

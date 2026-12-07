@@ -10,6 +10,7 @@ const db = require('../db');
 const { SHARE_TOKEN_RE, hashShareToken } = require('../utils/shareLinks');
 const { createRateLimiter } = require('../utils/publicRateLimit');
 const { hasFindingsTables, DERIVED_SELECT } = require('../utils/findings');
+const { hasItemElevatorId, itemElevatorJoin, itemLabelSql, itemIdSql: itemIdSqlOrNull, groupRowsByElevator } = require('../utils/elevatorLink');
 
 const router = express.Router();
 
@@ -90,37 +91,42 @@ router.get('/:token', async (req, res) => {
     const companyName = company?.name ?? null;
 
     const [elevators] = await db.query(
-      'SELECT label FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC LIMIT 200',
+      'SELECT id, label FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC LIMIT 200',
       [locationId, companyId]
     );
 
-    // last RMS date per elevator label
+    // last RMS date per elevator: matched by elevator id, items without an id (legacy) by label
+    const rmsLinked = await hasItemElevatorId('rms_visit_items');
     const [lastRows] = await db.query(
-      `SELECT i.elevator_label AS label, DATE_FORMAT(MAX(DATE(v.visit_date)), '%Y-%m-%d') AS last_date
+      `SELECT ${itemIdSqlOrNull('i', rmsLinked)} AS elevator_id, i.elevator_label, DATE_FORMAT(MAX(DATE(v.visit_date)), '%Y-%m-%d') AS last_date
        FROM rms_visit_items i
        JOIN rms_visits v ON v.id = i.visit_id AND v.company_id = i.company_id
        WHERE v.location_id = ? AND v.company_id = ? AND i.company_id = ?
-       GROUP BY i.elevator_label`,
+       GROUP BY ${itemIdSqlOrNull('i', rmsLinked)}, i.elevator_label`,
       [locationId, companyId, companyId]
     );
-    const lastByLabel = new Map(lastRows.map((r) => [r.label, r.last_date]));
+    const lastByElevator = new Map();
+    for (const [elevatorId, rows] of groupRowsByElevator(lastRows, elevators)) {
+      const dates = rows.map((r) => r.last_date).filter(Boolean).sort();
+      lastByElevator.set(elevatorId, dates.length ? dates[dates.length - 1] : null);
+    }
     const frequency = [1, 2, 3].includes(Number(location.rms_frequency)) ? Number(location.rms_frequency) : 1;
 
     // open faults (derived state; resolved ones are not listed)
     let faults = [];
     if (await hasFindingsTables()) {
       const [rows] = await db.query(
-        `SELECT x.elevator_label, x.severity, DATE_FORMAT(x.created_at, '%Y-%m-%d') AS reported_on
+        `SELECT x.elevator_id, x.elevator_label, x.elevator_label_live, x.severity, DATE_FORMAT(x.created_at, '%Y-%m-%d') AS reported_on
          FROM (${DERIVED_SELECT}) x
          WHERE x.location_id = ? AND COALESCE(x.state, 'open') <> 'resolved'
          ORDER BY CASE x.severity WHEN 'out_of_service' THEN 0 WHEN 'in_service' THEN 1 ELSE 2 END ASC, x.created_at ASC, x.id ASC
          LIMIT ${LIST_LIMIT}`,
         [companyId, locationId]
       );
-      faults = rows.map((r) => ({ elevator: r.elevator_label, severity: r.severity, date: r.reported_on }));
+      faults = rows.map((r) => ({ elevator_id: r.elevator_id, elevator_label: r.elevator_label, elevator: r.elevator_label_live || r.elevator_label, severity: r.severity, date: r.reported_on }));
     }
     const faultCount = new Map();
-    for (const f of faults) faultCount.set(f.elevator, (faultCount.get(f.elevator) || 0) + 1);
+    for (const [elevatorId, own] of groupRowsByElevator(faults, elevators)) faultCount.set(elevatorId, own.length);
 
     // RMS visits (newest first) + their per-elevator status codes (no comments)
     const [visits] = await db.query(
@@ -135,7 +141,9 @@ router.get('/:token', async (req, res) => {
     const visitItems = new Map();
     if (visits.length > 0) {
       const [items] = await db.query(
-        'SELECT visit_id, elevator_label, status FROM rms_visit_items WHERE company_id = ? AND visit_id IN (?) ORDER BY elevator_label ASC',
+        `SELECT i.visit_id, ${itemLabelSql('i', 'ce', rmsLinked)} AS elevator_label, i.status FROM rms_visit_items i
+         ${itemElevatorJoin('i', 'ce', rmsLinked)}
+         WHERE i.company_id = ? AND i.visit_id IN (?) ORDER BY i.elevator_label ASC`,
         [companyId, visits.map((v) => v.id)]
       );
       for (const it of items) {
@@ -155,8 +163,11 @@ router.get('/:token', async (req, res) => {
     );
     const interventionItems = new Map();
     if (interventions.length > 0) {
+      const intLinked = await hasItemElevatorId('intervention_items');
       const [items] = await db.query(
-        'SELECT intervention_id, elevator_label, status FROM intervention_items WHERE company_id = ? AND intervention_id IN (?) ORDER BY elevator_label ASC',
+        `SELECT i.intervention_id, ${itemLabelSql('i', 'ce', intLinked)} AS elevator_label, i.status FROM intervention_items i
+         ${itemElevatorJoin('i', 'ce', intLinked)}
+         WHERE i.company_id = ? AND i.intervention_id IN (?) ORDER BY i.elevator_label ASC`,
         [companyId, interventions.map((i) => i.id)]
       );
       for (const it of items) {
@@ -170,12 +181,12 @@ router.get('/:token', async (req, res) => {
       location: { name: location.name, address: location.address || null },
       company: { name: companyName },
       elevators: elevators.map((e) => {
-        const last = lastByLabel.get(e.label) || null;
+        const last = lastByElevator.get(e.id) || null;
         return {
           label: e.label,
           last_rms_date: last,
           next_rms_month: last ? addMonths(last.slice(0, 7), frequency) : null,
-          open_faults: faultCount.get(e.label) || 0
+          open_faults: faultCount.get(e.id) || 0
         };
       }),
       rms_visits: visits.map((v) => {
@@ -198,7 +209,7 @@ router.get('/:token', async (req, res) => {
           elevators: items.map((x) => x.elevator)
         };
       }),
-      open_faults: faults,
+      open_faults: faults.map((f) => ({ elevator: f.elevator, severity: f.severity, date: f.date })),
       pdf_available: false
     });
   } catch (err) {

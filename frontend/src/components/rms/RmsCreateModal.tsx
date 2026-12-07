@@ -64,6 +64,8 @@ type RmsFormValues = {
   items: Array<
     {
       elevator_label: string
+      /** stable internal elevator id (history is linked to it; the label is only a snapshot) */
+      elevator_id?: number
       status: string
       comment: string
     } & FindingDraft
@@ -173,6 +175,7 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
     replace(
       (only ? [only] : elevators).map((elevator) => ({
         elevator_label: elevator.label,
+        elevator_id: elevator.id,
         status: 'O.K.',
         comment: '',
         ...emptyFindingDraft(),
@@ -209,7 +212,7 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
   const addOtherElevators = () => {
     showAllRef.current = true
     setShowAllElevators(true)
-    append(hiddenElevators.map((elevator) => ({ elevator_label: elevator.label, status: 'O.K.', comment: '', ...emptyFindingDraft() })))
+    append(hiddenElevators.map((elevator) => ({ elevator_label: elevator.label, elevator_id: elevator.id, status: 'O.K.', comment: '', ...emptyFindingDraft() })))
   }
 
   useEffect(() => {
@@ -291,6 +294,7 @@ function RmsCreateModal({ open, onOpenChange, presetLocationId, presetElevatorId
       notes_general: values.notes || undefined,
       items: values.items.map((item) => ({
         elevator_label: item.elevator_label,
+        ...(item.elevator_id ? { elevator_id: item.elevator_id } : {}),
         status: item.status as (typeof statusOptions)[number]['value'],
         comment: item.comment || '',
       })),

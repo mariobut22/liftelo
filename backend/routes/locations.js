@@ -5,7 +5,7 @@ const { geocodeAddress } = require('../utils/geocoding');
 const { isRmsExpected } = require('../utils/rms-expectations');
 const { isCompanyAdmin } = require('../utils/membership');
 const { ElevatorLimitError, assertCanAddElevators } = require('../utils/elevatorLimits');
-const { labelsWithHistory } = require('../utils/elevatorHistory');
+const { hasItemElevatorId, itemElevatorJoin, itemLabelSql, itemCurrentLabelSql, applyCurrentLabel } = require('../utils/elevatorLink');
 
 // Dohvati sve lokacije
 router.get('/', async (req, res) => {
@@ -121,11 +121,13 @@ router.get('/with-last-activity', async (req, res) => {
     let rmsItemsByVisit = {};
 
     if (rmsVisitIds.length) {
+      const rmsLinked = await hasItemElevatorId('rms_visit_items');
       const [items] = await db.query(
-        `SELECT visit_id, elevator_label, status
-         FROM rms_visit_items
-         WHERE visit_id IN (${rmsVisitIds.map(() => '?').join(',')})
-           AND company_id = ?`,
+        `SELECT i.visit_id, ${itemLabelSql('i', 'ce', rmsLinked)} AS elevator_label, i.status
+         FROM rms_visit_items i
+         ${itemElevatorJoin('i', 'ce', rmsLinked)}
+         WHERE i.visit_id IN (${rmsVisitIds.map(() => '?').join(',')})
+           AND i.company_id = ?`,
         [...rmsVisitIds, companyId]
       );
 
@@ -167,11 +169,13 @@ router.get('/with-last-activity', async (req, res) => {
     let interventionItemsByIntervention = {};
 
     if (interventionIds.length) {
+      const intLinked = await hasItemElevatorId('intervention_items');
       const [items] = await db.query(
-        `SELECT intervention_id, elevator_label, status
-         FROM intervention_items
-         WHERE intervention_id IN (${interventionIds.map(() => '?').join(',')})
-           AND company_id = ?`,
+        `SELECT i.intervention_id, ${itemLabelSql('i', 'ce', intLinked)} AS elevator_label, i.status
+         FROM intervention_items i
+         ${itemElevatorJoin('i', 'ce', intLinked)}
+         WHERE i.intervention_id IN (${interventionIds.map(() => '?').join(',')})
+           AND i.company_id = ?`,
         [...interventionIds, companyId]
       );
 
@@ -220,9 +224,7 @@ router.get('/:id/elevators', async (req, res) => {
       'SELECT * FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC',
       [locationId, companyId]
     );
-    // has_history: RMS / intervention / finding history is linked by label, so such an elevator cannot be renamed (PUT /api/elevators/:id)
-    const withHistory = rows.length ? await labelsWithHistory(companyId, locationId) : new Set();
-    res.json(rows.map((row) => ({ ...row, has_history: withHistory.has(String(row.label).trim().toLowerCase()) })));
+    res.json(rows);
   } catch (err) {
     console.error('Greška pri dohvaćanju dizala:', err);
     res.status(500).json({ error: 'Failed to load elevators' });
@@ -568,13 +570,16 @@ router.get('/:id/rms-visits/latest', async (req, res) => {
     }
 
     const visit = visits[0];
-    const [items] = await db.query(
-      `SELECT * FROM rms_visit_items
-       WHERE visit_id = ?
-         AND company_id = ?
-       ORDER BY elevator_label ASC`,
+    const linkPresent = await hasItemElevatorId('rms_visit_items');
+    const [itemRows] = await db.query(
+      `SELECT i.*, ${itemCurrentLabelSql('ce', linkPresent)} FROM rms_visit_items i
+       ${itemElevatorJoin('i', 'ce', linkPresent)}
+       WHERE i.visit_id = ?
+         AND i.company_id = ?
+       ORDER BY i.elevator_label ASC`,
       [visit.id, companyId]
     );
+    const items = itemRows.map(applyCurrentLabel);
 
     res.json({
       ...visit,

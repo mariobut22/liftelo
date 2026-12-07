@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { schemaReady, stateSql } = require('../utils/reportSignatures');
+const { hasItemElevatorId, itemElevatorJoin, itemLabelSql } = require('../utils/elevatorLink');
 
 const SIGNATURE_STATES = new Set(['unsigned', 'awaiting_client', 'completed', 'closed_without_client']);
 
@@ -85,11 +86,13 @@ router.post('/filter', async (req, res) => {
 
     if (type === 'intervencija' && Array.isArray(results) && results.length > 0) {
       const ids = results.map(row => row.id);
+      const linkPresent = await hasItemElevatorId('intervention_items');
       const [items] = await db.query(
-        `SELECT intervention_id, elevator_label, comment
-         FROM intervention_items
-         WHERE intervention_id IN (${ids.map(() => '?').join(',')})
-           AND company_id = ?`,
+        `SELECT it.intervention_id, ${itemLabelSql('it', 'ce', linkPresent)} AS elevator_label, it.comment
+         FROM intervention_items it
+         ${itemElevatorJoin('it', 'ce', linkPresent)}
+         WHERE it.intervention_id IN (${ids.map(() => '?').join(',')})
+           AND it.company_id = ?`,
         [...ids, companyId]
       );
 

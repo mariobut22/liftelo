@@ -8,6 +8,7 @@ const {
   prepareFindingUpdates, applyFindingFixedReports, notifyFindingReportedFixed, notifyFindingEvent, getCompanyLanguage
 } = require('../utils/findings');
 const { getCompanyRole } = require('../utils/membership');
+const { hasItemElevatorId, resolveItemElevators, itemElevatorJoin, itemLabelSql, itemCurrentLabelSql, applyCurrentLabel } = require('../utils/elevatorLink');
 
 const allowedStatuses = [
   'O.K.',
@@ -117,6 +118,11 @@ router.post('/', async (req, res) => {
       if (existing) return res.status(200).json({ id: existing.id, duplicate: true });
     }
 
+    // Stable elevator id of every item (verified against company + location; label-only requests are resolved by label). Nothing is written on error.
+    const linked = await resolveItemElevators(connection, companyId, location_id, items, 'rms_visit_items');
+    if (linked.error) return res.status(linked.error.status).json({ error: linked.error.error, code: linked.error.code });
+    const withElevatorId = await hasItemElevatorId('rms_visit_items');
+
     await connection.beginTransaction();
 
     // The visit belongs to the logged-in technician unless the caller names another member (needed so the technician can sign it)
@@ -147,13 +153,22 @@ router.post('/', async (req, res) => {
     const visitId = visitResult.insertId;
 
     const itemIds = new Map();
-    for (const item of items) {
-      const [itemResult] = await connection.query(
-        `INSERT INTO rms_visit_items (visit_id, elevator_label, status, comment, company_id)
-         VALUES (?, ?, ?, ?, ?)` ,
-        [visitId, item.elevator_label, item.status, item.comment || null, companyId]
-      );
+    const elevatorIdByLabel = new Map();
+    for (const [index, item] of items.entries()) {
+      const link = linked.resolved[index];
+      const [itemResult] = withElevatorId
+        ? await connection.query(
+          `INSERT INTO rms_visit_items (visit_id, elevator_label, elevator_id, status, comment, company_id)
+           VALUES (?, ?, ?, ?, ?, ?)` ,
+          [visitId, link.elevator_label, link.elevator_id, item.status, item.comment || null, companyId]
+        )
+        : await connection.query(
+          `INSERT INTO rms_visit_items (visit_id, elevator_label, status, comment, company_id)
+           VALUES (?, ?, ?, ?, ?)` ,
+          [visitId, item.elevator_label, item.status, item.comment || null, companyId]
+        );
       itemIds.set(item.elevator_label, itemResult.insertId);
+      if (link.elevator_id) elevatorIdByLabel.set(item.elevator_label, link.elevator_id);
     }
 
     if (prepared.findings.length > 0) {
@@ -164,7 +179,7 @@ router.post('/', async (req, res) => {
         locationName: ownedLocation.name,
         sourceType: 'rms_visit_item',
         clientRequestId,
-        entries: prepared.findings.map((f) => ({ ...f, source_id: itemIds.get(f.elevator_label) ?? null }))
+        entries: prepared.findings.map((f) => ({ ...f, elevator_id: elevatorIdByLabel.get(f.elevator_label) ?? null, source_id: itemIds.get(f.elevator_label) ?? null }))
       });
     }
 
@@ -223,10 +238,12 @@ router.get('/prefill/location/:id', async (req, res) => {
       [locationId, companyId]
     );
     if (!latest) return res.json({ found: false });
+    const linkPresent = await hasItemElevatorId('rms_visit_items');
     const [rows] = await db.query(
-      `SELECT i.elevator_label, i.comment, v.id AS visit_id
+      `SELECT ${itemLabelSql('i', 'ce', linkPresent)} AS elevator_label, i.comment, v.id AS visit_id
        FROM rms_visit_items i
        INNER JOIN rms_visits v ON v.id = i.visit_id AND v.company_id = i.company_id
+       ${itemElevatorJoin('i', 'ce', linkPresent)}
        WHERE v.location_id = ? AND v.company_id = ?
        ORDER BY v.created_at DESC, v.id DESC, i.id DESC
        LIMIT 500`,
@@ -261,12 +278,15 @@ router.get('/location/:id', async (req, res) => {
     }
 
     const visitIds = visits.map(visit => visit.id);
-    const [items] = await db.query(
-      `SELECT * FROM rms_visit_items
-       WHERE visit_id IN (${visitIds.map(() => '?').join(',')})
-         AND company_id = ?`,
+    const linkPresent = await hasItemElevatorId('rms_visit_items');
+    const [itemRows] = await db.query(
+      `SELECT i.*, ${itemCurrentLabelSql('ce', linkPresent)} FROM rms_visit_items i
+       ${itemElevatorJoin('i', 'ce', linkPresent)}
+       WHERE i.visit_id IN (${visitIds.map(() => '?').join(',')})
+         AND i.company_id = ?`,
       [...visitIds, companyId]
     );
+    const items = itemRows.map(applyCurrentLabel);
 
     const itemsByVisit = items.reduce((acc, item) => {
       acc[item.visit_id] = acc[item.visit_id] || [];
@@ -301,10 +321,14 @@ router.get('/:id', async (req, res) => {
       return res.status(404).json({ error: 'RMS visit not found', code: 'rms_not_found' });
     }
 
-    const [items] = await db.query(
-      'SELECT * FROM rms_visit_items WHERE visit_id = ? AND company_id = ?',
+    const linkPresent = await hasItemElevatorId('rms_visit_items');
+    const [itemRows] = await db.query(
+      `SELECT i.*, ${itemCurrentLabelSql('ce', linkPresent)} FROM rms_visit_items i
+       ${itemElevatorJoin('i', 'ce', linkPresent)}
+       WHERE i.visit_id = ? AND i.company_id = ?`,
       [visitId, companyId]
     );
+    const items = itemRows.map(applyCurrentLabel);
     res.json({
       ...visits[0],
       items

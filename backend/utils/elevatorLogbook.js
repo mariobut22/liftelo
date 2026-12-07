@@ -2,13 +2,15 @@
 // interventions, replaced parts, inspections, fire extinguishers, other records, findings, work orders, warranties) plus the derived
 // deadlines. Used by GET /api/elevators/:id/logbook (JSON) and /logbook/pdf. Nothing is stored here; every query filters by company_id.
 //
-// RMS visits / interventions belong to a LOCATION and list their elevators by label (rms_visit_items / intervention_items.elevator_label),
-// so the elevator's history = items of the same location with the same label (as the rest of the app does, e.g. QR lookup).
+// RMS visits / interventions belong to a LOCATION and list their elevators per item (rms_visit_items / intervention_items). The elevator's
+// history = items of the same location with the elevator's stable id (elevator_id); only items WITHOUT an id (legacy rows written before
+// migration 20261205, ambiguous or deleted elevators) fall back to the label snapshot. Renaming an elevator therefore never loses history.
 const db = require('../db');
 const { isRmsExpected } = require('./rms-expectations');
 const { effectiveDateSql } = require('./rmsOverviewSync');
 const { todayYmd, daysBetween, hasWarrantiesTable, SELECT_SQL: WARRANTY_SELECT, serialize: serializeWarranty } = require('./warranties');
 const { hasFindingsTables, DERIVED_SELECT, serializeFinding } = require('./findings');
+const { hasItemElevatorId, itemMatch } = require('./elevatorLink');
 const { hasElevatorRecordsTable, SELECT_SQL: RECORD_SELECT, serialize: serializeRecord } = require('./elevatorRecords');
 
 const DEFAULT_LIMIT = 20;
@@ -87,6 +89,8 @@ async function loadLogbook(companyId, elevatorId, { today = todayYmd(), limit = 
   if (!elevator) return null;
   const locationId = Number(elevator.location_id);
   const eff = effectiveDateSql('v');
+  const rmsLink = itemMatch('i', await hasItemElevatorId('rms_visit_items'), elevator);
+  const intLink = itemMatch('i', await hasItemElevatorId('intervention_items'), elevator);
 
   // --- RMS visits of this elevator
   const rmsRows = await safeQuery(
@@ -95,26 +99,26 @@ async function loadLogbook(companyId, elevatorId, { today = todayYmd(), limit = 
      FROM rms_visit_items i
      INNER JOIN rms_visits v ON v.id = i.visit_id AND v.company_id = i.company_id
      LEFT JOIN users u ON u.id = v.user_id
-     WHERE i.company_id = ? AND v.location_id = ? AND i.elevator_label = ?
+     WHERE i.company_id = ? AND v.location_id = ? AND ${rmsLink.sql}
      ORDER BY v.created_at DESC, v.id DESC
      LIMIT ${cap}`,
-    [companyId, locationId, elevator.label]
+    [companyId, locationId, ...rmsLink.params]
   );
   const rmsMonths = await safeQuery(
     `SELECT DATE_FORMAT(${eff}, '%Y-%m') AS m, COUNT(*) AS c
      FROM rms_visit_items i
      INNER JOIN rms_visits v ON v.id = i.visit_id AND v.company_id = i.company_id
-     WHERE i.company_id = ? AND v.location_id = ? AND i.elevator_label = ?
+     WHERE i.company_id = ? AND v.location_id = ? AND ${rmsLink.sql}
      GROUP BY DATE_FORMAT(${eff}, '%Y-%m')`,
-    [companyId, locationId, elevator.label]
+    [companyId, locationId, ...rmsLink.params]
   );
   const rmsTotal = rmsMonths.reduce((sum, r) => sum + Number(r.c), 0);
   const nextRms = computeNextRms({ frequency: elevator.rms_frequency, doneMonths: new Set(rmsMonths.map((r) => r.m).filter(Boolean)), today });
   const lastVisitDate = (await safeQuery(
     `SELECT DATE_FORMAT(MAX(${eff}), '%Y-%m-%d') AS d
      FROM rms_visit_items i INNER JOIN rms_visits v ON v.id = i.visit_id AND v.company_id = i.company_id
-     WHERE i.company_id = ? AND v.location_id = ? AND i.elevator_label = ?`,
-    [companyId, locationId, elevator.label]
+     WHERE i.company_id = ? AND v.location_id = ? AND ${rmsLink.sql}`,
+    [companyId, locationId, ...rmsLink.params]
   ))[0]?.d || null;
 
   // --- interventions of this elevator
@@ -123,15 +127,15 @@ async function loadLogbook(companyId, elevatorId, { today = todayYmd(), limit = 
             LEFT(n.description, 500) AS description, i.status, i.comment
      FROM intervention_items i
      INNER JOIN interventions n ON n.id = i.intervention_id AND n.company_id = i.company_id
-     WHERE i.company_id = ? AND n.location_id = ? AND i.elevator_label = ?
+     WHERE i.company_id = ? AND n.location_id = ? AND ${intLink.sql}
      ORDER BY n.created_at DESC, n.id DESC
      LIMIT ${cap}`,
-    [companyId, locationId, elevator.label]
+    [companyId, locationId, ...intLink.params]
   );
   const [interventionCount] = await safeQuery(
     `SELECT COUNT(*) AS c FROM intervention_items i INNER JOIN interventions n ON n.id = i.intervention_id AND n.company_id = i.company_id
-     WHERE i.company_id = ? AND n.location_id = ? AND i.elevator_label = ?`,
-    [companyId, locationId, elevator.label]
+     WHERE i.company_id = ? AND n.location_id = ? AND ${intLink.sql}`,
+    [companyId, locationId, ...intLink.params]
   );
 
   // --- work orders that include this elevator

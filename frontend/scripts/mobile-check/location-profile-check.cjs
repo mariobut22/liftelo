@@ -118,7 +118,7 @@ const hashOf = (page) => new URL(page.url()).hash
         }
         await shot('3-elevators')
 
-        // ---------- rename guard: the label of an elevator with history (RMS, interventions, faults) is locked in the edit dialog
+        // ---------- rename: any elevator can be renamed (history is linked by the stable elevator id); the id is shown read-only
         if (role === 'admin') {
           const C = require(`../../src/locales/${lang}/common.json`)
           const openEdit = async (label) => {
@@ -129,35 +129,15 @@ const hashOf = (page) => new URL(page.url()).hash
           const dlg = () => page.getByRole('dialog')
           const save = async () => { await dlg().locator('button[type=submit]').click(); await page.waitForTimeout(500) }
           mock.elevatorPuts.length = 0
-          // (a) elevator WITH history: label input disabled + hint BEFORE saving, other fields saveable, no label sent
           await openEdit('Lift A')
-          check(`${tag}: rename guard: label input is disabled for an elevator with history`, await dlg().locator('input').first().isDisabled())
-          check(`${tag}: rename guard: hint is visible (translated, role=status) and the label keeps its value`, (await dlg().getByTestId('elevator-label-locked').innerText()) === L.labelLockedHint && (await dlg().locator('input').first().inputValue()) === 'Lift A')
-          check(`${tag}: rename guard: dialog fits the viewport (no horizontal overflow)`, !(await overflow(page)))
-          await shot('3-elevators-edit-locked')
+          check(`${tag}: rename: the label input is enabled (no lock, no hint)`, !(await dlg().locator('input').first().isDisabled()) && (await dlg().getByTestId('elevator-label-locked').count()) === 0)
+          check(`${tag}: rename: read-only elevator ID line #11 with the translated "never changes" hint`, (await dlg().getByTestId('elevator-id-line').innerText()) === '#11' && (await dlg().innerText()).includes(L.elevatorIdHint) && (await dlg().innerText()).includes(L.elevatorIdLabel))
+          check(`${tag}: rename: dialog fits the viewport (no horizontal overflow)`, !(await overflow(page)))
+          await shot('3-elevators-edit')
+          await dlg().locator('input').first().fill('Dizalo A')
           await dlg().locator('input').nth(1).fill('SN-NEW-1')
           await save()
-          check(`${tag}: rename guard: saving sends the other fields WITHOUT label and closes the dialog`, mock.elevatorPuts.length === 1 && mock.elevatorPuts[0].id === 11 && !('label' in mock.elevatorPuts[0].body) && mock.elevatorPuts[0].body.serial_number === 'SN-NEW-1' && (await page.getByRole('dialog').count()) === 0, JSON.stringify(mock.elevatorPuts))
-          // (b) elevator WITHOUT history: label editable, no hint, new label is sent
-          mock.elevatorPuts.length = 0
-          await openEdit('Lift B')
-          check(`${tag}: rename guard: no history -> label input enabled and no hint`, !(await dlg().locator('input').first().isDisabled()) && (await dlg().getByTestId('elevator-label-locked').count()) === 0)
-          await dlg().locator('input').first().fill('Dizalo B')
-          await save()
-          check(`${tag}: rename guard: no history -> the new label is sent`, mock.elevatorPuts.length === 1 && mock.elevatorPuts[0].body.label === 'Dizalo B' && (await page.getByRole('dialog').count()) === 0, JSON.stringify(mock.elevatorPuts))
-          // (c) stale list without has_history: the API answers 409 -> inline message, label locked and restored, other fields still saveable
-          mock.setHideHistoryFlag(true)
-          await page.reload(); await page.getByTestId('location-header').waitFor(); await page.waitForTimeout(400) // refetch the list without has_history
-          mock.elevatorPuts.length = 0
-          await openEdit('Lift A')
-          check(`${tag}: rename guard (stale list): label is enabled before the server answers`, !(await dlg().locator('input').first().isDisabled()))
-          await dlg().locator('input').first().fill('Dizalo A')
-          await save()
-          check(`${tag}: rename guard (409): inline hint appears, label disabled and restored, dialog stays open`, (await dlg().getByTestId('elevator-label-locked').innerText()) === L.labelLockedHint && await dlg().locator('input').first().isDisabled() && (await dlg().locator('input').first().inputValue()) === 'Lift A' && mock.elevatorPuts.length === 1 && mock.elevatorPuts[0].body.label === 'Dizalo A')
-          await dlg().locator('input').nth(1).fill('SN-NEW-2')
-          await save()
-          check(`${tag}: rename guard (409): the other fields are then saved without the label`, mock.elevatorPuts.length === 2 && !('label' in mock.elevatorPuts[1].body) && mock.elevatorPuts[1].body.serial_number === 'SN-NEW-2' && (await page.getByRole('dialog').count()) === 0, JSON.stringify(mock.elevatorPuts))
-          mock.setHideHistoryFlag(false)
+          check(`${tag}: rename: saving sends the new label with the other fields and closes the dialog`, mock.elevatorPuts.length === 1 && mock.elevatorPuts[0].id === 11 && mock.elevatorPuts[0].body.label === 'Dizalo A' && mock.elevatorPuts[0].body.serial_number === 'SN-NEW-1' && (await page.getByRole('dialog').count()) === 0, JSON.stringify(mock.elevatorPuts))
           mock.elevatorPuts.length = 0
         }
 

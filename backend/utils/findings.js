@@ -148,6 +148,7 @@ const insertFindings = async (connection, { companyId, userId, locationId, locat
 // Latest event that carries a state wins (created_at, then id). All subqueries repeat the company_id filter.
 const DERIVED_SELECT = `
   SELECT f.*,
+    (SELECT el.label FROM elevators el WHERE el.id = f.elevator_id AND el.company_id = f.company_id) AS elevator_label_live,
     (SELECT e.state FROM finding_events e
       WHERE e.finding_id = f.id AND e.company_id = f.company_id AND e.state IS NOT NULL
       ORDER BY e.created_at DESC, e.id DESC LIMIT 1) AS state,
@@ -168,7 +169,8 @@ const serializeFinding = (row) => {
     location_id: row.location_id,
     location_name: row.location_name_live || row.location_name,
     elevator_id: row.elevator_id,
-    elevator_label: row.elevator_label,
+    // current label of the elevator when it is identified by id (survives renames); the stored label is the snapshot
+    elevator_label: row.elevator_label_live || row.elevator_label,
     source_type: row.source_type,
     source_id: row.source_id,
     description: row.description,

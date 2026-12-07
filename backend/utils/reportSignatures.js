@@ -104,10 +104,13 @@ async function buildContent(conn, type, companyId, row, { technician, client }) 
     if (!SIGNING_COLUMNS.has(key)) report[key] = value;
   }
 
-  const [items] = await conn.query(
+  const [itemRows] = await conn.query(
     `SELECT * FROM ${cfg.itemsTable} WHERE ${cfg.itemFk} = ? AND company_id = ? ORDER BY id ASC`,
     [row.id, companyId]
   );
+  // `elevator_id` (migration 20261205, a link column filled in AFTER signing by the backfill) is not part of the signed document: leaving it
+  // out keeps the hash of every already signed report unchanged. The signed content is the label snapshot, status and comment.
+  const items = itemRows.map(({ elevator_id: _elevatorId, ...rest }) => rest);
 
   const content = { type, report, items, technician: technician || null, client: client || null };
 

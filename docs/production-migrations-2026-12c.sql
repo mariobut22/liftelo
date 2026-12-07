@@ -10,7 +10,7 @@
 -- ---------------------------------------------------------------------------------------------
 -- >>> 20261204_elevator_records.sql
 -- ---------------------------------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS; indexes are part of the table definition). MySQL 8.4 / MariaDB.
+-- (bundle fix) CREATE TABLE IF NOT EXISTS; indexes are part of the table definition). MySQL 8.4 / MariaDB.
 -- Apply to staging with the staging-migrate workflow AFTER the deploy of the commit finished; production is run by Mario after a
 -- backup. Without the migration the rest of the app keeps working (the records API answers 503 elevator_records_unavailable, the
 -- logbook page shows RMS / interventions / findings / warranties but no records, search/calendar/home simply show none).

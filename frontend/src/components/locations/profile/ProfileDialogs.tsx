@@ -116,13 +116,13 @@ export function ElevatorFormDialog({
   pending,
   onSubmit,
   limitReached = null,
-  labelLocked = false,
+  elevatorId,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   mode: 'add' | 'edit'
-  /** edit mode: the elevator has RMS / intervention / fault history linked by label -> the label cannot be renamed */
-  labelLocked?: boolean
+  /** edit mode: the stable internal elevator id (read-only; history is linked to it, so renaming never loses history) */
+  elevatorId?: number
   initial: ElevatorFormValues
   /** add mode: the plan's elevator limit is full -> friendly message instead of the form */
   limitReached?: { limit: number; used: number } | null
@@ -135,10 +135,6 @@ export function ElevatorFormDialog({
   useEffect(() => {
     if (open) form.reset(initial)
   }, [open, initial, form])
-
-  useEffect(() => {
-    if (open && labelLocked) form.setValue('label', initial.label)
-  }, [open, labelLocked, initial.label, form])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -157,17 +153,15 @@ export function ElevatorFormDialog({
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={labelClass}>{t('locations:locationDetail.label')}</label>
-                <Input
-                  {...form.register('label', { required: true })}
-                  disabled={mode === 'edit' && labelLocked}
-                  aria-describedby={mode === 'edit' && labelLocked ? 'elevator-label-locked' : undefined}
-                />
-                {mode === 'edit' && labelLocked ? (
-                  <p id="elevator-label-locked" role="status" data-testid="elevator-label-locked" className="mt-1 text-xs text-amber-700">
-                    {t('locations:locationDetail.labelLockedHint')}
-                  </p>
-                ) : null}
+                <Input {...form.register('label', { required: true })} />
               </div>
+              {mode === 'edit' && elevatorId ? (
+                <div>
+                  <label className={labelClass}>{t('locations:locationDetail.elevatorIdLabel')}</label>
+                  <p data-testid="elevator-id-line" className="py-2 text-sm font-semibold text-zinc-900">#{elevatorId}</p>
+                  <p className="text-xs text-zinc-500">{t('locations:locationDetail.elevatorIdHint')}</p>
+                </div>
+              ) : null}
               <div>
                 <label className={labelClass}>{t('locations:locationDetail.serialNumber2')}</label>
                 <Input {...form.register('serial_number')} />

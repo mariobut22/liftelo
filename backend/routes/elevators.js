@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const db = require('../db');
 const { logAudit } = require('../utils/auditLog');
 const { getOpenForElevator } = require('../utils/findings');
-const { hasLabelHistory } = require('../utils/elevatorHistory');
+const { hasItemElevatorId, itemMatch } = require('../utils/elevatorLink');
 
 // ---- QR labels -------------------------------------------------------------------------------------------------
 // The QR code encodes https://<app>/q/<qr_token>. The token is an opaque random value (never the numeric id) and is
@@ -93,24 +93,26 @@ router.get('/by-qr/:token', async (req, res) => {
     if (!elevator) {
       return res.status(404).json({ error: 'QR code not found', code: 'qr_not_found' });
     }
-    // Recent history of this elevator (matched by label within its location, as the rest of the app does)
+    // Recent history of this elevator: matched by its stable id, rows without an id (legacy) by label within its location
+    const rmsMatch = itemMatch('i', await hasItemElevatorId('rms_visit_items'), elevator);
+    const intMatch = itemMatch('i', await hasItemElevatorId('intervention_items'), elevator);
     const [rmsRows] = await db.query(
       `SELECT v.id, v.visit_date AS date, v.created_at, i.status, i.comment
        FROM rms_visit_items i
        JOIN rms_visits v ON v.id = i.visit_id AND v.company_id = i.company_id
-       WHERE i.company_id = ? AND v.location_id = ? AND i.elevator_label = ?
+       WHERE i.company_id = ? AND v.location_id = ? AND ${rmsMatch.sql}
        ORDER BY v.created_at DESC, v.id DESC
        LIMIT 5`,
-      [companyId, elevator.location_id, elevator.label]
+      [companyId, elevator.location_id, ...rmsMatch.params]
     );
     const [interventionRows] = await db.query(
       `SELECT n.id, n.date, n.created_at, i.status, i.comment
        FROM intervention_items i
        JOIN interventions n ON n.id = i.intervention_id AND n.company_id = i.company_id
-       WHERE i.company_id = ? AND n.location_id = ? AND i.elevator_label = ?
+       WHERE i.company_id = ? AND n.location_id = ? AND ${intMatch.sql}
        ORDER BY n.created_at DESC, n.id DESC
        LIMIT 5`,
-      [companyId, elevator.location_id, elevator.label]
+      [companyId, elevator.location_id, ...intMatch.params]
     );
     const history = [
       ...rmsRows.map((row) => ({ ...row, source: 'rms' })),
@@ -257,18 +259,16 @@ router.put('/:id', async (req, res) => {
     if (!ownedElevator) {
       return res.status(404).json({ error: 'Elevator not found', code: 'elevator_not_found' });
     }
-    // The label is optional (omitted = unchanged). History (RMS, interventions, findings) is linked to the elevator by
-    // (location + label), so a real rename is refused once any history exists, BEFORE anything is written.
+    // The label is optional (omitted = unchanged). History is linked to the elevator by its stable id (not by the label), so renaming is
+    // always allowed; only an empty label and a label that another elevator of the location already has are refused, before anything is written.
     let newLabel = ownedElevator.label;
     if (label !== undefined) {
       const trimmed = typeof label === 'string' ? label.trim() : '';
       if (!trimmed) return res.status(400).json({ error: 'Label is required', code: 'label_required' });
       if (trimmed !== String(ownedElevator.label).trim()) {
-        if (await hasLabelHistory(companyId, ownedElevator.location_id, ownedElevator.label)) {
-          return res.status(409).json({
-            error: 'The label cannot be changed because the elevator has history (RMS, interventions, findings) linked by label',
-            code: 'elevator_label_locked'
-          });
+        // Until migration 20261205 ran, history is still linked by label only: a rename would detach it, so it waits for the migration.
+        if (!(await hasItemElevatorId('rms_visit_items')) || !(await hasItemElevatorId('intervention_items'))) {
+          return res.status(503).json({ error: 'Renaming elevators needs a pending database migration', code: 'elevator_rename_unavailable' });
         }
         const [[clash]] = await db.query(
           'SELECT id FROM elevators WHERE company_id = ? AND location_id = ? AND label = ? AND id <> ? LIMIT 1',

@@ -72,6 +72,8 @@ const ymd = (dt) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2,
     const { ctx, page } = await open('admin')
     await page.locator('[data-testid=logbook-page]').waitFor()
     check('header: elevator label', (await page.locator('[data-testid=logbook-title]').innerText()) === 'Lift A')
+    const logbookElevatorId = await page.locator('[data-testid=logbook-page]').getAttribute('data-elevator-id')
+    check('header: stable elevator ID shown next to the serial number ("Elevator ID #id" / "ID dizala #id", translated)', (await page.locator('[data-testid=logbook-header]').innerText()).includes(T.meta.elevatorId.replace('{{id}}', logbookElevatorId)), logbookElevatorId)
     check('header: title "Service logbook" and back link to the location', (await page.locator('[data-testid=logbook-back]').getAttribute('href')).includes('/dashboard/locations/1'))
     const banner = page.locator('[data-testid=logbook-banner]')
     check('banner: role=status, state expired (extinguisher expired 10 d ago)', (await banner.getAttribute('role')) === 'status' && (await banner.getAttribute('data-state')) === 'expired')

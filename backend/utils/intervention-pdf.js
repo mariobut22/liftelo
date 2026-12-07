@@ -2,6 +2,7 @@ const PDFDocument = require('pdfkit');
 const fs = require('fs');
 const path = require('path');
 const db = require('../db');
+const { hasItemElevatorId, itemIdSql, itemsByCurrentLabel } = require('./elevatorLink');
 const { getResolvedLanguage, getLocaleForLanguage } = require('./i18n/getResolvedLanguage');
 const { rmsStatusLabel } = require('./i18n/statusLabels');
 const { loadTranslations } = require('./i18n/loadTranslations');
@@ -21,20 +22,18 @@ async function generatePdfForIntervention(interventionData, pdfPath, companyId, 
 
   if (interventionData.location_id) {
     const [elevatorRows] = await db.query(
-      'SELECT label FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC',
+      'SELECT id, label FROM elevators WHERE location_id = ? AND company_id = ? ORDER BY label ASC',
       [interventionData.location_id, companyId]
     );
     elevators = elevatorRows || [];
 
     if (interventionData.intervention_id) {
       const [interventionItems] = await db.query(
-        'SELECT elevator_label, comment FROM intervention_items WHERE intervention_id = ? AND company_id = ?',
+        `SELECT elevator_label, ${itemIdSql('intervention_items', await hasItemElevatorId('intervention_items'))} AS elevator_id, comment
+         FROM intervention_items WHERE intervention_id = ? AND company_id = ?`,
         [interventionData.intervention_id, companyId]
       );
-      interventionItemsByLabel = (interventionItems || []).reduce((acc, item) => {
-        acc[item.elevator_label] = item;
-        return acc;
-      }, {});
+      interventionItemsByLabel = itemsByCurrentLabel(interventionItems || [], elevators);
     }
 
     const [visitRows] = await db.query(
@@ -45,13 +44,11 @@ async function generatePdfForIntervention(interventionData, pdfPath, companyId, 
     if (visitRows.length > 0) {
       const latestVisitId = visitRows[0].id;
       const [itemRows] = await db.query(
-        'SELECT elevator_label, status, comment FROM rms_visit_items WHERE visit_id = ? AND company_id = ?',
+        `SELECT elevator_label, ${itemIdSql('rms_visit_items', await hasItemElevatorId('rms_visit_items'))} AS elevator_id, status, comment
+         FROM rms_visit_items WHERE visit_id = ? AND company_id = ?`,
         [latestVisitId, companyId]
       );
-      latestVisitItemsByLabel = (itemRows || []).reduce((acc, item) => {
-        acc[item.elevator_label] = item;
-        return acc;
-      }, {});
+      latestVisitItemsByLabel = itemsByCurrentLabel(itemRows || [], elevators);
     }
   }
 
