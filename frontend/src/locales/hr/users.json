@@ -37,7 +37,7 @@
     "emptyHint": "Pozovite kolege putem obrasca iznad."
   },
   "toast": {
-    "inviteSuccess": "Pozivnica je poslana.",
+    "inviteSuccess": "Pozivnica je poslana. Ako ne stigne, provjerite spam.",
     "inviteError": "Poziv korisnika nije uspio.",
     "removeSuccess": "Korisnik je uklonjen.",
     "removeError": "Uklanjanje korisnika nije uspjelo."
@@ -167,7 +167,8 @@
     "revokeInviteConfirm": "Opozovi pozivnicu",
     "revokeInviteDone": "Pozivnica je opozvana.",
     "resendInvite": "Pošalji ponovno",
-    "resendInviteDone": "Pozivnica je ponovno poslana na {{email}}."
+    "resendInviteDone": "Pozivnica je ponovno poslana na {{email}}.",
+    "inviteSpamHint": "Ako osoba ne dobije mail pozivnice, neka provjeri mapu neželjene pošte (spam/junk). Pozivnicu možeš ponovno poslati iz popisa ispod."
   },
   "erase": {
     "title": "Izbrisati osobne podatke?",

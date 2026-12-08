@@ -206,6 +206,7 @@ function Users() {
             </Button>
           </div>
         </form>
+        <p className="mt-3 text-xs text-zinc-500">{t('users.inviteSpamHint')}</p>
         {inviteLink ? (
           <div className="mt-4 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
             <p>{t('users:users.inviteLinkNoEmail')}</p>
