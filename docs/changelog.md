@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – Instalirani PWA: app osjećaj, bez zumiranja stranice
+- **Tko:** project lead · **Mario:** na iPhoneu/Androidu instalirana aplikacija se ponašala kao web stranica (zumiranje).
+- Inline skripta u `frontend/index.html` prepoznaje instaliranu aplikaciju (`display-mode: standalone` ili `navigator.standalone`), dodaje `html.pwa-standalone` i zaključava viewport (`maximum-scale=1, user-scalable=no`). CSS u `src/index.css` (samo pod tom klasom): `touch-action: manipulation` (bez dvostrukog tapa), `overscroll-behavior: none` (bez rubber-banda/pull-to-refresh), bez označavanja teksta i long-press izbornika osim u poljima za unos (`input, textarea, select, [contenteditable], .select-text`). Obični preglednik ostaje nepromijenjen (zumiranje dopušteno zbog pristupačnosti). Provjereno Playwrightom s emuliranim `navigator.standalone`. **Treba test na pravom iPhoneu i Androidu** (PWA s početnog zaslona). Nema promjena backenda i baze.
+
 ## 2026-12-08 – HITNI popravak: pozivnica se slala svakih 10 sekundi (outbox petlja)
 - **Tko:** project lead · **Simptom:** Brevo log (253 retka) pokazao 122 maila na istu adresu, točno svakih ~10 s (interval workera), uzrokom iste pozivnice; dnevna kvota 300 se brzo trošila.
 - **Uzrok:** na stvarnoj bazi tablica `email_outbox` nema stupac `last_error` (vidi `liftelo.sql`). `markEmailSent` je zato nakon uspješnog slanja bacao grešku, a `markEmailFailed` isto, pa je redak ostao `sending`. `claimPendingEmails` je zatim svaki ciklus čitao natrag SVE retke `sending` s istim `locked_by` (pid) i slao ih ponovno, sve do restarta aplikacije.

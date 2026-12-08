@@ -27,6 +27,30 @@ body {
   overflow-x: hidden;
 }
 
+/* Installed PWA only (html.pwa-standalone is set in index.html): behave like an app, not a web page. Browser tabs are unchanged. */
+html.pwa-standalone {
+  touch-action: manipulation; /* no double-tap zoom */
+  -webkit-text-size-adjust: 100%;
+}
+html.pwa-standalone,
+html.pwa-standalone body {
+  overscroll-behavior: none; /* no rubber-band / pull-to-refresh at the page edges */
+}
+html.pwa-standalone body {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none; /* no long-press callout on links and images */
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.pwa-standalone input,
+html.pwa-standalone textarea,
+html.pwa-standalone select,
+html.pwa-standalone [contenteditable='true'],
+html.pwa-standalone .select-text {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 #root {
   width: 100%;
   max-width: 100vw;

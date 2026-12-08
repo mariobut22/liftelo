@@ -13,6 +13,19 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <title>Liftelo</title>
     <script>
+      /* Installed app (iPhone "Add to Home Screen", Android "Install"): app feel, no page zoom. Browser tabs stay zoomable
+         (accessibility). Sets html.pwa-standalone (see src/index.css) and locks the viewport scale. Keep in sync with docs/infrastructure.md. */
+      (function () {
+        try {
+          var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+          if (!standalone) return;
+          document.documentElement.classList.add('pwa-standalone');
+          var vp = document.querySelector('meta[name="viewport"]');
+          if (vp) vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+        } catch (e) {}
+      })();
+    </script>
+    <script>
       /* Theme before first paint (no flash). Keep in sync with src/lib/theme.ts. */
       (function () {
         try {
