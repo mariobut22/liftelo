@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<title>Liftelo – brošura</title>
+<style>
+@font-face{font-family:Inter;font-weight:400;src:url(fonts/inter-400.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:600;src:url(fonts/inter-600.woff2) format('woff2')}
+@font-face{font-family:Inter;font-weight:700;src:url(fonts/inter-700.woff2) format('woff2')}
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Inter,Arial,sans-serif;color:#0f172a;background:#fff}
+.page{position:relative;width:210mm;height:297mm;overflow:hidden;page-break-after:always;padding:16mm 16mm 14mm;background:#fff}
+.page:last-child{page-break-after:auto}
+.logo{height:9mm}
+.pill{display:inline-block;border:0.3mm solid #d4d4d8;border-radius:10mm;padding:1.6mm 4mm;font-size:8.5pt;font-weight:600;color:#3f3f46}
+h1{font-weight:700;letter-spacing:-0.03em;line-height:1.04;color:#0f172a}
+h2{font-weight:700;letter-spacing:-0.02em;font-size:25pt;line-height:1.1}
+.sub{color:#52525b;font-size:11.5pt;line-height:1.5;margin-top:3.5mm;max-width:150mm}
+.small{font-size:8pt;color:#71717a;line-height:1.5}
+.foot{position:absolute;left:16mm;right:16mm;bottom:10mm;display:flex;justify-content:space-between;font-size:8pt;color:#71717a;border-top:0.3mm solid #e4e4e7;padding-top:3mm}
+/* cover */
+.cover{background:#fafafa}
+.cover h1{font-size:46pt;margin-top:12mm;max-width:130mm}
+.cover .tag{margin-top:8mm;font-size:13pt;font-weight:600;color:#18181b}
+.phone{border-radius:6mm;border:0.5mm solid #18181b;background:#fff;overflow:hidden;box-shadow:0 3mm 8mm rgba(15,23,42,.18)}
+.phone img{display:block;width:100%}
+.cover .shot1,.cover .shot2{position:absolute;display:block;border-radius:6mm;border:0.6mm solid #18181b}
+.cover .shot1{right:18mm;bottom:-30mm;width:86mm}
+.cover .shot2{right:96mm;bottom:-52mm;width:66mm}
+/* page 2 */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:11mm}
+.card{border:0.3mm solid #e4e4e7;border-radius:4mm;padding:6.5mm 6.5mm;background:#fafafa}
+.card .n{display:inline-flex;width:8mm;height:8mm;border-radius:50%;background:#18181b;color:#fff;font-weight:700;font-size:10pt;align-items:center;justify-content:center}
+.card h3{font-size:16pt;font-weight:700;margin:4mm 0 2.5mm;letter-spacing:-0.01em}
+.card .bol{font-size:10.5pt;color:#71717a;line-height:1.5;margin-bottom:3mm;padding-left:3mm;border-left:0.6mm solid #d4d4d8}
+.card .rj{font-size:11pt;color:#27272a;line-height:1.55}
+.quote{margin-top:9mm;background:#18181b;color:#fff;border-radius:4mm;padding:7mm 8mm;font-size:14pt;font-weight:600;line-height:1.4}
+.quote span{color:#a1a1aa;font-weight:400;display:block;margin-top:2mm;font-size:9.5pt}
+/* page 3 */
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm;margin-top:10mm}
+.scr h4{font-size:12pt;font-weight:700;margin:3.5mm 0 1.5mm;letter-spacing:-0.01em}
+.scr p{font-size:9.4pt;color:#3f3f46;line-height:1.5}
+.scr .phone{width:100%;max-height:100mm;overflow:hidden}
+.scr .phone img{width:100%}
+.wide{display:grid;grid-template-columns:1.25fr 1fr;gap:8mm;margin-top:8mm;align-items:center}
+.wide .shot{border-radius:3mm;border:0.4mm solid #d4d4d8;overflow:hidden;box-shadow:0 2mm 6mm rgba(15,23,42,.12)}
+.wide .shot img{display:block;width:100%;height:50mm;object-fit:cover;object-position:top}
+/* page 4 */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm;margin-top:10mm}
+.plan{border:0.3mm solid #d4d4d8;border-radius:4mm;padding:6mm 5mm;background:#fff}
+.plan .name{font-size:13pt;font-weight:700}
+.plan .price{font-size:26pt;font-weight:700;letter-spacing:-0.03em;margin-top:3mm;line-height:1}
+.plan .per{font-size:8.5pt;color:#71717a;margin-top:1.5mm;margin-bottom:4mm}
+.plan ul{list-style:none;font-size:9.5pt;line-height:1.9;color:#27272a;border-top:0.3mm solid #e4e4e7;padding-top:3mm}
+.plan li:before{content:"";display:inline-block;width:1.6mm;height:1.6mm;border-radius:50%;background:#18181b;margin-right:2.5mm;vertical-align:middle}
+.incl{margin-top:6mm;font-size:9.5pt;color:#3f3f46;line-height:1.55}
+.trial{margin-top:6mm;border-radius:4mm;background:#f4f4f5;padding:5mm 6mm;font-size:9.5pt;line-height:1.55;color:#27272a}
+.trial b{font-size:11pt}
+.cta{margin-top:6mm;border-radius:4mm;background:#18181b;color:#fff;padding:8mm;display:flex;justify-content:space-between;align-items:center;gap:8mm}
+.cta .btn{display:inline-block;background:#fff;color:#18181b;font-weight:700;font-size:12pt;border-radius:2.5mm;padding:3.2mm 6mm}
+.cta p{font-size:9pt;color:#d4d4d8;line-height:1.5;margin-top:3mm;max-width:80mm}
+.cta .ct{text-align:right;font-size:10.5pt;line-height:1.7}
+.cta .ct small{display:block;color:#a1a1aa;font-size:8pt}
+</style>
+</head>
+<body>
+
+<!-- 1. naslovnica -->
+<section class="page cover">
+  <img class="logo" src="img/liftelo-lockup.svg" alt="Liftelo">
+  <div style="margin-top:14mm"><span class="pill">Za firme koje održavaju dizala</span></div>
+  <h1>Servis dizala bez papira. S&nbsp;mobitela.</h1>
+  <p class="sub" style="max-width:112mm">Servisi, intervencije i potpisani PDF izvještaji na jednom mjestu. Za firme koje održavaju dizala.</p>
+  <p class="tag">Liftelo. Manje papira, više reda.</p>
+  <img class="shot2" src="img/hr-phone-qr.png" alt="">
+  <img class="shot1" src="img/hr-phone-home.png" alt="">
+  <div class="foot" style="border:none;bottom:9mm;color:#18181b;font-weight:600"><span>liftelo.app</span><span></span></div>
+</section>
+
+<!-- 2. problem i rješenje -->
+<section class="page">
+  <img class="logo" src="img/liftelo-lockup.svg" alt="Liftelo" style="height:7mm">
+  <h2 style="margin-top:14mm">Od raspršenog papira do jednog mjesta.</h2>
+  <p class="sub">Četiri svakodnevna problema servisa dizala. I što Liftelo radi s njima.</p>
+  <div class="grid2">
+    <div class="card"><span class="n">1</span><h3>Papirnati nalozi</h3>
+      <div class="bol">Nalozi se pišu rukom, nose u vozilu i tipkaju još jednom u uredu.</div>
+      <div class="rj">Serviser skenira QR naljepnicu na dizalu i unos obavi na mobitelu. Unos radi i bez signala. Sprema se na mobitel i šalje kad ste opet online.</div></div>
+    <div class="card"><span class="n">2</span><h3>Nepregledni rokovi servisa</h3>
+      <div class="bol">Teško je znati što je sljedeće na redu i što kasni.</div>
+      <div class="rj">Liftelo prikazuje rokove za mjesečni servis (RMS) i godišnji pregled. Admini dobivaju obavijest 30 dana prije isteka roka zapisa u servisnoj knjižici.</div></div>
+    <div class="card"><span class="n">3</span><h3>Ručni PDF-ovi i izgubljeni izvještaji</h3>
+      <div class="bol">Izvještaji se slažu ručno i lako se izgube.</div>
+      <div class="rj">PDF izvještaj nastaje iz unesenih podataka, s Vašim logotipom. Nakon potpisa je zaključan i nosi broj dokumenta i kontrolni hash za provjeru.</div></div>
+    <div class="card"><span class="n">4</span><h3>Nepoznato stanje dizala po lokaciji</h3>
+      <div class="bol">Ne znate odmah koja zgrada ima otvoren kvar.</div>
+      <div class="rj">Svaka lokacija ima profil sa stanjem dizala, kvarovima i poviješću. Otvoreni kvarovi vide se na popisu lokacija i na karti.</div></div>
+  </div>
+  <div class="quote">Manje papira, više reda.<span>Jedan alat za servisere na terenu i za ured.</span></div>
+  <div class="foot"><span>Liftelo</span><span>liftelo.app</span></div>
+</section>
+
+<!-- 3. kako izgleda -->
+<section class="page">
+  <img class="logo" src="img/liftelo-lockup.svg" alt="Liftelo" style="height:7mm">
+  <h2 style="margin-top:12mm">Stvarni ekrani, napravljeni za teren.</h2>
+  <p class="sub" style="margin-top:2.5mm">Mobitel za servisere, računalo za ured.</p>
+  <div class="row3">
+    <div class="scr"><div class="phone"><img src="img/hr-phone-qr.png" alt=""></div>
+      <h4>Servis s mobitela</h4>
+      <p>Serviser skenira QR naljepnicu i otvara pravo dizalo. Ispuni RMS ili intervenciju, a klijent potpiše na ekranu. Bez signala se unos sprema na mobitel i šalje kasnije.</p></div>
+    <div class="scr"><div class="phone"><img src="img/hr-phone-location.png" alt=""></div>
+      <h4>Kvarovi do zatvaranja</h4>
+      <p>Svaki kvar je vezan za jedno dizalo i prati se do popravka: ponuda poslana, popravak u tijeku, riješeno. Serviser ga zatvara intervencijom, a povijest kvara se ne briše.</p></div>
+    <div class="scr"><div class="phone"><img src="img/hr-phone-report.png" alt=""></div>
+      <h4>Formalni PDF izvještaji</h4>
+      <p>Crno-bijeli PDF na A4, s Vašim logotipom. Potpisi servisera i klijenta s datumom i vremenom, broj dokumenta i kontrolni hash. Na hrvatskom ili engleskom.</p></div>
+  </div>
+  <div class="wide">
+    <div class="shot"><img src="img/hr-desk-home.png" alt=""></div>
+    <div class="scr"><h4 style="margin-top:0">Rokovi i servisna knjižica</h4>
+      <p>Početna ploča pokazuje što kasni i što uskoro ističe. Svako dizalo ima servisnu knjižicu: pregledi, aparati, zamijenjeni dijelovi, RMS, intervencije, kvarovi, radni nalozi i jamstva, s PDF-om za preuzimanje.</p></div>
+  </div>
+  <p class="small" style="margin-top:6mm">Ekrani prikazuju primjer podataka. Imena, tvrtke i adrese su izmišljene.</p>
+  <p class="small">I još: uvoz zgrada i dizala iz Excela, kalendar i ponavljajući radni nalozi, HR i EN.</p>
+  <div class="foot"><span>Liftelo</span><span>liftelo.app</span></div>
+</section>
+
+<!-- 4. paketi -->
+<section class="page">
+  <img class="logo" src="img/liftelo-lockup.svg" alt="Liftelo" style="height:7mm">
+  <h2 style="margin-top:12mm">Jednostavni paketi. Prema veličini tima i broju dizala.</h2>
+  <p class="sub" style="margin-top:2.5mm">Cijene su mjesečne i izražene <b>bez PDV-a</b>. Svaki paket počinje probnim razdobljem od 14 dana.</p>
+  <div class="plans">
+    <div class="plan"><div class="name">Starter</div><div class="price">149 €</div><div class="per">mjesečno, bez PDV-a</div>
+      <ul><li>Do 50 dizala</li><li>1 administrator</li><li>2 servisera</li></ul></div>
+    <div class="plan"><div class="name">Pro</div><div class="price">299 €</div><div class="per">mjesečno, bez PDV-a</div>
+      <ul><li>Do 200 dizala</li><li>2 administratora</li><li>5 servisera</li></ul></div>
+    <div class="plan"><div class="name">Corporate</div><div class="price">649 €</div><div class="per">mjesečno, bez PDV-a</div>
+      <ul><li>Neograničeno dizala</li><li>Neograničeno administratora</li><li>Neograničeno servisera</li></ul></div>
+  </div>
+  <p class="incl"><b>U svakom paketu neograničeno:</b> lokacije, RMS servisi, intervencije, radni nalozi, projekti, vozila i PDF izvještaji. Pregledavatelji (samo čitanje) ne ulaze u limit.</p>
+  <div class="trial"><b>Probno razdoblje 14 dana.</b> Isprobajte Liftelo sa svojim timom. Bez plaćenog paketa nakon probnog razdoblja aplikacija postaje samo za pregled; podaci ostaju dostupni za pregled i izvoz.</div>
+  <div class="cta">
+    <div><span class="btn">Zatražite rani pristup</span>
+      <p>Javna prijava još nije otvorena. Javite nam se i odgovorit ćemo Vam kad je otvorimo za Vašu tvrtku.</p></div>
+    <div class="ct"><small>E-mail</small>info@liftelo.app<small style="margin-top:2mm">Web</small>liftelo.app</div>
+  </div>
+  <div class="foot"><span>Liftelo. Manje papira, više reda.</span><span>liftelo.app</span></div>
+</section>
+</body></html>
