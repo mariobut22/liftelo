@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – Stranica pozivnice dobila Liftelo logo
+- **Tko:** project lead · Stranica `/accept-invite` prikazuje logo i naziv Liftelo iznad naslova te jači rub kartice, kao prijava. Samo frontend.
+
 ## 2026-12-08 – Popravak: link pozivnice (i reset lozinke, potvrda e-maila) vodio na login
 - **Tko:** project lead · **Uzrok:** pri učitavanju svake stranice aplikacija provjeri sesiju (`/api/login/check`); za neprijavljenog korisnika server vrati 401, a globalni `onUnauthorized` je tada uvijek preusmjeravao na `/login`, pa se javne stranice nisu mogle otvoriti bez sesije.
 - **Popravak:** `frontend/src/lib/publicPaths.ts` (javne rute: login, register, activate, accept-invite, reset-password, verify-email, /s/*); `services/authEvents.ts` i `store/authStore.ts` ne preusmjeravaju s tih ruta. Provjereno Playwrightom (mock 401): prije popravka `/accept-invite` → `/login`, nakon popravka ostaje; `/dashboard` i dalje → `/login`. Nema promjena backenda i baze.
