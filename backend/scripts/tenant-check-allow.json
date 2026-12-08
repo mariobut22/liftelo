@@ -1,6 +1,7 @@
 {
   "_comment": "Allowlist for backend/scripts/tenant-check.js. Every entry needs a reason. 'match' is a case-insensitive substring of the whitespace-normalised SQL (empty = every flagged statement in that file). Keep entries as narrow as possible; remove entries when the code they cover is removed (the checker reports stale entries).",
   "entries": [
+    { "file": "utils/companySignupProfile.js", "match": "SELECT * FROM company_signup_profile", "reason": "Superadmin companies list only (routes/superadmin.js is behind requireSuperadmin): all signup profiles, mapped by company id." },
     { "file": "utils/userSessions.js", "match": "FROM users WHERE id = ?", "reason": "Session user's own row (id from the authenticated session): is_active + session_epoch for the auth middleware; users is a global identity table." },
     { "file": "utils/userSessions.js", "match": "UPDATE users SET session_epoch", "reason": "Target user id: callers verified the target as a manageable member of req.companyId (routes/company-users.js, utils/passwordReset.js token owner, routes/users.js isManageableMember)." },
     { "file": "index.js", "match": "UPDATE users SET last_active_company_id", "reason": "Session user's own row after /api/switch-company verified a user_companies membership for that company." },

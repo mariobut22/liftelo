@@ -711,6 +711,7 @@ const safeAuditMetadata = (action, metadata) => {
   return safe;
 };
 
+const { getProfileForCompany } = require('./companySignupProfile');
 const getCompanyDetail = async (companyId, actorId) => {
   const [rows] = await db.query(COMPANY_OVERVIEW_ONE_SQL, [companyId]);
   if (!rows.length) return null;
@@ -773,8 +774,11 @@ const getCompanyDetail = async (companyId, actorId) => {
     );
   }
 
+  const signupProfile = await getProfileForCompany(companyId);
+
   return {
     ...overview,
+    signup_profile: signupProfile,
     total_elevators: Number(elevators?.cnt || 0),
     closure,
     elevator_usage: await getElevatorUsage(companyId),

@@ -78,7 +78,7 @@ function Register() {
       }
       await fetchSession()
       await fetchCompanies()
-      navigate('/dashboard', { replace: true })
+      navigate('/welcome', { replace: true })
     } catch (requestError) {
       const fallback = t('auth:register.registrationFailedCheckDetailsTry')
       // ApiError messages are already translated (by backend error code)

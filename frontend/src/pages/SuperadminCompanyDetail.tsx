@@ -229,6 +229,9 @@ function SuperadminCompanyPage() {
       : []),
   ] as const
 
+  const profile = company.signup_profile ?? null
+  const opt = (group: string, value: string | null) => (value ? t(`auth:welcomeSurvey.options.${group}.${value}`, { defaultValue: value }) : '—')
+
   const counts: Array<[string, number, LucideIcon]> = [
     [t('superadminDashboard.users'), company.total_users, Users],
     [t('superadminDashboard.locations'), company.total_locations, MapPin],
@@ -301,6 +304,26 @@ function SuperadminCompanyPage() {
             </Card>
           ))}
         </dl>
+
+        <Section title={t('companyDetail.signupProfile.title')}>
+          {profile ? <p className="mb-3 text-xs text-zinc-500">{t('companyDetail.signupProfile.answeredOn', { date: formatDate(profile.created_at) })}</p> : null}
+          {profile ? (
+            <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2" data-testid="signup-profile">
+              <Field label={t('companyDetail.signupProfile.elevators')}>{opt('elevators', profile.elevator_band)}</Field>
+              <Field label={t('companyDetail.signupProfile.technicians')}>{opt('technicians', profile.technician_band)}</Field>
+              <Field label={t('companyDetail.signupProfile.tools')}>{profile.current_tools.length ? profile.current_tools.map((v) => opt('tools', v)).join(', ') : '—'}</Field>
+              <Field label={t('companyDetail.signupProfile.needs')}>{profile.needs.length ? profile.needs.map((v) => opt('needs', v)).join(', ') : '—'}</Field>
+              <Field label={t('companyDetail.signupProfile.source')}>
+                {opt('source', profile.source)}
+                {profile.source_other ? ` (${profile.source_other})` : ''}
+              </Field>
+              <Field label={t('companyDetail.signupProfile.phone')}>{profile.phone || '—'}</Field>
+              <Field label={t('companyDetail.signupProfile.consent')}>{profile.contact_consent ? t('companyDetail.signupProfile.yes') : t('companyDetail.signupProfile.no')}</Field>
+            </dl>
+          ) : (
+            <p className="text-sm text-zinc-500">{t('companyDetail.signupProfile.empty')}</p>
+          )}
+        </Section>
 
         <div className="grid gap-4 lg:grid-cols-2 sm:gap-6">
           <Section title={t('companyDetail.subscription.title')}>

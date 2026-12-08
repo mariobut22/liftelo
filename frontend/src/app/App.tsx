@@ -39,6 +39,7 @@ import SuperadminDashboard from '../pages/SuperadminDashboard'
 import SuperadminCompanyDetail from '../pages/SuperadminCompanyDetail'
 import AcceptInvite from '../pages/AcceptInvite'
 import Onboarding from '../pages/Onboarding'
+import Welcome from '../pages/Welcome'
 import QrLabels from '../pages/QrLabels'
 import QrLanding from '../pages/QrLanding'
 import Outbox from '../pages/Outbox'
@@ -82,6 +83,14 @@ function App() {
           element={
             <ProtectedRoute>
               <Onboarding />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/welcome"
+          element={
+            <ProtectedRoute>
+              <Welcome />
             </ProtectedRoute>
           }
         />

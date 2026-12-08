@@ -131,6 +131,11 @@ Stripe cijene i `stripe_price_id` (do tada plaćeni paketi se aktiviraju samo pr
 6. Odluka (Mario): broje li se eskalatori u limit dizala paketa (zasad DA, isti limit; vidi `docs/decisions.md` i `docs/project-status.md`). Promjena je jedno mjesto u kodu.
 7. Provjera nakon izdanja: Lokacija > Dizala > "Dodaj eskalator" (serijski broj, komentar); kartica ima oznaku "Eskalator"; Novi RMS za eskalator; servisna knjižica eskalatora ("Servisna knjižica eskalatora", "ID uređaja #"); PDF RMS-a pokazuje "Stavke po uređajima".
 
+## IZDANJE 2026-12g (upitnik pri registraciji)
+1. Backup baze; redoslijed: 12c-12f pa ZATIM 12g. Migracija `backend/migrations/20261208_company_signup_profile.sql`, paket `docs/production-migrations-2026-12g.sql`; workflow "Production migrate" (ref `develop`, sql `release_2026_12g`, confirm `MIGRIRAJ PRODUKCIJU`).
+2. Što radi: nova tablica `company_signup_profile` (samo dodavanje). Bez migracije aplikacija radi, odgovori upitnika se ne spremaju.
+3. Provjera: nova registracija -> `/welcome` -> odgovori vidljivi u superadmin detalju firme.
+
 ## IZDANJE 2026-12f (formalni PDF-ovi + vrsta lokacije)
 1. Backup baze (isti postupak kao u izdanju 2026-12). Redoslijed: 12c, 12d, 12e, ZATIM 12f. Migracija `backend/migrations/20261207_location_type_address.sql`, paket `docs/production-migrations-2026-12f.sql`; workflow "Production migrate" (ref `develop`, target production, sql `release_2026_12f`, confirm `MIGRIRAJ PRODUKCIJU`; backup automatski; provjera cijena mora ostati `VERIFIED`). Prije toga probni prolaz na stagingu.
 2. Što radi: dodaje `locations.location_type` (DEFAULT `'residential'`), `postal_code`, `city`. Sve postojeće lokacije postaju "stambena zgrada" (u PDF-ovima dobivaju prefiks "Stambena zgrada"); firme treba prebaciti na vrstu "Firma" (Lokacija > Uredi). Ne dira tablice povijesti.

@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../db');
+const { parseProfile, insertProfile } = require('../utils/companySignupProfile');
 const bcrypt = require('bcrypt');
 const { logAudit } = require('../utils/auditLog');
 const { requireVerifiedEmail } = require('../utils/emailVerification');
@@ -168,6 +169,11 @@ router.post('/companies', async (req, res) => {
   if (!name) {
     return res.status(400).json({ error: 'Company name is required', code: 'company_name_required' });
   }
+  // Optional welcome-questionnaire answers (omitted = exactly the old behaviour).
+  const parsedProfile = parseProfile(req.body?.profile);
+  if (parsedProfile.error) {
+    return res.status(400).json({ error: 'Invalid profile', code: 'invalid_profile' });
+  }
 
   const connection = await db.getConnection();
   try {
@@ -205,6 +211,8 @@ router.post('/companies', async (req, res) => {
        VALUES (?, ?, 'admin', ?)`,
       [userId, companyId, userId]
     );
+
+    await insertProfile(connection, { companyId, userId, profile: parsedProfile.value });
 
     await connection.query(
       `UPDATE users

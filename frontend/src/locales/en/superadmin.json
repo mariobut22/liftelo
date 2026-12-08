@@ -333,7 +333,21 @@
       "cancel": "Cancel closure"
     },
     "copyId": "Copy company ID",
-    "copyEmail": "Copy email"
+    "copyEmail": "Copy email",
+    "signupProfile": {
+      "title": "Signup questionnaire",
+      "empty": "No answers (company created before the questionnaire, or skipped).",
+      "elevators": "Elevators",
+      "technicians": "Technicians",
+      "tools": "Current way of working",
+      "needs": "Biggest needs",
+      "source": "Heard about Liftelo",
+      "phone": "Phone",
+      "consent": "Contact consent",
+      "yes": "Yes",
+      "no": "No",
+      "answeredOn": "Answered {{date}}"
+    }
   },
   "monitoring": {
     "tabsLabel": "Superadmin sections",

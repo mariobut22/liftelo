@@ -8,6 +8,7 @@ const db = require('../db');
 const { sniffFileType, imageDimensions, safeUploadName, TYPES } = require('../utils/uploadValidation');
 const { normalizeAccentColor } = require('../utils/pdfBranding');
 const { logAudit } = require('../utils/auditLog');
+const { parseProfile, insertProfile } = require('../utils/companySignupProfile');
 
 const OPTIONAL_COMPANY_COLUMNS = ['address', 'contact_person', 'contact_phone', 'oib', 'notes', 'brand_accent_color'];
 const BASE_COMPANY_COLUMNS = ['id', 'name', 'created_at', 'logo_path'];
@@ -186,6 +187,21 @@ const handleCompanyUpdate = async (req, res) => {
     return res.status(500).json({ error: 'Database error' });
   }
 };
+
+// Welcome questionnaire after self-registration (company already exists). INSERT-only: a second call stores nothing.
+router.post('/signup-profile', ensureAdmin, async (req, res) => {
+  const parsed = parseProfile(req.body);
+  if (parsed.error || !parsed.value) {
+    return res.status(400).json({ error: 'Invalid profile', code: 'invalid_profile' });
+  }
+  try {
+    const stored = await insertProfile(db, { companyId: req.companyId, userId: req.session?.user_id, profile: parsed.value });
+    return res.json({ success: true, stored });
+  } catch (err) {
+    console.error('signup-profile error:', err);
+    return res.status(500).json({ error: 'Database error' });
+  }
+});
 
 router.put('/', ensureAdmin, handleCompanyUpdate);
 router.post('/update', ensureAdmin, handleCompanyUpdate);
