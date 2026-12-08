@@ -165,7 +165,8 @@
     },
     "invitations": {
       "title": "Pozivnice na čekanju ({{total}})",
-      "expires": "istječe {{date}}"
+      "expires": "istječe {{date}}",
+      "revoke": "Povuci"
     },
     "audit": {
       "title": "Nedavna aktivnost",
@@ -320,6 +321,11 @@
         "title": "Dodaj korisnika u {{company}}",
         "description": "Ručno dodaje korisnika u tvrtku {{company}}. Ako račun s tim e-mailom postoji, postaje član; ako ne, kreira se novi račun s lozinkom koju upišeš. Provjeravaju se limiti plana.",
         "confirm": "Dodaj korisnika"
+      },
+      "inviteRevoke": {
+        "title": "Povuci pozivnicu: {{user}}",
+        "description": "Povlači neprihvaćenu pozivnicu za {{user}} u tvrtki {{company}}. Link prestaje vrijediti, a ta se adresa može ponovno pozvati.",
+        "confirm": "Povuci pozivnicu"
       }
     },
     "closure": {

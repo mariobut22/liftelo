@@ -160,7 +160,8 @@
     },
     "invitations": {
       "title": "Pending invitations ({{total}})",
-      "expires": "expires {{date}}"
+      "expires": "expires {{date}}",
+      "revoke": "Withdraw"
     },
     "audit": {
       "title": "Recent activity",
@@ -315,6 +316,11 @@
         "title": "Add user to {{company}}",
         "description": "Manually adds a user to {{company}}. If an account with this e-mail exists it becomes a member; otherwise a new account is created with the password you type. Plan limits are checked.",
         "confirm": "Add user"
+      },
+      "inviteRevoke": {
+        "title": "Withdraw invitation: {{user}}",
+        "description": "Withdraws the pending invitation for {{user}} in {{company}}. The link stops working and the address can be invited again.",
+        "confirm": "Withdraw invitation"
       }
     },
     "closure": {

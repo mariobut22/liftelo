@@ -13,6 +13,7 @@ import { SELECT_CLASS as SELECT_BASE } from '../../lib/superadminUi'
 
 export type CompanyAction =
   | { kind: 'plan' | 'trial' | 'grant' | 'limits' | 'suspend' | 'unsuspend' | 'cancel' | 'requestClosure' | 'cancelClosure' | 'userAdd' }
+  | { kind: 'inviteRevoke'; invite: { id: number; email: string } }
   | { kind: 'userDisable' | 'userEnable' | 'userRemove' | 'userRole'; member: SuperadminMember }
 
 const DANGEROUS = new Set<CompanyAction['kind']>(['suspend', 'cancel', 'requestClosure', 'userDisable', 'userRemove'])
@@ -37,7 +38,7 @@ export default function CompanyActionDialog({ company, action, onClose, onDone }
   // remount per action so every dialog starts with fresh fields
   return (
     <Dialog open={action !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
-      {action ? <DialogBody key={action.kind + ('member' in action ? action.member.id : '')} company={company} action={action} onClose={onClose} onDone={onDone} /> : null}
+      {action ? <DialogBody key={action.kind + ('member' in action ? action.member.id : '') + ('invite' in action ? action.invite.id : '')} company={company} action={action} onClose={onClose} onDone={onDone} /> : null}
     </Dialog>
   )
 }
@@ -131,6 +132,8 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
         return { path: 'request-closure', fields: {} }
       case 'cancelClosure':
         return { path: 'cancel-closure', fields: {} }
+      case 'inviteRevoke':
+        return { path: `invitations/${action.invite.id}/revoke`, fields: {} }
       case 'userDisable':
         return { path: `users/${action.member.id}/disable`, fields: {} }
       case 'userEnable':
@@ -174,7 +177,7 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
   }
 
   const userLabel = member ? member.full_name || member.email || `#${member.id}` : ''
-  const params = { company: company.name, user: userLabel }
+  const params = { company: company.name, user: action.kind === 'inviteRevoke' ? action.invite.email : userLabel }
   const showOtherCompaniesWarning = member && member.other_companies > 0 && (action.kind === 'userDisable' || action.kind === 'userEnable')
 
   return (

@@ -567,6 +567,26 @@ actions.user_add = {
   },
 };
 
+// Withdraw a pending invitation (status -> 'expired', row kept for history). The e-mail can then be invited again.
+actions.invite_revoke = {
+  async perform({ conn, companyId, params }) {
+    const inviteId = parseId(params?.inviteId);
+    if (!inviteId) throw invalid('invitation id');
+    const [[row]] = await conn.query(
+      `SELECT id, email, role, status FROM invitations WHERE id = ? AND company_id = ? LIMIT 1 FOR UPDATE`,
+      [inviteId, companyId]
+    );
+    if (!row) throw new ActionError(404, 'Invitation not found', 'invitation_not_found');
+    if (row.status !== 'pending') throw new ActionError(409, 'Invitation is not pending', 'invalid_invitation_state');
+    await conn.query(`UPDATE invitations SET status = 'expired' WHERE id = ? AND company_id = ? LIMIT 1`, [inviteId, companyId]);
+    return {
+      before: { status: 'pending', role: row.role },
+      after: { status: 'expired' },
+      extra: { target_email: row.email, invitation_id: inviteId },
+    };
+  },
+};
+
 // ---- runner ----
 const runAction = (name, key = name) => async (req, res) => {
   const def = actions[key];
@@ -596,7 +616,7 @@ const runAction = (name, key = name) => async (req, res) => {
     conn = await db.getConnection();
     await conn.beginTransaction();
 
-    const ctx = { conn, companyId, body, actorId };
+    const ctx = { conn, companyId, body, actorId, params: req.params };
     let before = null;
     let sub = null;
     let member = null;
@@ -669,6 +689,7 @@ const handlers = {
   userRemove: runAction('user_remove'),
   userRole: runAction('user_role'),
   userAdd: runAction('user_add'),
+  inviteRevoke: runAction('invite_revoke'),
 };
 
 // ---- company detail ----

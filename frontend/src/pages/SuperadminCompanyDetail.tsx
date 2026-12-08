@@ -486,8 +486,11 @@ function SuperadminCompanyPage() {
                 {company.invitations.map((invite) => (
                   <li key={invite.id} className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
                     <span className="min-w-0 break-all text-zinc-900">{invite.email}</span>
-                    <span className="text-xs text-zinc-500">
+                    <span className="flex items-center gap-2 text-xs text-zinc-500">
                       {t(`common:roles.${invite.role}`)} · {t('companyDetail.invitations.expires', { date: formatDate(invite.expires_at) })}
+                      <Button size="sm" variant="outline" className="text-red-600 max-sm:h-11" onClick={() => setAction({ kind: 'inviteRevoke', invite: { id: invite.id, email: invite.email } })}>
+                        {t('companyDetail.invitations.revoke')}
+                      </Button>
                     </span>
                   </li>
                 ))}
