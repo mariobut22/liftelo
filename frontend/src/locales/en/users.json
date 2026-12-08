@@ -37,7 +37,7 @@
     "emptyHint": "Invite your colleagues with the form above."
   },
   "toast": {
-    "inviteSuccess": "Invitation sent.",
+    "inviteSuccess": "Invitation sent. If it does not arrive, check spam.",
     "inviteError": "Failed to invite user.",
     "removeSuccess": "User removed.",
     "removeError": "Failed to remove user."
@@ -167,7 +167,8 @@
     "revokeInviteConfirm": "Revoke invitation",
     "revokeInviteDone": "Invitation revoked.",
     "resendInvite": "Resend",
-    "resendInviteDone": "Invitation sent again to {{email}}."
+    "resendInviteDone": "Invitation sent again to {{email}}.",
+    "inviteSpamHint": "If the person does not receive the invitation e-mail, ask them to check their spam/junk folder. You can resend the invitation from the list below."
   },
   "erase": {
     "title": "Erase personal data?",

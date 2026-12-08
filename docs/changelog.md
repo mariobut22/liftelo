@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – Napomena o spamu uz pozivnicu
+- **Tko:** project lead · Zašto: prvi mailovi nove domene znaju završiti u junku (iCloud). Na stranici Korisnici ispod obrasca pozivnice stoji napomena da osoba provjeri spam/junk i da se pozivnica može ponovno poslati; poruka nakon slanja glasi "Pozivnica je poslana. Ako ne stigne, provjerite spam." Samo frontend (`users.inviteSpamHint`, `toast.inviteSuccess`).
+
 ## 2026-12-08 – Admin može ponovno poslati pozivnicu
 - **Tko:** project lead · **Mario:** uz "Opozovi" opcija "Pošalji ponovno".
 - Novi `POST /api/company-users/invitations/:invitationId/resend` (samo admin, po `company_id`): isti token (već poslani link i dalje radi), rok se obnavlja na 48 h od sad, mail se ponovno stavlja u outbox; ako e-mail nije podešen/ne uspije, odgovor nosi `invite_url` pa UI pokazuje link za kopiranje. Najviše jedno slanje po pozivnici u minuti (429 `too_many_attempts`). Audit `company_invite_resend`. Logika slanja izdvojena u `backend/utils/inviteEmail.js` (`queueInviteEmail`), koristi je i `POST /api/companies/:id/invite`. UI: Korisnici > "Pošalji ponovno" uz "Opozovi". Nema promjena baze.
