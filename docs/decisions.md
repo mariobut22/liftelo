@@ -83,3 +83,7 @@ Najnovije na vrhu. Odluke donosi Mario; agenti ih samo bilježe. Format: datum �
 - Svi generirani PDF-ovi imaju isti formalni crno-bijeli izgled (bez boja i bez nijanse boje tvrtke; samo logo tvrtke jednom). Kontakt osoba i telefon se ne ispisuju.
 - Lokacija ima vrstu: stambena zgrada (zadano) ili firma. Stambena se ispisuje s prefiksom "Stambena zgrada <naziv>", firma samo nazivom; zatim ulica i "<poštanski> <grad>".
 - Hash potpisanih dokumenata ne ovisi o izgledu; zamrznute potpisane kopije ostaju netaknute.
+
+## 2026-12-07 – RMS PDF: kvarovi "od prije" su snimka u trenutku RMS-a (Mario traži podsjetnik, pravilo snimke odlučeno uz zahtjev)
+- U RMS PDF-u se pod svakim dizalom ispisuju kvarovi koji su bili otvoreni prije tog RMS-a, kao podsjetnik ("Otvoreni kvar od prije"). Popis se računa po stanju u trenutku RMS-a (događaji prije `created_at` RMS-a), ne po današnjem stanju, pa je PDF stabilan: naknadno zatvaranje kvara ne mijenja stariji RMS.
+

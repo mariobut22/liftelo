@@ -3,6 +3,24 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-07 – Stanja kvara preimenovana: "Ponuda poslana" i "Popravak u tijeku"
+- **Tko:** project lead · **Mario:** isti nazivi i za opća stanja kvara, ne samo za odgovore u RMS-u.
+- Prikazni nazivi stanja `waiting_part` → "Ponuda poslana" (en: Quote sent) i `in_progress` → "Popravak u tijeku" (en: Repair in progress): stranica Kvarovi (oznaka stanja, gumbi akcija, kartica na početnoj), povijest kvara u servisnoj knjižici (aplikacija i PDF) te redovi u RMS PDF-u. Vrijednosti u bazi i API-ju se ne mijenjaju. Nije dirano: općenito stanje radnog naloga i ostalih entiteta ("U tijeku"), "Za naručiti" i "Dijelovi naručeni" (to je praćenje dijelova, nije stanje kvara). Test `pdf-formal-test.js` prilagođen.
+
+## 2026-12-07 – Odgovori na otvoreni kvar u RMS-u: novi nazivi
+- **Tko:** project lead · **Mario:** umjesto "Još isto / Čeka dio / U tijeku" treba "Status nepromijenjen / Ponuda poslana / Popravak u tijeku" (en: Status unchanged / Quote sent / Repair in progress).
+- Mijenja se samo PRIKAZNI naziv odgovora u RMS formi (`frontend/src/locales/*/findings.json`, `answers`) i u RMS PDF-u ("u ovom RMS-u: ...", `backend/locales/*/rms-pdf.json`). Spremljene vrijednosti ostaju iste (`still_present`, `waiting_part`, `in_progress`), pa nema migracije; opća stanja kvara na stranici Kvarovi ("Čeka dio", "U tijeku") zasad ostaju kako jesu. Test `pdf-formal-test.js` prilagođen.
+
+## 2026-12-07 – RMS PDF: otvoreni kvarovi "od prije" kao podsjetnik
+- **Tko:** coder · **Mario:** u RMS izvještaju neka budu izlistani i otvoreni kvarovi pojedinih dizala, da se zna da su "od prije", čisto kao reminder.
+- **Što:** pod svakim dizalom/uređajem u "Stavke po dizalima", nakon "Kvar" i "Napomena", redovi "Otvoreni kvar od prije:" (en "Open fault from before:") s opisom i sivim "otvoreno dd. mm. gggg." (+ "čeka dio" / "u tijeku", + "u ovom RMS-u: Čeka dio|U tijeku" ako je serviser odgovorio u tom RMS-u). Najstariji prvi, max 10 po dizalu pa "... i još N" (en "... and N more"). O.K. dizalo s ranijim kvarom također dobiva podsjetnik. Bez boja.
+- **Pravilo snimke (`docs/decisions.md`):** računaju se kvarovi otvoreni U TRENUTKU tog RMS-a (nastali prije `rms_visits.created_at`, izvedeno stanje iz događaja prije tog trenutka nije `resolved`, ne iz tog RMS-a). Ponovno generiranje kasnije ne mijenja popis, i kvar koji je kasnije riješen intervencijom ostaje u starijem RMS-u. Zamrznuti potpisani PDF-ovi i hash NETAKNUTI (mijenja se samo što se crta). Bez tablica kvarova ili uz grešku upita: PDF bez tih redova (log, nikad pad). "Još isto" se ne bilježi u bazi pa se ne ispisuje. Intervencijski PDF nije mijenjan (predloženo: isti podsjetnik, ako Mario želi).
+- **Kod:** `backend/utils/rms-pdf.js` (`loadEarlierOpenFindings`), `backend/utils/pdf-formal.js` (`unitBlock`: `labelWidth`, `row.detail`, prazan `label`), `backend/locales/{hr,en}/rms-pdf.json` (`labels.earlierFault`, `earlier.*`). Bez migracije.
+- **Testovi:** `pdf-formal-test.js` 82 provjere (nove: a-i, cap, tenant, snimka, hash); regresija findings 207, signatures 125, tenant-isolation 182, entry-flow 38, escalators 112; tenant-check 0, backend i18n-check 0 problema.
+
+## 2026-12-07 – Izdanje na produkciju (PR #15) i migracija 12f
+- **Tko:** project lead · Mario je spojio PR #15 (formalni PDF-ovi, vrsta lokacije, naziv RMS PDF-a); deploy na produkciji uspio. Migraciju `release_2026_12f` pokrenuo je project lead (`gh api`, ref `develop`, target production, potvrda) na Marijin zahtjev; workflow je prije primjene napravio provjereni backup baze i uploadsa, cijene provjerene (14900, 29900, 64900). Sve postojeće lokacije su `residential`; lokacije koje su firme Mario prebacuje ručno na "Firma".
+
 ## 2026-12-07 – Formalni crno-bijeli PDF-ovi + vrsta lokacije (stambena zgrada / firma), poštanski broj i grad
 - **Tko:** coder · **Mario:** svi PDF-ovi u formalnom crno-bijelom izgledu (referenca: mock rms-mock2), a lokacija dobiva vrstu, poštanski broj i grad.
 - **PDF-ovi (RMS, intervencija, radni nalog, servisna knjižica, mjesečni izvještaj, izvještaj korisnika):** bez boja i bez nijanse boje tvrtke (`brand_accent_color` se u PDF-ovima više ne crta; ostaje samo logo, jednom gore desno u kutiji ~150x46). Mali naslov 12 pt s crnom crtom, sive crte sekcija, statusi običnim tekstom, potpisi kao crta + ime/uloga/vrijeme. Podnožje: tvrtka · broj dokumenta · hash · vrijeme izdavanja. Zajednički kod: novi `backend/utils/pdf-formal.js` (`createFormalDocument`), vodič u `docs/infrastructure.md` §31.

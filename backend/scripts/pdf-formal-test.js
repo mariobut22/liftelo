@@ -423,6 +423,89 @@ async function main() {
     console.log(`  skip  user report (headless Chrome not available here: ${ur.status})`);
   }
 
+
+  // ------------------------------------------------------------------ "from before" reminder rows: faults already open when the RMS was made
+  console.log('\n[RMS PDF: open faults from before (snapshot at RMS time)]');
+  const locN = await mkLoc('Podsjetnik 7', 'Ulica Podsjetnika 7', 'residential', '51000', 'Rijeka');
+  const n1 = await elev(locN, 'Dizalo 1');
+  const n2 = await elev(locN, 'Dizalo 2');
+  const n3 = await elev(locN, 'Dizalo 3');
+  const RMS_AT = '2026-12-01 10:00:00';
+  const rmsN = await mkRms(locN, [
+    ['Dizalo 1', n1, 'Potreban popravak - Dizalo u funkciji', 'komentar n1'],
+    ['Dizalo 2', n2, 'O.K.', null],
+    ['Dizalo 3', n3, 'O.K.', null]
+  ], { rmsMonth: '2026-12-01', visit: '2026-12-01' });
+  await q('UPDATE rms_visits SET created_at = ? WHERE id = ? AND company_id = ?', [RMS_AT, rmsN.id, A]);
+  const mkOld = async (elevatorId, label, description, createdAt, events = [], company = A) => {
+    const id = (await q(
+      `INSERT INTO findings (company_id, location_id, location_name, elevator_id, elevator_label, source_type, source_id, description, category, severity, needs_part, created_by_user_id, client_request_id, created_at)
+       VALUES (?, ?, 'Podsjetnik 7', ?, ?, 'rms_visit_item', NULL, ?, 'doors', 'in_service', 0, ?, ?, ?)`,
+      [company, locN, elevatorId, label, description, techA.id, `r-${tag}-${Math.random().toString(36).slice(2, 10)}`, createdAt]
+    )).insertId;
+    await q("INSERT INTO finding_events (finding_id, company_id, event_type, state, user_id, created_at) VALUES (?, ?, 'opened', 'open', ?, ?)", [id, company, techA.id, createdAt]);
+    for (const [type, state, at] of events) await q('INSERT INTO finding_events (finding_id, company_id, event_type, state, user_id, created_at) VALUES (?, ?, ?, ?, ?, ?)', [id, company, type, state, techA.id, at]);
+    return id;
+  };
+  const fOpen = await mkOld(n1, 'Dizalo 1', 'ZASTARIO-A kvar otvoren od prije', '2026-11-20 08:00:00');
+  await mkOld(n1, 'Dizalo 1', 'KASNIJI-B otvoren poslije RMS-a', '2026-12-02 08:00:00');
+  await mkOld(n1, 'Dizalo 1', 'RIJESEN-POSLIJE-C otvoren u trenutku RMS-a', '2026-11-10 08:00:00', [['resolved', 'resolved', '2026-12-03 09:00:00']]);
+  await mkOld(n1, 'Dizalo 1', 'RIJESEN-PRIJE-D zatvoren prije RMS-a', '2026-11-05 08:00:00', [['resolved', 'resolved', '2026-11-25 09:00:00']]);
+  await mkOld(n2, 'Dizalo 2', 'CEKA-DIO-E na OK dizalu', '2026-11-15 08:00:00', [['parts_ordered', 'waiting_part', '2026-11-16 08:00:00']]);
+  const fAns = await mkOld(n1, 'Dizalo 1', 'ODGOVOR-F odgovoren u ovom RMS-u', '2026-11-22 08:00:00');
+  // the answer given IN this RMS (same second as the RMS): status_changed event + audit row, exactly like the RMS route writes them
+  await q("INSERT INTO finding_events (finding_id, company_id, event_type, state, user_id, created_at) VALUES (?, ?, 'status_changed', 'in_progress', ?, ?)", [fAns, A, techA.id, RMS_AT]);
+  await q('INSERT INTO audit_logs (user_id, company_id, action, metadata) VALUES (?, ?, ?, ?)', [techA.id, A, 'finding_status_changed', JSON.stringify({ finding_id: fAns, from: 'open', to: 'in_progress', rms_visit_id: rmsN.id })]);
+  // an answer of ANOTHER RMS (id differs) must not show as an answer here
+  const fOther = await mkOld(n1, 'Dizalo 1', 'TUDJI-ODGOVOR-G', '2026-11-23 08:00:00');
+  await q('INSERT INTO audit_logs (user_id, company_id, action, metadata) VALUES (?, ?, ?, ?)', [techA.id, A, 'finding_status_changed', JSON.stringify({ finding_id: fOther, from: 'open', to: 'waiting_part', rms_visit_id: rmsN.id + 1000 })]);
+  // 12 faults on elevator 3 -> cap 10 + "... i još 2"
+  for (let k = 1; k <= 12; k++) await mkOld(n3, 'Dizalo 3', `KAP-${String(k).padStart(2, '0')} kvar`, `2026-10-${String(k).padStart(2, '0')} 08:00:00`);
+  // another company's fault with the same location / elevator ids (forged) never appears
+  await mkOld(n1, 'Dizalo 1', 'TUDJA-FIRMA-H', '2026-11-21 08:00:00', [], B);
+  // a fault entered in THIS RMS
+  const fOwn = await mkFinding(locN, 'Podsjetnik 7', n1, 'Dizalo 1', 'rms_visit_item', rmsN.itemIds[0], 'VLASTITI-I kvar iz ovog RMS-a');
+  await q('UPDATE findings SET created_at = ? WHERE id = ? AND company_id = ?', ['2026-12-01 10:00:05', fOwn, A]);
+
+  const nHr = await call('GET', `/api/rms/${rmsN.id}/pdf?lang=hr`, { cookie: cAdmin });
+  const tHr = textOf(nHr.buf, 'earlier-hr');
+  const flat = tHr.replace(/\s+/g, ' ');
+  check('(a) earlier open fault listed with label + "otvoreno 20. 11. 2026."', /Otvoreni kvar od prije:/.test(tHr) && /ZASTARIO-A/.test(tHr) && /otvoreno 20\. 11\. 2026\./.test(flat), tHr.slice(0, 1500));
+  check('(b) fault opened after the RMS is not listed', !/KASNIJI-B/.test(tHr));
+  check('(c) fault resolved AFTER the RMS still listed; resolved BEFORE not listed', /RIJESEN-POSLIJE-C/.test(tHr) && !/RIJESEN-PRIJE-D/.test(tHr));
+  check('(c2) fault of this RMS is listed once, as "Kvar:" (not as from-before)', (tHr.match(/VLASTITI-I/g) || []).length === 1 && /Kvar:\s+VLASTITI-I/.test(tHr));
+  check('(d) answer given in this RMS shown ("u ovom RMS-u: Popravak u tijeku"), state before answer = open (no separate "u tijeku" state tag)', /ODGOVOR-F/.test(tHr) && /u ovom RMS-u: Popravak u tijeku/.test(tHr) && (flat.match(/u tijeku/g) || []).length === 1, flat.slice(0, 1200));
+  check('(d2) answer of ANOTHER RMS is not shown', /TUDJI-ODGOVOR-G/.test(tHr) && !/Ponuda poslana/.test(tHr) );
+  check('(e) O.K. elevator with an earlier fault still shows the reminder + its state "ponuda poslana"', /CEKA-DIO-E/.test(tHr) && /otvoreno 15\. 11\. 2026\. · ponuda poslana/.test(flat));
+  check('(f) cap 10 per elevator, oldest first, then "... i još 2"', (tHr.match(/KAP-\d\d/g) || []).length === 10 && /KAP-01/.test(tHr) && /KAP-10/.test(tHr) && !/KAP-11/.test(tHr) && /\.\.\. i još 2/.test(tHr));
+  check('(g) other company\'s fault never appears', !/TUDJA-FIRMA-H/.test(tHr));
+  const order = ['ZASTARIO-A', 'RIJESEN-POSLIJE-C', 'ODGOVOR-F'].map((k) => tHr.indexOf(k));
+  check('oldest first within an elevator (C 10.11. < A 20.11. < F 22.11.)', tHr.indexOf('RIJESEN-POSLIJE-C') < tHr.indexOf('ZASTARIO-A') && tHr.indexOf('ZASTARIO-A') < tHr.indexOf('ODGOVOR-F') && order.every((x) => x > 0));
+  const nEn = await call('GET', `/api/rms/${rmsN.id}/pdf?lang=en`, { cookie: cAdmin });
+  const tEn = textOf(nEn.buf, 'earlier-en');
+  const flatEn = tEn.replace(/\s+/g, ' ');
+  check('(h) en: "Open fault from before:", "opened 20. 11. 2026.", "quote sent", "in this RMS: Repair in progress", "... and 2 more"',
+    /Open fault from before:/.test(tEn) && /opened 20\. 11\. 2026\./.test(flatEn) && /opened 15\. 11\. 2026\. · quote sent/.test(flatEn) && /in this RMS: Repair in progress/.test(flatEn) && /\.\.\. and 2 more/.test(tEn), tEn.slice(0, 800));
+  check('(i) black / grey only (pixels + colour operators), hr and en', onlyGrey(nHr.buf, 'px-earlier-hr').colored === 0 && onlyGrey(nEn.buf, 'px-earlier-en').colored === 0 && pdfColorOps(nHr.buf) === 0 && pdfColorOps(nEn.buf) === 0);
+  // an elevator without any earlier fault shows no extra rows; a location with none shows none at all
+  const cleanPdf = textOf((await call('GET', `/api/rms/${rmsCompany.id}/pdf?lang=hr`, { cookie: cAdmin })).buf, 'earlier-none');
+  check('RMS of a location with no earlier faults has no reminder rows', !/Otvoreni kvar od prije/.test(cleanPdf));
+  // snapshot: sign this RMS, then add an earlier fault + resolve one afterwards -> frozen copy and hash untouched, live PDF follows the rules
+  const sgn = await call('POST', `/api/reports/rms/${rmsN.id}/sign`, { cookie: cTech, form: signForm(false) });
+  const frozenN = await call('GET', `/api/rms/${rmsN.id}/pdf`, { cookie: cAdmin });
+  const verBefore = await call('GET', `/api/reports/rms/${rmsN.id}/verify`, { cookie: cAdmin });
+  const hashN = (await q('SELECT document_hash FROM rms_visits WHERE id = ?', [rmsN.id]))[0].document_hash;
+  await q("INSERT INTO finding_events (finding_id, company_id, event_type, state, user_id) VALUES (?, ?, 'resolved', 'resolved', ?)", [fOpen, A, techA.id]);
+  await mkOld(n2, 'Dizalo 2', 'NAKNADNO-J starija ali upisana kasnije', '2026-11-01 08:00:00');
+  const liveN = await call('GET', `/api/rms/${rmsN.id}/pdf?live=1&lang=hr`, { cookie: cAdmin });
+  const frozenN2 = await call('GET', `/api/rms/${rmsN.id}/pdf`, { cookie: cAdmin });
+  const verAfter = await call('GET', `/api/reports/rms/${rmsN.id}/verify`, { cookie: cAdmin });
+  const hashN2 = (await q('SELECT document_hash FROM rms_visits WHERE id = ?', [rmsN.id]))[0].document_hash;
+  const tLive = textOf(liveN.buf, 'earlier-live');
+  check('(c3) regenerating later (fault closed afterwards) still lists the fault open at RMS time', /ZASTARIO-A/.test(tLive) && /otvoreno 20\. 11\. 2026\./.test(tLive.replace(/\s+/g, ' ')));
+  check('(i2) signed: content hash + verify unchanged, frozen PDF byte-identical, live PDF black / grey only',
+    sgn.status === 200 && verBefore.body?.status === 'ok' && verAfter.body?.status === 'ok' && hashN === hashN2 && frozenN.buf.equals(frozenN2.buf) && onlyGrey(liveN.buf, 'px-earlier-live').colored === 0);
+
   for (const f of created) { try { fs.unlinkSync(f); } catch { /* already gone */ } }
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);

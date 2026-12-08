@@ -120,10 +120,10 @@ function createFormalDocument(doc, { footerText = '', fonts = registerFonts(doc)
    * One unit (elevator / escalator): bold name on the left, "Status: <text>" right aligned, then indented rows ("Fault:", "Note:").
    * rows = [{ label, text }]. A block that does not fit moves to the next page as a whole (up to a page).
    */
-  const unitBlock = ({ name, statusText = '', rows = [] }) => {
+  const unitBlock = ({ name, statusText = '', rows = [], labelWidth = 70 }) => {
     const statusWidth = 240;
     const nameWidth = width - statusWidth - 10;
-    const rowLabelWidth = 70;
+    const rowLabelWidth = labelWidth;
     const rowX = left + 12;
     const rowTextX = left + 12 + rowLabelWidth;
     const rowTextWidth = width - 12 - rowLabelWidth;
@@ -134,7 +134,10 @@ function createFormalDocument(doc, { footerText = '', fonts = registerFonts(doc)
     const headHeight = Math.max(nameHeight, statusHeight);
     const heights = rows.map((row) => {
       doc.font(fonts.regular).fontSize(9);
-      return Math.max(12, doc.heightOfString(String(row.text), { width: rowTextWidth })) + 3;
+      const main = Math.max(12, doc.heightOfString(String(row.text), { width: rowTextWidth }));
+      if (!row.detail) return main + 3;
+      doc.fontSize(8.5);
+      return main + doc.heightOfString(String(row.detail), { width: rowTextWidth }) + 3;
     });
     const total = headHeight + 6 + heights.reduce((a, b) => a + b, 0);
     ensureSpace(Math.min(total, 500));
@@ -150,8 +153,12 @@ function createFormalDocument(doc, { footerText = '', fonts = registerFonts(doc)
         setBody();
         y = doc.y;
       }
-      doc.font(fonts.regular).fontSize(9).fillColor(COLORS.muted).text(`${row.label}:`, rowX, y, { width: rowLabelWidth, lineBreak: false });
+      if (row.label) doc.font(fonts.regular).fontSize(9).fillColor(COLORS.muted).text(`${row.label}:`, rowX, y, { width: rowLabelWidth, lineBreak: false });
       doc.font(fonts.regular).fontSize(9).fillColor(COLORS.text).text(String(row.text), rowTextX, y, { width: rowTextWidth });
+      if (row.detail) {
+        const mainHeight = Math.max(12, doc.heightOfString(String(row.text), { width: rowTextWidth }));
+        doc.font(fonts.regular).fontSize(8.5).fillColor(COLORS.muted).text(String(row.detail), rowTextX, y + mainHeight, { width: rowTextWidth });
+      }
       y += heights[index];
     });
     doc.y = y + 5;
