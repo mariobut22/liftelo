@@ -2,7 +2,9 @@
   "invite": {
     "subject": "Liftelo pozivnica za račun",
     "message": "Pozvani ste da aktivirate Liftelo račun.",
-    "cta": "Postavi lozinku"
+    "cta": "Postavi lozinku",
+    "subjectWithCompany": "{{company}} vas poziva na Liftelo",
+    "messageWithCompany": "Tvrtka {{company}} vas poziva da aktivirate Liftelo račun i pridružite se njezinu timu."
   },
   "passwordReset": {
     "subject": "Reset lozinke",

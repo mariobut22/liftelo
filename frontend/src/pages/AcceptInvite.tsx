@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 
 import LanguageSwitcher from '../components/LanguageSwitcher'
+import { LogoMarkDark } from '../components/Logo'
 import { Card } from '../components/ui/card'
 import { Button } from '../components/ui/button'
 import useAuthStore from '../store/authStore'
-import { acceptInvitation } from '../services/api'
+import { acceptInvitation, getInvitationInfo } from '../services/api'
 import { useTranslation } from 'react-i18next'
 import LegalConsent from '../components/legal/LegalConsent'
 import { useLegalAcceptanceEnabled } from '../hooks/useLegalConfig'
@@ -28,6 +29,22 @@ function AcceptInvite() {
     const params = new URLSearchParams(location.search)
     return params.get('token')
   }, [location.search])
+
+  const [companyName, setCompanyName] = useState<string | null>(null)
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    getInvitationInfo(token)
+      .then((info) => {
+        if (!cancelled) setCompanyName(info.company_name)
+      })
+      .catch(() => {
+        /* the greeting is optional: an invalid link is reported when the password is submitted */
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [token])
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -77,9 +94,16 @@ function AcceptInvite() {
       <div className="absolute right-3 top-3 sm:right-4 sm:top-4">
         <LanguageSwitcher />
       </div>
-      <Card className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+      <Card className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
         <div className="mb-6 text-center">
-          <h1 className="text-2xl font-semibold text-slate-900">{t('auth:acceptInvite.acceptInvitation')}</h1>
+          <div className="mb-5 flex items-center justify-center gap-2.5">
+            <LogoMarkDark className="h-10 w-10" />
+            <span className="text-2xl font-semibold text-slate-900">Liftelo</span>
+          </div>
+          {companyName ? (
+            <p className="mb-1 text-base font-medium text-slate-700">{t('auth:acceptInvite.invitedBy', { company: companyName })}</p>
+          ) : null}
+          <h1 className="text-xl font-semibold text-slate-900">{t('auth:acceptInvite.acceptInvitation')}</h1>
           <p className="mt-2 text-sm text-slate-500">{t('auth:acceptInvite.setPasswordActivateAccount')}</p>
         </div>
         <form className="space-y-4" onSubmit={handleSubmit}>

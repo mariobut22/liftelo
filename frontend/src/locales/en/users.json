@@ -160,7 +160,12 @@
     "roleLimitReachedTechnician": "The technician limit for your plan has been reached. Upgrade your plan or choose another role.",
     "inviteLinkNoEmail": "Invitation saved, but e-mail sending is not set up. Copy the link and send it to the person yourself (valid 48 hours).",
     "inviteLinkCopy": "Copy link",
-    "inviteLinkCopied": "Link copied."
+    "inviteLinkCopied": "Link copied.",
+    "revokeInvite": "Revoke",
+    "revokeInviteTitle": "Revoke invitation?",
+    "revokeInviteDescription": "The invitation for {{email}} stops working. The link that was sent will no longer work, and you can invite the same address again.",
+    "revokeInviteConfirm": "Revoke invitation",
+    "revokeInviteDone": "Invitation revoked."
   },
   "erase": {
     "title": "Erase personal data?",

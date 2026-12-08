@@ -11,7 +11,8 @@ import { Card } from '../components/ui/card'
 import EmptyState from '../components/ui/empty-state'
 import { Skeleton } from '../components/ui/skeleton'
 import useAuthStore from '../store/authStore'
-import { getCompanyMembers, inviteCompanyUser } from '../services/api'
+import { getCompanyMembers, inviteCompanyUser, revokeCompanyInvitation } from '../services/api'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../components/ui/dialog'
 import useBillingCurrent from '../hooks/queries/useBillingCurrent'
 import useMediaQuery from '../hooks/useMediaQuery'
 import { ActivityLine, RoleBadge, StatusBadge } from '../components/users/MemberBits'
@@ -34,6 +35,8 @@ function Users() {
   const [inviteLoading, setInviteLoading] = useState(false)
   const [inviteLink, setInviteLink] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
+  const [revokeTarget, setRevokeTarget] = useState<CompanyInvitation | null>(null)
+  const [revoking, setRevoking] = useState(false)
   // cards on phones, table from the md breakpoint up (only ONE of them is rendered)
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const billing = billingQuery.data ?? null
@@ -264,6 +267,9 @@ function Users() {
                     <StatusBadge status="invited" />
                   </div>
                   <div className="mt-1 text-xs text-zinc-500">{invitationText(inv)}</div>
+                  <Button size="sm" variant="outline" className="mt-2 max-sm:h-11" onClick={() => setRevokeTarget(inv)}>
+                    {t('users.revokeInvite')}
+                  </Button>
                 </li>
               ))}
             </ul>
@@ -324,7 +330,11 @@ function Users() {
                         <StatusBadge status="invited" />
                       </td>
                       <td className="py-3 pr-4" />
-                      <td className="py-3" />
+                      <td className="py-3 text-right">
+                        <Button size="sm" variant="outline" onClick={() => setRevokeTarget(inv)}>
+                          {t('users.revokeInvite')}
+                        </Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -336,6 +346,43 @@ function Users() {
       </Card>
 
       {actions.dialogs}
+
+      <Dialog open={revokeTarget !== null} onOpenChange={(open) => (open ? undefined : setRevokeTarget(null))}>
+        <DialogContent className="max-w-md">
+          <div className="space-y-2 border-b border-zinc-200 px-6 py-4">
+            <DialogTitle>{t('users.revokeInviteTitle')}</DialogTitle>
+            <DialogDescription>{t('users.revokeInviteDescription', { email: revokeTarget?.email ?? '' })}</DialogDescription>
+          </div>
+          <div className="flex flex-row-reverse gap-2 px-6 py-4">
+            <Button
+              type="button"
+              variant="destructive"
+              className="max-sm:h-11 flex-1 sm:flex-none"
+              disabled={revoking}
+              onClick={async () => {
+                if (!revokeTarget) return
+                setRevoking(true)
+                try {
+                  await revokeCompanyInvitation(revokeTarget.invitation_id)
+                  toast.success(t('users.revokeInviteDone'))
+                  setRevokeTarget(null)
+                  await queryClient.invalidateQueries({ queryKey: ['billing'] })
+                  await queryClient.invalidateQueries({ queryKey: ['company-users'] })
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : t('toast.inviteError'))
+                } finally {
+                  setRevoking(false)
+                }
+              }}
+            >
+              {t('users.revokeInviteConfirm')}
+            </Button>
+            <Button type="button" variant="outline" className="max-sm:h-11 flex-1 sm:flex-none" onClick={() => setRevokeTarget(null)}>
+              {t('common:actions.cancel')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

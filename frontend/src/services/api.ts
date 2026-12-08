@@ -419,6 +419,10 @@ export function inviteCompanyUser(companyId: number, payload: { email: string; r
   })
 }
 
+export function getInvitationInfo(token: string) {
+  return apiFetch<{ company_name: string; role: string }>('/api/invitations/info?token=' + encodeURIComponent(token))
+}
+
 export function acceptInvitation(payload: { token: string; password: string; accept_terms: boolean }) {
   return apiFetch('/api/invitations/accept', {
     method: 'POST',
@@ -895,6 +899,10 @@ export function updateInterventionStatus(id: number, status: string) {
 }
 
 // ---- Company user management (admin only; backend routes/company-users.js) ----
+export function revokeCompanyInvitation(invitationId: number) {
+  return apiFetch<{ success: boolean }>('/api/company-users/invitations/' + invitationId + '/revoke', { method: 'POST' })
+}
+
 export function getCompanyMembers() {
   return apiFetch<CompanyMembersResponse>('/api/company-users')
 }
