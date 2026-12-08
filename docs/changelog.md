@@ -3,6 +3,11 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – Pozivnica prikazuje ime tvrtke koja poziva
+- **Tko:** project lead · **Mario:** "IME TVRTKE te poziva" u mailu i na stranici pozivnice.
+- **Mail:** predmet "<Tvrtka> vas poziva na Liftelo", tekst "Tvrtka <Tvrtka> vas poziva da aktivirate Liftelo račun i pridružite se njezinu timu." (hr/en, ključevi `invite.subjectWithCompany`, `invite.messageWithCompany` u `backend/locales/*/email.json`; naziv tvrtke je HTML-escapean).
+- **Stranica `/accept-invite`:** iznad naslova piše "<Tvrtka> vas poziva". Novi javni endpoint `GET /api/invitations/info?token=…` vraća samo `{company_name, role}` za pozivnicu na čekanju koja nije istekla (inače 404 `invalid_or_expired_token`; nikad e-mail ni id-evi). Nema promjena baze.
+
 ## 2026-12-08 – Stranica pozivnice dobila Liftelo logo
 - **Tko:** project lead · Stranica `/accept-invite` prikazuje logo i naziv Liftelo iznad naslova te jači rub kartice, kao prijava. Samo frontend.
 

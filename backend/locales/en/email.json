@@ -2,7 +2,9 @@
   "invite": {
     "subject": "Liftelo account invitation",
     "message": "You have been invited to activate your Liftelo account.",
-    "cta": "Set password"
+    "cta": "Set password",
+    "subjectWithCompany": "{{company}} invites you to Liftelo",
+    "messageWithCompany": "{{company}} has invited you to activate a Liftelo account and join their team."
   },
   "passwordReset": {
     "subject": "Reset password",

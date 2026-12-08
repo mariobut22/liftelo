@@ -131,7 +131,7 @@ Stripe (naplata), SMTP (email outbox + worker `EMAIL_WORKER_ENABLED`), Google OA
 3. Nema testova (`npm test` je stub). Provjera = `npm run build` + `npm run lint` (frontend; lint ima 2 stare greške u `CreateCompanyModal.tsx` i `UserActivity.tsx`) + ručni smoke.
 4. Provjera limita nije atomarna (dvije istovremene pozivnice mogu prijeći limit za 1).
 5. ~~Svaki checkout dodaje `trial_period_days`~~ ZATVORENO 2026-11-29 (`utils/billingTrial.js`, vidi §12 i §22).
-6. Pozivnica emailom: `POST /api/companies/:id/invite` stavlja mail u `email_outbox` (tip `invite`); bez `SMTP_HOST`/worker odgovor nosi `invite_url` i UI ga prikazuje za ručno slanje. Isporuka traži radni SMTP na serveru.
+6. Pozivnica emailom (mail i stranica nose ime tvrtke; javni `GET /api/invitations/info?token=` vraća samo `company_name` i `role`): `POST /api/companies/:id/invite` stavlja mail u `email_outbox` (tip `invite`); bez `SMTP_HOST`/worker odgovor nosi `invite_url` i UI ga prikazuje za ručno slanje. Isporuka traži radni SMTP na serveru.
 7. Pozvan postojeći korisnik u drugu firmu ne vidi je dok je višefirmski rad isključen; direktni API pozivi s tuđim `companyId` (npr. popis korisnika) i dalje rade za admina te firme.
 8. Prihvaćanje pozivnice pri punom limitu: OAuth tok preskoči pozivnicu (ostaje `pending` do isteka).
 9. `gh` nema dozvolu za dispatch workflowa u cloud sesijama; GitHub MCP se zna odspojiti usred sesije (ponovno se spoji).

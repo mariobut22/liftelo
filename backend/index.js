@@ -767,14 +767,20 @@ app.post('/api/companies/:companyId/invite', requireVerifiedEmail, async (req, r
           userId: null, companyId, userLanguage: null, companyLanguage: companyRow?.default_language,
         });
         const translations = getEmailTranslations(language);
+        const [[companyNameRow]] = await db.query('SELECT name FROM companies WHERE id = ? LIMIT 1', [companyId]);
+        const companyName = String(companyNameRow?.name || '').trim();
+        const fill = (text) => String(text || '').replace('{{company}}', companyName);
+        const escHtml = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const inviteSubject = companyName ? fill(translations.invite.subjectWithCompany) : translations.invite.subject;
+        const inviteMessage = companyName ? fill(translations.invite.messageWithCompany) : translations.invite.message;
         const escUrl = inviteUrl.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         await enqueueEmail({
           companyId,
           userId: null,
           toEmail: normalizedEmail,
-          subject: translations.invite.subject,
-          html: inviteTemplate({ ctaUrl: escUrl, translations, language }),
-          text: `${translations.invite.message}\n${inviteUrl}`,
+          subject: inviteSubject,
+          html: inviteTemplate({ ctaUrl: escUrl, translations, language, title: companyName ? escHtml(inviteSubject) : undefined, message: escHtml(inviteMessage) }),
+          text: `${inviteMessage}\n${inviteUrl}`,
           type: 'invite',
         });
         emailSent = true;
@@ -793,6 +799,29 @@ app.post('/api/companies/:companyId/invite', requireVerifiedEmail, async (req, r
     });
   } catch (err) {
     console.error('Invite user error:', err);
+    return res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.get('/api/invitations/info', async (req, res) => {
+  const token = String(req.query?.token || '').trim();
+  if (!/^[A-Za-z0-9_-]{16,255}$/.test(token)) {
+    return res.status(404).json({ error: 'Invalid or expired token', code: 'invalid_or_expired_token' });
+  }
+  try {
+    // only what the invitation page needs to greet the person: the inviting company and the role (never the e-mail or ids)
+    const [[row]] = await db.query(
+      `SELECT c.name AS company_name, i.role
+       FROM invitations i
+       INNER JOIN companies c ON c.id = i.company_id
+       WHERE i.token = ? AND i.status = 'pending' AND i.expires_at > NOW()
+       LIMIT 1`,
+      [token]
+    );
+    if (!row) return res.status(404).json({ error: 'Invalid or expired token', code: 'invalid_or_expired_token' });
+    return res.json({ company_name: row.company_name, role: row.role });
+  } catch (err) {
+    console.error('Invitation info error:', err);
     return res.status(500).json({ error: 'Database error' });
   }
 });
