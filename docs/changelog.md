@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – Popravak: link pozivnice (i reset lozinke, potvrda e-maila) vodio na login
+- **Tko:** project lead · **Uzrok:** pri učitavanju svake stranice aplikacija provjeri sesiju (`/api/login/check`); za neprijavljenog korisnika server vrati 401, a globalni `onUnauthorized` je tada uvijek preusmjeravao na `/login`, pa se javne stranice nisu mogle otvoriti bez sesije.
+- **Popravak:** `frontend/src/lib/publicPaths.ts` (javne rute: login, register, activate, accept-invite, reset-password, verify-email, /s/*); `services/authEvents.ts` i `store/authStore.ts` ne preusmjeravaju s tih ruta. Provjereno Playwrightom (mock 401): prije popravka `/accept-invite` → `/login`, nakon popravka ostaje; `/dashboard` i dalje → `/login`. Nema promjena backenda i baze.
+
 ## 2026-12-08 – Workflow `production-env` (SMTP varijable na produkciju)
 - **Tko:** project lead · **Zašto:** Mario želi e-mail na produkciji bez SSH-a s mobitela.
 - Novi workflow `.github/workflows/production-env.yml`: upisuje GitHub secrete `PROD_ENV_<IME>` u produkcijski `backend/.env` (samo dopuštena imena: `SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, SMTP_FROM, APP_URL, EMAIL_WORKER_ENABLED`), radi backup starog `.env` na serveru (`~/env-backups/production_env_*.bak`) i restarta `liftelo`. Traži `confirm` = `UPISI NA PRODUKCIJU`. Vrijednosti se ne ispisuju. Pokretanje: Actions → Production env → Run workflow, branch `develop` (dok ne bude na `main`).
