@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – Usporedba e-mail (SMTP) servisa: preporuka Brevo, rezerva Mailgun
+- **Tko:** business · samo dokumentacija, bez promjene koda.
+- Novi dokument `docs/business/email-provider.md`: tablica Brevo/Resend/Mailgun/Postmark/SES (besplatni paket, cijene 3k/10k/50k, EU/DPA, SMTP), preporuka (Brevo + Mailgun EU kao rezerva), koraci za Maria (registracija, DNS SPF/DKIM/DMARC, env `SMTP_HOST/PORT/SECURE/USER/PASS/FROM`, `APP_URL`). Nepotvrđeno je označeno (web stranice dobavljača nisu bile dostupne iz sesije, korištene pretrage). Kako se koristi: Mario odlučuje o dobavljaču pa slijedi korake iz dokumenta. Commit na `develop`.
+
 ## 2026-12-07 – Stanja kvara preimenovana: "Ponuda poslana" i "Popravak u tijeku"
 - **Tko:** project lead · **Mario:** isti nazivi i za opća stanja kvara, ne samo za odgovore u RMS-u.
 - Prikazni nazivi stanja `waiting_part` → "Ponuda poslana" (en: Quote sent) i `in_progress` → "Popravak u tijeku" (en: Repair in progress): stranica Kvarovi (oznaka stanja, gumbi akcija, kartica na početnoj), povijest kvara u servisnoj knjižici (aplikacija i PDF) te redovi u RMS PDF-u. Vrijednosti u bazi i API-ju se ne mijenjaju. Nije dirano: općenito stanje radnog naloga i ostalih entiteta ("U tijeku"), "Za naručiti" i "Dijelovi naručeni" (to je praćenje dijelova, nije stanje kvara). Test `pdf-formal-test.js` prilagođen.
