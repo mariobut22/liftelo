@@ -3,6 +3,11 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – Admin može opozvati pozivnicu; svi e-mailovi u Liftelo brandu
+- **Tko:** project lead · **Mario:** admin firme opoziva pozivnicu kao i superadmin; mail vizualno prilagođen brandu.
+- **Opoziv (admin):** novi `POST /api/company-users/invitations/:invitationId/revoke` (samo admin, filtrira po `company_id`): `invitations.status='expired'` (red ostaje), audit `company_invite_revoke`, 404 `invitation_not_found`, 409 `invalid_invitation_state`. UI: stranica Korisnici, gumb "Opozovi" uz pozivnicu na čekanju + potvrda. Oslobađa mjesto u limitu, adresu se može ponovno pozvati.
+- **E-mail dizajn:** `backend/utils/emailTemplates/baseTemplate.js` u brandu (siva pozadina, bijela kartica, crni logo, crni gumb `#18181b`, goli link ispod gumba). Vrijedi za sve mailove (pozivnica, reset lozinke, potvrda e-maila, obavijesti). Logo je PNG (`frontend/public/logo/liftelo-lockup.png`, izvor `docs/marketing/logo/liftelo-lockup.svg`) jer mail klijenti ne prikazuju SVG; URL je `APP_URL` + `/logo/liftelo-lockup.png`. Nema promjena baze.
+
 ## 2026-12-08 – Pozivnica prikazuje ime tvrtke koja poziva
 - **Tko:** project lead · **Mario:** "IME TVRTKE te poziva" u mailu i na stranici pozivnice.
 - **Mail:** predmet "<Tvrtka> vas poziva na Liftelo", tekst "Tvrtka <Tvrtka> vas poziva da aktivirate Liftelo račun i pridružite se njezinu timu." (hr/en, ključevi `invite.subjectWithCompany`, `invite.messageWithCompany` u `backend/locales/*/email.json`; naziv tvrtke je HTML-escapean).

@@ -389,6 +389,36 @@ router.patch('/:id', async (req, res) => {
 });
 
 // ---- disable / enable ----------------------------------------------------------------------------------------------
+// Withdraw a pending e-mail invitation of this company (admin). The row stays (status 'expired') so history is kept;
+// the address can be invited again and the seat reserved by the invitation is freed.
+router.post('/invitations/:invitationId/revoke', async (req, res) => {
+  const invitationId = parseId(req.params.invitationId);
+  if (!invitationId) return fail(res, 400, 'Invalid invitation id', 'invalid_request');
+  try {
+    const companyId = req.companyId;
+    const [[invite]] = await db.query(
+      'SELECT id, email, role, status FROM invitations WHERE id = ? AND company_id = ? LIMIT 1',
+      [invitationId, companyId]
+    );
+    if (!invite) return fail(res, 404, 'Invitation not found', 'invitation_not_found');
+    if (invite.status !== 'pending') return fail(res, 409, 'Invitation is not pending', 'invalid_invitation_state');
+    await db.query(
+      `UPDATE invitations SET status = 'expired' WHERE id = ? AND company_id = ? AND status = 'pending' LIMIT 1`,
+      [invitationId, companyId]
+    );
+    await logAudit({
+      userId: req.session.user_id,
+      companyId,
+      action: 'company_invite_revoke',
+      metadata: { invitation_id: invitationId, email: invite.email, role: invite.role },
+    });
+    return res.json({ success: true });
+  } catch (err) {
+    console.error('company-users invite revoke failed:', err);
+    return fail(res, 500, 'Database error', 'database_error');
+  }
+});
+
 router.post('/:id/disable', (req, res) => withTarget(req, res, async (conn, target) => {
   const companyId = req.companyId;
   requireManageable(target);
