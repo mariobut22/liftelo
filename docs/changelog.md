@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – Workflow `production-env` (SMTP varijable na produkciju)
+- **Tko:** project lead · **Zašto:** Mario želi e-mail na produkciji bez SSH-a s mobitela.
+- Novi workflow `.github/workflows/production-env.yml`: upisuje GitHub secrete `PROD_ENV_<IME>` u produkcijski `backend/.env` (samo dopuštena imena: `SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, SMTP_FROM, APP_URL, EMAIL_WORKER_ENABLED`), radi backup starog `.env` na serveru (`~/env-backups/production_env_*.bak`) i restarta `liftelo`. Traži `confirm` = `UPISI NA PRODUKCIJU`. Vrijednosti se ne ispisuju. Pokretanje: Actions → Production env → Run workflow, branch `develop` (dok ne bude na `main`).
+
 ## 2026-12-08 – Superadmin: povlačenje pozivnice
 - **Tko:** project lead · **Zašto:** Mario želi ponavljati test pozivnica na istu adresu.
 - Nova akcija `invite_revoke` (`POST /api/superadmin/companies/:id/invitations/:inviteId/revoke`) i gumb "Povuci" uz svaku pozivnicu na čekanju (detalj firme). Status pozivnice postaje `expired` (red ostaje u bazi), link više ne vrijedi, a adresa se može ponovno pozvati; oslobađa i mjesto u limitu. Traži razlog + superadminovu lozinku, audit `superadmin_invite_revoke`. Nema promjena baze.
