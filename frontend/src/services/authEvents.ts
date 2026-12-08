@@ -1,10 +1,11 @@
 import useAuthStore from '../store/authStore'
+import { isPublicPath } from '../lib/publicPaths'
 
 export function onUnauthorized() {
   const { logout } = useAuthStore.getState()
   logout()
 
-  if (window.location.pathname !== '/login') {
+  if (!isPublicPath(window.location.pathname)) {
     window.location.href = '/login'
   }
 }

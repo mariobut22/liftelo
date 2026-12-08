@@ -5,6 +5,7 @@ import { ApiError, apiFetch, getUserCompanies, onlineRequestSignal, updateUserLa
 import { cacheRead, cacheWrite, clearReadCache, scopeOf } from '../lib/offline/readCache'
 import i18n, { normalizeLanguage } from '../i18n'
 import { applyLanguage, clearPreloginChoice, readPreloginChoice } from '../lib/language'
+import { isPublicPath } from '../lib/publicPaths'
 
 interface AuthState {
   user: User | null
@@ -112,7 +113,7 @@ const useAuthStore = create<AuthState>((set, get) => ({
   logout: () => {
     void clearReadCache()
     set({ user: null, companies: [], companiesLoaded: false, isLoading: false, isAuthLoading: false })
-    if (window.location.pathname !== '/login') {
+    if (!isPublicPath(window.location.pathname)) {
       window.location.assign('/login')
     }
   },
