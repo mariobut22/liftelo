@@ -141,6 +141,7 @@ export type SuperadminActionPath =
   | 'cancel'
   | 'request-closure'
   | 'cancel-closure'
+  | 'users'
   | `users/${number}/disable`
   | `users/${number}/enable`
   | `users/${number}/remove`

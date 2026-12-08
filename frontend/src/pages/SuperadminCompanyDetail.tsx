@@ -397,7 +397,14 @@ function SuperadminCompanyPage() {
           </Section>
         </div>
 
-        <Section title={t('companyDetail.members.title', { total: company.members.length })}>
+        <Section
+          title={t('companyDetail.members.title', { total: company.members.length })}
+          aside={
+            <Button size="sm" variant="outline" className="max-sm:h-11" onClick={() => setAction({ kind: 'userAdd' })}>
+              {t('companyDetail.members.add')}
+            </Button>
+          }
+        >
           {company.members.length === 0 ? (
             <EmptyState compact icon={UserX} title={t('companyDetail.members.none')} />
           ) : (
