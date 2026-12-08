@@ -3,6 +3,22 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – Superadmin: povlačenje pozivnice
+- **Tko:** project lead · **Zašto:** Mario želi ponavljati test pozivnica na istu adresu.
+- Nova akcija `invite_revoke` (`POST /api/superadmin/companies/:id/invitations/:inviteId/revoke`) i gumb "Povuci" uz svaku pozivnicu na čekanju (detalj firme). Status pozivnice postaje `expired` (red ostaje u bazi), link više ne vrijedi, a adresa se može ponovno pozvati; oslobađa i mjesto u limitu. Traži razlog + superadminovu lozinku, audit `superadmin_invite_revoke`. Nema promjena baze.
+
+## 2026-12-08 – Superadmin: ručno dodavanje korisnika/admina u firmu
+- **Tko:** project lead · **Zašto:** Mario želi dodavati ljude u firmu bez e-mail pozivnice.
+- Nova superadmin akcija `user_add` (`POST /api/superadmin/companies/:id/users`) i gumb "Dodaj korisnika" na detalju firme. Traži razlog + superadminovu lozinku, audit `superadmin_user_add`, poštuje limite plana. Postojeći račun se pridruži firmi; novi se kreira s upisanom lozinkom. Nema promjena baze. Detalji u `docs/infrastructure.md` (superadmin akcije).
+
+## 2026-12-08 – Pozivnice korisnika šalju e-mail (uz link kao rezervu)
+- **Tko:** project lead · **Zašto:** Mario nije dobivao mail pozivnice; kod je samo ispisivao link u log (`localhost`).
+- `POST /api/companies/:id/invite` sad stavlja pozivnicu u `email_outbox` (tip `invite`, predložak `inviteTemplate`, jezik firme) kad su `SMTP_HOST` i `EMAIL_WORKER_ENABLED` postavljeni. Odgovor nosi `email_configured`, `email_sent` i, ako mail nije poslan, `invite_url` (baza iz `APP_URL`). Stranica Korisnici tada prikazuje link s gumbom "Kopiraj link" da pozivnica nikad ne ostane bez linka. Ispis linka u log uklonjen. Nema promjena baze. Za stvarnu isporuku treba SMTP na serveru (`docs/business/email-provider.md`).
+
+## 2026-12-08 – Usporedba e-mail (SMTP) servisa: preporuka Brevo, rezerva Mailgun
+- **Tko:** business · samo dokumentacija, bez promjene koda.
+- Novi dokument `docs/business/email-provider.md`: tablica Brevo/Resend/Mailgun/Postmark/SES (besplatni paket, cijene 3k/10k/50k, EU/DPA, SMTP), preporuka (Brevo + Mailgun EU kao rezerva), koraci za Maria (registracija, DNS SPF/DKIM/DMARC, env `SMTP_HOST/PORT/SECURE/USER/PASS/FROM`, `APP_URL`). Nepotvrđeno je označeno (web stranice dobavljača nisu bile dostupne iz sesije, korištene pretrage). Kako se koristi: Mario odlučuje o dobavljaču pa slijedi korake iz dokumenta. Commit na `develop`.
+
 ## 2026-12-07 – Stanja kvara preimenovana: "Ponuda poslana" i "Popravak u tijeku"
 - **Tko:** project lead · **Mario:** isti nazivi i za opća stanja kvara, ne samo za odgovore u RMS-u.
 - Prikazni nazivi stanja `waiting_part` → "Ponuda poslana" (en: Quote sent) i `in_progress` → "Popravak u tijeku" (en: Repair in progress): stranica Kvarovi (oznaka stanja, gumbi akcija, kartica na početnoj), povijest kvara u servisnoj knjižici (aplikacija i PDF) te redovi u RMS PDF-u. Vrijednosti u bazi i API-ju se ne mijenjaju. Nije dirano: općenito stanje radnog naloga i ostalih entiteta ("U tijeku"), "Za naručiti" i "Dijelovi naručeni" (to je praćenje dijelova, nije stanje kvara). Test `pdf-formal-test.js` prilagođen.

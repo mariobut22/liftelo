@@ -12,7 +12,8 @@ import FormError from '../form/FormError'
 import { SELECT_CLASS as SELECT_BASE } from '../../lib/superadminUi'
 
 export type CompanyAction =
-  | { kind: 'plan' | 'trial' | 'grant' | 'limits' | 'suspend' | 'unsuspend' | 'cancel' | 'requestClosure' | 'cancelClosure' }
+  | { kind: 'plan' | 'trial' | 'grant' | 'limits' | 'suspend' | 'unsuspend' | 'cancel' | 'requestClosure' | 'cancelClosure' | 'userAdd' }
+  | { kind: 'inviteRevoke'; invite: { id: number; email: string } }
   | { kind: 'userDisable' | 'userEnable' | 'userRemove' | 'userRole'; member: SuperadminMember }
 
 const DANGEROUS = new Set<CompanyAction['kind']>(['suspend', 'cancel', 'requestClosure', 'userDisable', 'userRemove'])
@@ -37,7 +38,7 @@ export default function CompanyActionDialog({ company, action, onClose, onDone }
   // remount per action so every dialog starts with fresh fields
   return (
     <Dialog open={action !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
-      {action ? <DialogBody key={action.kind + ('member' in action ? action.member.id : '')} company={company} action={action} onClose={onClose} onDone={onDone} /> : null}
+      {action ? <DialogBody key={action.kind + ('member' in action ? action.member.id : '') + ('invite' in action ? action.invite.id : '')} company={company} action={action} onClose={onClose} onDone={onDone} /> : null}
     </Dialog>
   )
 }
@@ -68,9 +69,13 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
   const [techValue, setTechValue] = useState(String(company.limits.technician ?? 0))
   const [elevPlanLimit, setElevPlanLimit] = useState(!company.elevator_usage?.override)
   const [elevValue, setElevValue] = useState(String(company.elevator_usage?.limit ?? 0))
+  // add user
+  const [addEmail, setAddEmail] = useState('')
+  const [addName, setAddName] = useState('')
+  const [addPassword, setAddPassword] = useState('')
   // role
   const member = 'member' in action ? action.member : null
-  const [role, setRole] = useState<CompanyMemberRole>(member ? ROLES.find((r) => r !== member.role) ?? 'viewer' : 'viewer')
+  const [role, setRole] = useState<CompanyMemberRole>(member ? ROLES.find((r) => r !== member.role) ?? 'viewer' : 'technician')
 
   const dangerous = DANGEROUS.has(action.kind)
   const effectiveStatus = statusChoice === 'keep' ? sub?.status : statusChoice
@@ -84,12 +89,14 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
         return trialMode === 'days' ? intInRange(days, 1, 90) : Boolean(trialDate)
       case 'grant':
         return intInRange(months, 1, 12)
+      case 'userAdd':
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(addEmail.trim()) && (addPassword === '' || addPassword.length >= 8)
       case 'limits':
         return (adminPlanLimit || intInRange(adminValue, 0, 1000)) && (techPlanLimit || intInRange(techValue, 0, 1000)) && (elevPlanLimit || intInRange(elevValue, 0, 100000))
       default:
         return true
     }
-  }, [action.kind, planCode, trialMode, days, trialDate, months, adminPlanLimit, adminValue, techPlanLimit, techValue, elevPlanLimit, elevValue])
+  }, [action.kind, addEmail, addPassword, planCode, trialMode, days, trialDate, months, adminPlanLimit, adminValue, techPlanLimit, techValue, elevPlanLimit, elevValue])
 
   const reasonValid = reason.trim().length >= 5
   const canSubmit = fieldsValid && reasonValid && password.length > 0 && !submitting
@@ -125,12 +132,24 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
         return { path: 'request-closure', fields: {} }
       case 'cancelClosure':
         return { path: 'cancel-closure', fields: {} }
+      case 'inviteRevoke':
+        return { path: `invitations/${action.invite.id}/revoke`, fields: {} }
       case 'userDisable':
         return { path: `users/${action.member.id}/disable`, fields: {} }
       case 'userEnable':
         return { path: `users/${action.member.id}/enable`, fields: {} }
       case 'userRemove':
         return { path: `users/${action.member.id}/remove`, fields: {} }
+      case 'userAdd':
+        return {
+          path: 'users',
+          fields: {
+            email: addEmail.trim(),
+            role,
+            ...(addName.trim() ? { full_name: addName.trim() } : {}),
+            ...(addPassword ? { new_user_password: addPassword } : {}),
+          },
+        }
       case 'userRole':
       default:
         return { path: `users/${(action as { member: SuperadminMember }).member.id}/role`, fields: { role } }
@@ -158,7 +177,7 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
   }
 
   const userLabel = member ? member.full_name || member.email || `#${member.id}` : ''
-  const params = { company: company.name, user: userLabel }
+  const params = { company: company.name, user: action.kind === 'inviteRevoke' ? action.invite.email : userLabel }
   const showOtherCompaniesWarning = member && member.other_companies > 0 && (action.kind === 'userDisable' || action.kind === 'userEnable')
 
   return (
@@ -284,6 +303,32 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
                 </div>
               ))}
               <p className="text-xs text-zinc-500">{t('companyDetail.fields.limitsHint')}</p>
+            </>
+          ) : null}
+
+          {action.kind === 'userAdd' ? (
+            <>
+              <div className="space-y-1.5">
+                <label htmlFor="sa-add-email" className={LABEL_CLASS}>{t('companyDetail.fields.addEmail')}</label>
+                <Input id="sa-add-email" type="email" autoComplete="off" value={addEmail} onChange={(e) => setAddEmail(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="sa-add-role" className={LABEL_CLASS}>{t('companyDetail.fields.newRole')}</label>
+                <select id="sa-add-role" className={SELECT_CLASS} value={role} onChange={(e) => setRole(e.target.value as CompanyMemberRole)}>
+                  {ROLES.map((r) => (
+                    <option key={r} value={r}>{t(`common:roles.${r}`)}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="sa-add-name" className={LABEL_CLASS}>{t('companyDetail.fields.addName')}</label>
+                <Input id="sa-add-name" autoComplete="off" value={addName} onChange={(e) => setAddName(e.target.value)} />
+              </div>
+              <div className="space-y-1.5">
+                <label htmlFor="sa-add-password" className={LABEL_CLASS}>{t('companyDetail.fields.addPassword')}</label>
+                <Input id="sa-add-password" type="text" autoComplete="off" value={addPassword} onChange={(e) => setAddPassword(e.target.value)} />
+                <p className="text-xs text-zinc-500">{t('companyDetail.fields.addPasswordHint')}</p>
+              </div>
             </>
           ) : null}
 

@@ -157,7 +157,10 @@
     "existingUserWasAddedCompany": "The existing user was added to the company immediately.",
     "invitationEmailAlreadyExistsStill": "An invitation for this email already exists and is still active.",
     "roleLimitReachedAdmin": "The admin limit for your plan has been reached. Upgrade your plan or choose another role.",
-    "roleLimitReachedTechnician": "The technician limit for your plan has been reached. Upgrade your plan or choose another role."
+    "roleLimitReachedTechnician": "The technician limit for your plan has been reached. Upgrade your plan or choose another role.",
+    "inviteLinkNoEmail": "Invitation saved, but e-mail sending is not set up. Copy the link and send it to the person yourself (valid 48 hours).",
+    "inviteLinkCopy": "Copy link",
+    "inviteLinkCopied": "Link copied."
   },
   "erase": {
     "title": "Erase personal data?",

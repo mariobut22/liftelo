@@ -160,11 +160,13 @@
       "activeStatus": "Aktivan",
       "otherCompanies_one": "Član i {{count}} druge tvrtke",
       "otherCompanies_few": "Član i {{count}} druge tvrtke",
-      "otherCompanies_other": "Član i {{count}} drugih tvrtki"
+      "otherCompanies_other": "Član i {{count}} drugih tvrtki",
+      "add": "Dodaj korisnika"
     },
     "invitations": {
       "title": "Pozivnice na čekanju ({{total}})",
-      "expires": "istječe {{date}}"
+      "expires": "istječe {{date}}",
+      "revoke": "Povuci"
     },
     "audit": {
       "title": "Nedavna aktivnost",
@@ -243,7 +245,11 @@
       "fillRequired": "Upiši razlog (najmanje 5 znakova) i svoju lozinku da se gumb omogući.",
       "reasonHint": "Obavezno, najmanje 5 znakova ({{count}}/5). Sprema se u audit log.",
       "password": "Tvoja lozinka",
-      "passwordHint": "Za potvrdu ponovno upiši svoju superadmin lozinku. Ne sprema se."
+      "passwordHint": "Za potvrdu ponovno upiši svoju superadmin lozinku. Ne sprema se.",
+      "addEmail": "E-mail korisnika",
+      "addName": "Ime i prezime (neobavezno)",
+      "addPassword": "Lozinka novog računa",
+      "addPasswordHint": "Treba samo ako račun još ne postoji (najmanje 8 znakova). Korisnika zamoli da je promijeni. Ako račun postoji, ostavi prazno."
     },
     "actions": {
       "plan": {
@@ -310,6 +316,16 @@
         "title": "Poništi zatvaranje tvrtke {{company}}",
         "description": "Uklanja zahtjev za zatvaranje i vraća status pretplate prije zahtjeva.",
         "confirm": "Poništi zatvaranje"
+      },
+      "userAdd": {
+        "title": "Dodaj korisnika u {{company}}",
+        "description": "Ručno dodaje korisnika u tvrtku {{company}}. Ako račun s tim e-mailom postoji, postaje član; ako ne, kreira se novi račun s lozinkom koju upišeš. Provjeravaju se limiti plana.",
+        "confirm": "Dodaj korisnika"
+      },
+      "inviteRevoke": {
+        "title": "Povuci pozivnicu: {{user}}",
+        "description": "Povlači neprihvaćenu pozivnicu za {{user}} u tvrtki {{company}}. Link prestaje vrijediti, a ta se adresa može ponovno pozvati.",
+        "confirm": "Povuci pozivnicu"
       }
     },
     "closure": {

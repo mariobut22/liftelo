@@ -499,6 +499,94 @@ actions.user_role = {
   },
 };
 
+
+// Manual add of a person to a company (e.g. when invitation e-mail is not available). Existing active accounts are
+// attached as members; unknown e-mails get a new account with the password the superadmin types (min 8 chars).
+actions.user_add = {
+  async perform({ conn, companyId, body, actorId }) {
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) throw invalid('email');
+    if (!COMPANY_ROLES.includes(body.role)) throw new ActionError(400, 'Invalid role', 'invalid_role');
+
+    const capacity = await checkRoleCapacity(companyId, body.role);
+    if (!capacity.allowed) throw new ActionError(409, roleLimitErrorBody(capacity).error, 'role_limit_reached', {
+      role: capacity.role,
+      limit: capacity.limit,
+      used: capacity.used,
+      pending_invites: capacity.reserved,
+    });
+
+    const [[existing]] = await conn.query(
+      'SELECT id, is_active, disabled_at, global_role FROM users WHERE LOWER(email) = ? OR LOWER(username) = ? LIMIT 1 FOR UPDATE',
+      [email, email]
+    );
+
+    let userId;
+    let created = false;
+    if (existing) {
+      if (existing.global_role === 'superadmin') {
+        throw new ActionError(403, 'Superadmin accounts cannot be added here', 'cannot_target_superadmin');
+      }
+      if (existing.disabled_at || existing.is_active === 0) {
+        throw new ActionError(409, 'User account is inactive', 'user_account_inactive');
+      }
+      const [[already]] = await conn.query(
+        'SELECT 1 AS x FROM user_companies WHERE user_id = ? AND company_id = ? LIMIT 1',
+        [existing.id, companyId]
+      );
+      if (already) throw new ActionError(409, 'User is already a member of this company', 'already_member');
+      userId = existing.id;
+      await conn.query('UPDATE users SET company_id = COALESCE(company_id, ?) WHERE id = ? LIMIT 1', [companyId, userId]);
+    } else {
+      // never fall back to body.password: that is the superadmin's own password
+      const newPassword = typeof body.new_user_password === 'string' ? body.new_user_password : '';
+      if (newPassword.length < 8 || newPassword.length > 200) {
+        throw new ActionError(400, 'Password for the new account must be at least 8 characters', 'invalid_new_password');
+      }
+      const fullName = typeof body.full_name === 'string' && body.full_name.trim() ? body.full_name.trim().slice(0, 190) : email;
+      const hash = await bcrypt.hash(newPassword, 10);
+      // login reads password_hash; `password` is the legacy NOT NULL column
+      const [ins] = await conn.query(
+        `INSERT INTO users (username, full_name, email, password, password_hash, role, company_id, is_active, global_role, email_verified_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, 'user', NOW())`,
+        [email, fullName, email, hash, hash, body.role, companyId]
+      );
+      userId = ins.insertId;
+      created = true;
+    }
+
+    await conn.query(
+      'INSERT INTO user_companies (user_id, company_id, role, invited_by) VALUES (?, ?, ?, ?)',
+      [userId, companyId, body.role, actorId]
+    );
+    return {
+      before: { member: false },
+      after: { member: true, role: body.role },
+      extra: { target_user_id: userId, target_email: email, account_created: created },
+    };
+  },
+};
+
+// Withdraw a pending invitation (status -> 'expired', row kept for history). The e-mail can then be invited again.
+actions.invite_revoke = {
+  async perform({ conn, companyId, params }) {
+    const inviteId = parseId(params?.inviteId);
+    if (!inviteId) throw invalid('invitation id');
+    const [[row]] = await conn.query(
+      `SELECT id, email, role, status FROM invitations WHERE id = ? AND company_id = ? LIMIT 1 FOR UPDATE`,
+      [inviteId, companyId]
+    );
+    if (!row) throw new ActionError(404, 'Invitation not found', 'invitation_not_found');
+    if (row.status !== 'pending') throw new ActionError(409, 'Invitation is not pending', 'invalid_invitation_state');
+    await conn.query(`UPDATE invitations SET status = 'expired' WHERE id = ? AND company_id = ? LIMIT 1`, [inviteId, companyId]);
+    return {
+      before: { status: 'pending', role: row.role },
+      after: { status: 'expired' },
+      extra: { target_email: row.email, invitation_id: inviteId },
+    };
+  },
+};
+
 // ---- runner ----
 const runAction = (name, key = name) => async (req, res) => {
   const def = actions[key];
@@ -528,7 +616,7 @@ const runAction = (name, key = name) => async (req, res) => {
     conn = await db.getConnection();
     await conn.beginTransaction();
 
-    const ctx = { conn, companyId, body, actorId };
+    const ctx = { conn, companyId, body, actorId, params: req.params };
     let before = null;
     let sub = null;
     let member = null;
@@ -600,6 +688,8 @@ const handlers = {
   userEnable: runAction('user_enable'),
   userRemove: runAction('user_remove'),
   userRole: runAction('user_role'),
+  userAdd: runAction('user_add'),
+  inviteRevoke: runAction('invite_revoke'),
 };
 
 // ---- company detail ----

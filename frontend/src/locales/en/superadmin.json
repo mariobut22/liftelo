@@ -155,11 +155,13 @@
       "disabled": "Disabled",
       "activeStatus": "Active",
       "otherCompanies_one": "Also in {{count}} other company",
-      "otherCompanies_other": "Also in {{count}} other companies"
+      "otherCompanies_other": "Also in {{count}} other companies",
+      "add": "Add user"
     },
     "invitations": {
       "title": "Pending invitations ({{total}})",
-      "expires": "expires {{date}}"
+      "expires": "expires {{date}}",
+      "revoke": "Withdraw"
     },
     "audit": {
       "title": "Recent activity",
@@ -238,7 +240,11 @@
       "fillRequired": "Fill in the reason (at least 5 characters) and your password to enable the button.",
       "reasonHint": "Required, at least 5 characters ({{count}}/5). Saved in the audit log.",
       "password": "Your password",
-      "passwordHint": "Re-enter your own superadmin password to confirm. It is never stored."
+      "passwordHint": "Re-enter your own superadmin password to confirm. It is never stored.",
+      "addEmail": "User e-mail",
+      "addName": "Full name (optional)",
+      "addPassword": "Password for the new account",
+      "addPasswordHint": "Only needed when the account does not exist yet (at least 8 characters). Ask the user to change it. Leave empty if the account exists."
     },
     "actions": {
       "plan": {
@@ -305,6 +311,16 @@
         "title": "Cancel closure of {{company}}",
         "description": "Removes the closure request and restores the subscription status from before the request.",
         "confirm": "Cancel closure"
+      },
+      "userAdd": {
+        "title": "Add user to {{company}}",
+        "description": "Manually adds a user to {{company}}. If an account with this e-mail exists it becomes a member; otherwise a new account is created with the password you type. Plan limits are checked.",
+        "confirm": "Add user"
+      },
+      "inviteRevoke": {
+        "title": "Withdraw invitation: {{user}}",
+        "description": "Withdraws the pending invitation for {{user}} in {{company}}. The link stops working and the address can be invited again.",
+        "confirm": "Withdraw invitation"
       }
     },
     "closure": {
