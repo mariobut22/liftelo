@@ -165,7 +165,9 @@
     "revokeInviteTitle": "Revoke invitation?",
     "revokeInviteDescription": "The invitation for {{email}} stops working. The link that was sent will no longer work, and you can invite the same address again.",
     "revokeInviteConfirm": "Revoke invitation",
-    "revokeInviteDone": "Invitation revoked."
+    "revokeInviteDone": "Invitation revoked.",
+    "resendInvite": "Resend",
+    "resendInviteDone": "Invitation sent again to {{email}}."
   },
   "erase": {
     "title": "Erase personal data?",

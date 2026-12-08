@@ -165,7 +165,9 @@
     "revokeInviteTitle": "Opozvati pozivnicu?",
     "revokeInviteDescription": "Pozivnica za {{email}} prestaje vrijediti. Poslani link više neće raditi, a istu adresu možete ponovno pozvati.",
     "revokeInviteConfirm": "Opozovi pozivnicu",
-    "revokeInviteDone": "Pozivnica je opozvana."
+    "revokeInviteDone": "Pozivnica je opozvana.",
+    "resendInvite": "Pošalji ponovno",
+    "resendInviteDone": "Pozivnica je ponovno poslana na {{email}}."
   },
   "erase": {
     "title": "Izbrisati osobne podatke?",

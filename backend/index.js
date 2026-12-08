@@ -392,6 +392,7 @@ const { getPrimaryMembership } = require('./utils/membership');
 const { touchLastSeen, loadAuthState } = require('./utils/userSessions');
 const { startEmailWorker } = require('./utils/email-worker');
 const { requireVerifiedEmail } = require('./utils/emailVerification');
+const { queueInviteEmail } = require('./utils/inviteEmail');
 
 const isSafeMethod = (method) => ['GET', 'HEAD', 'OPTIONS'].includes(method);
 // Technicians lose only the creation of new RMS visits and interventions when the workspace is locked.
@@ -748,46 +749,8 @@ app.post('/api/companies/:companyId/invite', requireVerifiedEmail, async (req, r
       metadata: { email: normalizedEmail, role }
     });
 
-    const configuredBase = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
-    const baseUrl = configuredBase || `${req.protocol}://${req.get('host')}`;
-    const inviteUrl = `${baseUrl}/accept-invite?token=${token}`;
-
-    // Queue the invitation e-mail (same outbox as password reset). If e-mail is not configured or
-    // queueing fails, the admin gets the link in the response so the invitation is never lost.
-    const emailConfigured = Boolean(process.env.SMTP_HOST) && isEmailWorkerEnabled;
-    let emailSent = false;
-    if (emailConfigured) {
-      try {
-        const { enqueueEmail } = require('./utils/email-outbox');
-        const { getEmailTranslations } = require('./utils/emailService');
-        const { inviteTemplate } = require('./utils/emailTemplates/inviteTemplate');
-        const { getRecipientLanguage } = require('./utils/i18n/getResolvedLanguage');
-        const [[companyRow]] = await db.query('SELECT default_language FROM companies WHERE id = ? LIMIT 1', [companyId]);
-        const language = await getRecipientLanguage({
-          userId: null, companyId, userLanguage: null, companyLanguage: companyRow?.default_language,
-        });
-        const translations = getEmailTranslations(language);
-        const [[companyNameRow]] = await db.query('SELECT name FROM companies WHERE id = ? LIMIT 1', [companyId]);
-        const companyName = String(companyNameRow?.name || '').trim();
-        const fill = (text) => String(text || '').replace('{{company}}', companyName);
-        const escHtml = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        const inviteSubject = companyName ? fill(translations.invite.subjectWithCompany) : translations.invite.subject;
-        const inviteMessage = companyName ? fill(translations.invite.messageWithCompany) : translations.invite.message;
-        const escUrl = inviteUrl.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        await enqueueEmail({
-          companyId,
-          userId: null,
-          toEmail: normalizedEmail,
-          subject: inviteSubject,
-          html: inviteTemplate({ ctaUrl: escUrl, translations, language, title: companyName ? escHtml(inviteSubject) : undefined, message: escHtml(inviteMessage) }),
-          text: `${inviteMessage}\n${inviteUrl}`,
-          type: 'invite',
-        });
-        emailSent = true;
-      } catch (mailErr) {
-        console.error('Invite e-mail could not be queued:', mailErr?.message || mailErr);
-      }
-    }
+    // Queue the invitation e-mail; if e-mail is not configured or queueing fails, the admin gets the link in the response.
+    const { emailConfigured, emailSent, inviteUrl } = await queueInviteEmail({ req, companyId, toEmail: normalizedEmail, token });
 
     return res.status(201).json({
       success: true,

@@ -11,6 +11,7 @@ const { enqueueEmail } = require('../utils/email-outbox');
 const { getEmailTranslations } = require('../utils/emailService');
 const { passwordResetTemplate } = require('../utils/emailTemplates/passwordResetTemplate');
 const { getRecipientLanguage } = require('../utils/i18n/getResolvedLanguage');
+const { queueInviteEmail } = require('../utils/inviteEmail');
 
 // Company user management for the ADMIN of a company (mounted at /api/company-users behind requireCompanyContext +
 // requireSubscriptionAccess, so a viewer can never write and a locked workspace is read-only for admins).
@@ -389,6 +390,51 @@ router.patch('/:id', async (req, res) => {
 });
 
 // ---- disable / enable ----------------------------------------------------------------------------------------------
+// Resend a pending invitation: same token (the link already sent keeps working), validity renewed for 48 h, e-mail queued again.
+// Limited to one resend per invitation per minute.
+const lastResend = new Map();
+router.post('/invitations/:invitationId/resend', async (req, res) => {
+  const invitationId = parseId(req.params.invitationId);
+  if (!invitationId) return fail(res, 400, 'Invalid invitation id', 'invalid_request');
+  try {
+    const companyId = req.companyId;
+    const [[invite]] = await db.query(
+      'SELECT id, email, role, token, status FROM invitations WHERE id = ? AND company_id = ? LIMIT 1',
+      [invitationId, companyId]
+    );
+    if (!invite) return fail(res, 404, 'Invitation not found', 'invitation_not_found');
+    if (invite.status !== 'pending') return fail(res, 409, 'Invitation is not pending', 'invalid_invitation_state');
+
+    const key = `${companyId}:${invitationId}`;
+    const now = Date.now();
+    if (now - (lastResend.get(key) || 0) < 60_000) {
+      return fail(res, 429, 'Please wait a minute before resending', 'too_many_attempts');
+    }
+    lastResend.set(key, now);
+
+    await db.query(
+      `UPDATE invitations SET expires_at = DATE_ADD(NOW(), INTERVAL 48 HOUR) WHERE id = ? AND company_id = ? AND status = 'pending' LIMIT 1`,
+      [invitationId, companyId]
+    );
+    const { emailConfigured, emailSent, inviteUrl } = await queueInviteEmail({ req, companyId, toEmail: invite.email, token: invite.token });
+    await logAudit({
+      userId: req.session.user_id,
+      companyId,
+      action: 'company_invite_resend',
+      metadata: { invitation_id: invitationId, email: invite.email, role: invite.role, delivery: emailSent ? 'email' : 'link' },
+    });
+    return res.json({
+      success: true,
+      email_configured: emailConfigured,
+      email_sent: emailSent,
+      ...(emailSent ? {} : { invite_url: inviteUrl }),
+    });
+  } catch (err) {
+    console.error('company-users invite resend failed:', err);
+    return fail(res, 500, 'Database error', 'database_error');
+  }
+});
+
 // Withdraw a pending e-mail invitation of this company (admin). The row stays (status 'expired') so history is kept;
 // the address can be invited again and the seat reserved by the invitation is freed.
 router.post('/invitations/:invitationId/revoke', async (req, res) => {
