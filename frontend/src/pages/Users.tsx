@@ -11,7 +11,7 @@ import { Card } from '../components/ui/card'
 import EmptyState from '../components/ui/empty-state'
 import { Skeleton } from '../components/ui/skeleton'
 import useAuthStore from '../store/authStore'
-import { getCompanyMembers, inviteCompanyUser, revokeCompanyInvitation } from '../services/api'
+import { getCompanyMembers, inviteCompanyUser, resendCompanyInvitation, revokeCompanyInvitation } from '../services/api'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '../components/ui/dialog'
 import useBillingCurrent from '../hooks/queries/useBillingCurrent'
 import useMediaQuery from '../hooks/useMediaQuery'
@@ -37,6 +37,21 @@ function Users() {
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
   const [revokeTarget, setRevokeTarget] = useState<CompanyInvitation | null>(null)
   const [revoking, setRevoking] = useState(false)
+  const [resendingId, setResendingId] = useState<number | null>(null)
+  const resendInvite = async (inv: CompanyInvitation) => {
+    setResendingId(inv.invitation_id)
+    setInviteLink(null)
+    try {
+      const response = await resendCompanyInvitation(inv.invitation_id)
+      if (response.invite_url && !response.email_sent) setInviteLink(response.invite_url)
+      else toast.success(t('users.resendInviteDone', { email: inv.email }))
+      await queryClient.invalidateQueries({ queryKey: ['company-users'] })
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('toast.inviteError'))
+    } finally {
+      setResendingId(null)
+    }
+  }
   // cards on phones, table from the md breakpoint up (only ONE of them is rendered)
   const isDesktop = useMediaQuery('(min-width: 768px)')
   const billing = billingQuery.data ?? null
@@ -267,9 +282,14 @@ function Users() {
                     <StatusBadge status="invited" />
                   </div>
                   <div className="mt-1 text-xs text-zinc-500">{invitationText(inv)}</div>
-                  <Button size="sm" variant="outline" className="mt-2 max-sm:h-11" onClick={() => setRevokeTarget(inv)}>
-                    {t('users.revokeInvite')}
-                  </Button>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button size="sm" variant="outline" className="max-sm:h-11" disabled={resendingId === inv.invitation_id} onClick={() => void resendInvite(inv)}>
+                      {t('users.resendInvite')}
+                    </Button>
+                    <Button size="sm" variant="outline" className="max-sm:h-11" onClick={() => setRevokeTarget(inv)}>
+                      {t('users.revokeInvite')}
+                    </Button>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -331,9 +351,14 @@ function Users() {
                       </td>
                       <td className="py-3 pr-4" />
                       <td className="py-3 text-right">
-                        <Button size="sm" variant="outline" onClick={() => setRevokeTarget(inv)}>
-                          {t('users.revokeInvite')}
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <Button size="sm" variant="outline" disabled={resendingId === inv.invitation_id} onClick={() => void resendInvite(inv)}>
+                            {t('users.resendInvite')}
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setRevokeTarget(inv)}>
+                            {t('users.revokeInvite')}
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}

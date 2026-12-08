@@ -899,6 +899,10 @@ export function updateInterventionStatus(id: number, status: string) {
 }
 
 // ---- Company user management (admin only; backend routes/company-users.js) ----
+export function resendCompanyInvitation(invitationId: number) {
+  return apiFetch<{ success: boolean; email_sent?: boolean; invite_url?: string }>('/api/company-users/invitations/' + invitationId + '/resend', { method: 'POST' })
+}
+
 export function revokeCompanyInvitation(invitationId: number) {
   return apiFetch<{ success: boolean }>('/api/company-users/invitations/' + invitationId + '/revoke', { method: 'POST' })
 }
