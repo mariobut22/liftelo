@@ -3,6 +3,12 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – HITNI popravak: pozivnica se slala svakih 10 sekundi (outbox petlja)
+- **Tko:** project lead · **Simptom:** Brevo log (253 retka) pokazao 122 maila na istu adresu, točno svakih ~10 s (interval workera), uzrokom iste pozivnice; dnevna kvota 300 se brzo trošila.
+- **Uzrok:** na stvarnoj bazi tablica `email_outbox` nema stupac `last_error` (vidi `liftelo.sql`). `markEmailSent` je zato nakon uspješnog slanja bacao grešku, a `markEmailFailed` isto, pa je redak ostao `sending`. `claimPendingEmails` je zatim svaki ciklus čitao natrag SVE retke `sending` s istim `locked_by` (pid) i slao ih ponovno, sve do restarta aplikacije.
+- **Popravak:** `backend/utils/email-outbox.js`: (1) `markEmailSent`/`markEmailFailed` rade i bez stupca `last_error` (fallback na `ER_BAD_FIELD_ERROR`); (2) svaki ciklus preuzimanja koristi jedinstveni token u `locked_by` i čita samo retke koje je sam preuzeo. Test `backend/scripts/email-outbox-test.js` (bez baze). Nema migracije.
+- **Napomena:** zaostali retci sa statusom `sending` ostaju u tablici (neće se više slati); ne dirati ručno bez provjere.
+
 ## 2026-12-08 – Napomena o spamu uz pozivnicu
 - **Tko:** project lead · Zašto: prvi mailovi nove domene znaju završiti u junku (iCloud). Na stranici Korisnici ispod obrasca pozivnice stoji napomena da osoba provjeri spam/junk i da se pozivnica može ponovno poslati; poruka nakon slanja glasi "Pozivnica je poslana. Ako ne stigne, provjerite spam." Samo frontend (`users.inviteSpamHint`, `toast.inviteSuccess`).
 
