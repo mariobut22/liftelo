@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – Tekst pitch brošure (HR, 4 stranice A4)
+- **Tko:** marketing · **Što:** `docs/marketing/brochure/copy-hr.md`: tekst po stranicama (naslovnica, 4 boli i rješenja, 4 ekrana s opisima snimki, paketi 149/299/649 € bez PDV-a, 14 dana probno, CTA "Zatražite rani pristup", kontakt info@liftelo.app kao placeholder) + popis "Za potvrdu Maria". Samo tekst, bez dizajna; ništa nije objavljeno ni poslano.
+- **Kako koristiti:** dizajner slaže layout prema datoteci; Mario prvo potvrdi stavke na kraju datoteke. Nađeno: `website/PREVIEW.md` još navodi stare cijene 79/179/399 €.
+
 ## 2026-12-08 – Instalirani PWA: app osjećaj, bez zumiranja stranice
 - **Tko:** project lead · **Mario:** na iPhoneu/Androidu instalirana aplikacija se ponašala kao web stranica (zumiranje).
 - Inline skripta u `frontend/index.html` prepoznaje instaliranu aplikaciju (`display-mode: standalone` ili `navigator.standalone`), dodaje `html.pwa-standalone` i zaključava viewport (`maximum-scale=1, user-scalable=no`). CSS u `src/index.css` (samo pod tom klasom): `touch-action: manipulation` (bez dvostrukog tapa), `overscroll-behavior: none` (bez rubber-banda/pull-to-refresh), bez označavanja teksta i long-press izbornika osim u poljima za unos (`input, textarea, select, [contenteditable], .select-text`). Obični preglednik ostaje nepromijenjen (zumiranje dopušteno zbog pristupačnosti). Provjereno Playwrightom s emuliranim `navigator.standalone`. **Treba test na pravom iPhoneu i Androidu** (PWA s početnog zaslona). Nema promjena backenda i baze.
