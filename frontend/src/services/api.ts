@@ -413,7 +413,7 @@ export function acceptLegal() {
 }
 
 export function inviteCompanyUser(companyId: number, payload: { email: string; role: string }) {
-  return apiFetch<{ success: boolean; mode?: 'invite_created' | 'existing_user_added' | 'invite_already_pending' }>('/api/companies/' + companyId + '/invite', {
+  return apiFetch<{ success: boolean; mode?: 'invite_created' | 'existing_user_added' | 'invite_already_pending'; email_sent?: boolean; invite_url?: string }>('/api/companies/' + companyId + '/invite', {
     method: 'POST',
     body: JSON.stringify(payload),
   })

@@ -748,9 +748,49 @@ app.post('/api/companies/:companyId/invite', requireVerifiedEmail, async (req, r
       metadata: { email: normalizedEmail, role }
     });
 
-    console.log(`[INVITE LINK] http://localhost:5173/accept-invite?token=${token}`);
+    const configuredBase = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
+    const baseUrl = configuredBase || `${req.protocol}://${req.get('host')}`;
+    const inviteUrl = `${baseUrl}/accept-invite?token=${token}`;
 
-    return res.status(201).json({ success: true, mode: 'invite_created' });
+    // Queue the invitation e-mail (same outbox as password reset). If e-mail is not configured or
+    // queueing fails, the admin gets the link in the response so the invitation is never lost.
+    const emailConfigured = Boolean(process.env.SMTP_HOST) && isEmailWorkerEnabled;
+    let emailSent = false;
+    if (emailConfigured) {
+      try {
+        const { enqueueEmail } = require('./utils/email-outbox');
+        const { getEmailTranslations } = require('./utils/emailService');
+        const { inviteTemplate } = require('./utils/emailTemplates/inviteTemplate');
+        const { getRecipientLanguage } = require('./utils/i18n/getResolvedLanguage');
+        const [[companyRow]] = await db.query('SELECT default_language FROM companies WHERE id = ? LIMIT 1', [companyId]);
+        const language = await getRecipientLanguage({
+          userId: null, companyId, userLanguage: null, companyLanguage: companyRow?.default_language,
+        });
+        const translations = getEmailTranslations(language);
+        const escUrl = inviteUrl.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        await enqueueEmail({
+          companyId,
+          userId: null,
+          toEmail: normalizedEmail,
+          subject: translations.invite.subject,
+          html: inviteTemplate({ ctaUrl: escUrl, translations, language }),
+          text: `${translations.invite.message}\n${inviteUrl}`,
+          type: 'invite',
+        });
+        emailSent = true;
+      } catch (mailErr) {
+        console.error('Invite e-mail could not be queued:', mailErr?.message || mailErr);
+      }
+    }
+
+    return res.status(201).json({
+      success: true,
+      mode: 'invite_created',
+      email_configured: emailConfigured,
+      email_sent: emailSent,
+      // shown to the admin only when the e-mail could not be sent
+      ...(emailSent ? {} : { invite_url: inviteUrl }),
+    });
   } catch (err) {
     console.error('Invite user error:', err);
     return res.status(500).json({ error: 'Database error' });

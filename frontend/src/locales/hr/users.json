@@ -157,7 +157,10 @@
     "existingUserWasAddedCompany": "Postojeći korisnik je odmah dodan u tvrtku.",
     "invitationEmailAlreadyExistsStill": "Pozivnica za ovaj e-mail već postoji i još je aktivna.",
     "roleLimitReachedAdmin": "Dosegnut je limit administratora za Vaš paket. Nadogradite paket ili odaberite drugu ulogu.",
-    "roleLimitReachedTechnician": "Dosegnut je limit servisera za Vaš paket. Nadogradite paket ili odaberite drugu ulogu."
+    "roleLimitReachedTechnician": "Dosegnut je limit servisera za Vaš paket. Nadogradite paket ili odaberite drugu ulogu.",
+    "inviteLinkNoEmail": "Pozivnica je spremljena, ali slanje e-maila nije podešeno. Kopiraj link i pošalji ga osobi sam (vrijedi 48 sati).",
+    "inviteLinkCopy": "Kopiraj link",
+    "inviteLinkCopied": "Link je kopiran."
   },
   "erase": {
     "title": "Izbrisati osobne podatke?",

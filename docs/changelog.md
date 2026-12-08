@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-08 – Pozivnice korisnika šalju e-mail (uz link kao rezervu)
+- **Tko:** project lead · **Zašto:** Mario nije dobivao mail pozivnice; kod je samo ispisivao link u log (`localhost`).
+- `POST /api/companies/:id/invite` sad stavlja pozivnicu u `email_outbox` (tip `invite`, predložak `inviteTemplate`, jezik firme) kad su `SMTP_HOST` i `EMAIL_WORKER_ENABLED` postavljeni. Odgovor nosi `email_configured`, `email_sent` i, ako mail nije poslan, `invite_url` (baza iz `APP_URL`). Stranica Korisnici tada prikazuje link s gumbom "Kopiraj link" da pozivnica nikad ne ostane bez linka. Ispis linka u log uklonjen. Nema promjena baze. Za stvarnu isporuku treba SMTP na serveru (`docs/business/email-provider.md`).
+
 ## 2026-12-08 – Usporedba e-mail (SMTP) servisa: preporuka Brevo, rezerva Mailgun
 - **Tko:** business · samo dokumentacija, bez promjene koda.
 - Novi dokument `docs/business/email-provider.md`: tablica Brevo/Resend/Mailgun/Postmark/SES (besplatni paket, cijene 3k/10k/50k, EU/DPA, SMTP), preporuka (Brevo + Mailgun EU kao rezerva), koraci za Maria (registracija, DNS SPF/DKIM/DMARC, env `SMTP_HOST/PORT/SECURE/USER/PASS/FROM`, `APP_URL`). Nepotvrđeno je označeno (web stranice dobavljača nisu bile dostupne iz sesije, korištene pretrage). Kako se koristi: Mario odlučuje o dobavljaču pa slijedi korake iz dokumenta. Commit na `develop`.

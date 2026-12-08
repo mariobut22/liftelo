@@ -32,6 +32,7 @@ function Users() {
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<'admin' | 'technician' | 'viewer'>('technician')
   const [inviteLoading, setInviteLoading] = useState(false)
+  const [inviteLink, setInviteLink] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
   // cards on phones, table from the md breakpoint up (only ONE of them is rendered)
   const isDesktop = useMediaQuery('(min-width: 768px)')
@@ -130,12 +131,15 @@ function Users() {
             event.preventDefault()
             if (!activeCompanyId) return
             setInviteLoading(true)
+            setInviteLink(null)
             try {
               const response = await inviteCompanyUser(activeCompanyId, { email: inviteEmail, role: inviteRole })
               if (response.mode === 'existing_user_added') {
                 toast.success(t('users:users.existingUserWasAddedCompany'))
               } else if (response.mode === 'invite_already_pending') {
                 toast.success(t('users:users.invitationEmailAlreadyExistsStill'))
+              } else if (response.invite_url && !response.email_sent) {
+                setInviteLink(response.invite_url)
               } else {
                 toast.success(t('toast.inviteSuccess'))
               }
@@ -184,6 +188,21 @@ function Users() {
             </Button>
           </div>
         </form>
+        {inviteLink ? (
+          <div className="mt-4 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <p>{t('users:users.inviteLinkNoEmail')}</p>
+            <input readOnly value={inviteLink} onFocus={(event) => event.target.select()} className="w-full rounded-lg border border-amber-200 bg-white px-2 py-1 text-xs" />
+            <button
+              type="button"
+              className="rounded-lg border border-amber-300 bg-white px-3 py-1 text-xs font-medium"
+              onClick={() => {
+                void navigator.clipboard?.writeText(inviteLink).then(() => toast.success(t('users:users.inviteLinkCopied')))
+              }}
+            >
+              {t('users:users.inviteLinkCopy')}
+            </button>
+          </div>
+        ) : null}
         {billing && roleBlocked ? (
           <p className="mt-3 text-xs text-amber-700">
             {inviteRole === 'admin' ? t('users:users.roleLimitReachedAdmin') : t('users:users.roleLimitReachedTechnician')}
