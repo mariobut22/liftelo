@@ -26,6 +26,7 @@
     { "file": "utils/userPrivacy.js", "match": "UPDATE audit_logs SET metadata = ? WHERE id = ? AND user_id = ?", "reason": "Anonymise: row id comes from the select above (rows of the verified target user)." },
     { "file": "routes/billing.js", "match": "SELECT email FROM users WHERE id = ?", "reason": "The authenticated user's own e-mail (id from the session) for the Stripe checkout." },
     { "file": "routes/login.js", "match": "FROM users WHERE email = ?", "reason": "Login: users is a global identity table, the company is derived afterwards from user_companies." },
+    { "file": "routes/auth.js", "match": "FROM users WHERE username = ?", "reason": "Google sign-up: global username uniqueness check (users is a global identity table)." },
     { "file": "routes/signup.js", "match": "FROM users WHERE username = ?", "reason": "Signup: global username uniqueness check." },
     { "file": "routes/signup.js", "match": "FROM users WHERE email = ?", "reason": "Signup: global e-mail uniqueness check." },
     { "file": "routes/signup.js", "match": "UPDATE users SET last_active_company_id", "reason": "Signup: the freshly created user's own row, inside the signup transaction." },

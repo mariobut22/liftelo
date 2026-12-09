@@ -3,12 +3,14 @@ import { Eye, EyeOff } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 import api, { ApiError } from '../services/api'
+import GoogleIcon from '../components/GoogleIcon'
 import LanguageSwitcher from '../components/LanguageSwitcher'
 import useAuthStore from '../store/authStore'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { normalizeLanguage } from '../i18n'
 import LegalConsent from '../components/legal/LegalConsent'
 import { useLegalAcceptanceEnabled } from '../hooks/useLegalConfig'
+import { legalUrl } from '../config/legal'
 import { WELCOME_FLAG } from '../components/onboarding/SignupWelcomeCard'
 
 const inputClass =
@@ -26,6 +28,17 @@ function Register() {
   const oauthProvider = query.get('oauth_provider')
   const oauthEmail = query.get('oauth_email') || ''
   const oauthName = query.get('oauth_name') || ''
+  const oauthError = query.get('oauth_error')
+  const oauthErrorByCode: Record<string, string> = {
+    google_auth_denied: t('auth:login.googleSignWasCancelled'),
+    google_state_mismatch: t('auth:login.googleSignNotValidTry'),
+    google_state_expired: t('auth:login.googleSignHasExpiredStart'),
+    google_claims_invalid: t('auth:login.googleAccountCannotVerifiedLiftelo'),
+    google_account_inactive: t('auth:login.userAccountInactive'),
+    signup_rate_limited: t('auth:register.googleSignupRateLimited'),
+    signup_email_not_allowed: t('auth:register.googleSignupEmailNotAllowed'),
+  }
+  const oauthErrorMessage = oauthError ? oauthErrorByCode[oauthError] || t('auth:login.googleSignFailedTryAgain') : null
   const [companyName, setCompanyName] = useState('')
   const [fullName, setFullName] = useState(oauthName)
   const [email, setEmail] = useState(oauthEmail)
@@ -109,6 +122,42 @@ function Register() {
               : t('auth:register.appleAccountWasNotFound')}
           </div>
         ) : null}
+
+        {oauthErrorMessage ? (
+          <div role="alert" data-testid="register-oauth-error" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">
+            {oauthErrorMessage}
+          </div>
+        ) : null}
+
+        <div className="mb-5 space-y-3" data-testid="register-google">
+          <button
+            type="button"
+            onClick={() => {
+              window.location.href = `/api/auth/google/start?mode=signup&lang=${encodeURIComponent(normalizeLanguage(i18n.language))}&return_to=${encodeURIComponent('/onboarding')}`
+            }}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 sm:py-2.5"
+          >
+            <GoogleIcon />
+            {t('auth:login.continueGoogle')}
+          </button>
+          <p className="text-center text-xs text-slate-500">
+            <Trans
+              i18nKey="auth:register.googleTermsNotice"
+              components={{
+                terms: <a href={legalUrl('terms', i18n.language)} target="_blank" rel="noopener noreferrer" className="font-medium text-slate-700 underline underline-offset-2" />,
+                privacy: <a href={legalUrl('privacy', i18n.language)} target="_blank" rel="noopener noreferrer" className="font-medium text-slate-700 underline underline-offset-2" />,
+              }}
+            />
+          </p>
+          <div className="relative">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t border-slate-200" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-white px-2 text-slate-400">{t('auth:login.or')}</span>
+            </div>
+          </div>
+        </div>
 
         <form className="space-y-4 sm:space-y-5" onSubmit={handleSubmit} noValidate>
           <div className="space-y-1.5">
