@@ -3,7 +3,7 @@ name: Production migrate (backup + release migrations)
 # One-click, mobile-friendly: takes a verified DB backup, then applies the release migrations bundle
 # (chosen file from branch `develop`: backfill_rms_overview = backend/migrations/20261119_backfill_rms_overview.sql,
 # release_2026_11 = docs/production-migrations-2026-11.sql, the big release bundle already applied on 2026-11-11;
-# release_2026_12 = docs/production-migrations-2026-12.sql, the December release: recurring orders, branding, share links, push, user admin, e-mail verification, prices 149/299/649, elevator limits; release_2026_12b = docs/production-migrations-2026-12b.sql, warranties table only; release_2026_12c = docs/production-migrations-2026-12c.sql, elevator_records table only = service logbook; release_2026_12d = docs/production-migrations-2026-12d.sql, history linked to elevator ID: elevator_id column on rms_visit_items + intervention_items with backfill; release_2026_12e = docs/production-migrations-2026-12e.sql, escalators: unit_type column on elevators; release_2026_12f = docs/production-migrations-2026-12f.sql, location type + postal code + city columns on locations) to the chosen target.
+# release_2026_12 = docs/production-migrations-2026-12.sql, the December release: recurring orders, branding, share links, push, user admin, e-mail verification, prices 149/299/649, elevator limits; release_2026_12b = docs/production-migrations-2026-12b.sql, warranties table only; release_2026_12c = docs/production-migrations-2026-12c.sql, elevator_records table only = service logbook; release_2026_12d = docs/production-migrations-2026-12d.sql, history linked to elevator ID: elevator_id column on rms_visit_items + intervention_items with backfill; release_2026_12e = docs/production-migrations-2026-12e.sql, escalators: unit_type column on elevators; release_2026_12f = docs/production-migrations-2026-12f.sql, location type + postal code + city columns on locations; release_2026_12g = docs/production-migrations-2026-12g.sql, company_signup_profile table) to the chosen target.
 #  - target=staging   : safe rehearsal on STAGING (the bundle is idempotent, staging already has everything).
 #  - target=production: requires confirm = MIGRIRAJ PRODUKCIJU. Run it BEFORE merging develop -> main.
 # The SQL file is fixed (no free-text SQL input). The migration is applied ONLY if the backup was verified.
@@ -34,6 +34,7 @@ on:
           - release_2026_12d
           - release_2026_12e
           - release_2026_12f
+          - release_2026_12g
         default: backfill_rms_overview
       confirm:
         description: 'For production type exactly: MIGRIRAJ PRODUKCIJU (ignored for staging)'
@@ -51,8 +52,8 @@ jobs:
     env:
       TARGET: ${{ inputs.target }}
       CONFIRM: ${{ inputs.confirm }}
-      SQL_FILE: ${{ inputs.sql == 'release_2026_12f' && 'docs/production-migrations-2026-12f.sql' || inputs.sql == 'release_2026_12e' && 'docs/production-migrations-2026-12e.sql' || inputs.sql == 'release_2026_12d' && 'docs/production-migrations-2026-12d.sql' || inputs.sql == 'release_2026_12c' && 'docs/production-migrations-2026-12c.sql' || inputs.sql == 'release_2026_12b' && 'docs/production-migrations-2026-12b.sql' || inputs.sql == 'release_2026_12' && 'docs/production-migrations-2026-12.sql' || inputs.sql == 'release_2026_11' && 'docs/production-migrations-2026-11.sql' || 'backend/migrations/20261119_backfill_rms_overview.sql' }}
-      EXPECTED_PRICES: ${{ (inputs.sql == 'release_2026_12' || inputs.sql == 'release_2026_12b' || inputs.sql == 'release_2026_12c' || inputs.sql == 'release_2026_12d' || inputs.sql == 'release_2026_12e' || inputs.sql == 'release_2026_12f') && '14900,29900,64900' || '7900,17900,39900' }}
+      SQL_FILE: ${{ inputs.sql == 'release_2026_12g' && 'docs/production-migrations-2026-12g.sql' || inputs.sql == 'release_2026_12f' && 'docs/production-migrations-2026-12f.sql' || inputs.sql == 'release_2026_12e' && 'docs/production-migrations-2026-12e.sql' || inputs.sql == 'release_2026_12d' && 'docs/production-migrations-2026-12d.sql' || inputs.sql == 'release_2026_12c' && 'docs/production-migrations-2026-12c.sql' || inputs.sql == 'release_2026_12b' && 'docs/production-migrations-2026-12b.sql' || inputs.sql == 'release_2026_12' && 'docs/production-migrations-2026-12.sql' || inputs.sql == 'release_2026_11' && 'docs/production-migrations-2026-11.sql' || 'backend/migrations/20261119_backfill_rms_overview.sql' }}
+      EXPECTED_PRICES: ${{ (inputs.sql == 'release_2026_12' || inputs.sql == 'release_2026_12b' || inputs.sql == 'release_2026_12c' || inputs.sql == 'release_2026_12d' || inputs.sql == 'release_2026_12e' || inputs.sql == 'release_2026_12f' || inputs.sql == 'release_2026_12g') && '14900,29900,64900' || '7900,17900,39900' }}
     steps:
       - name: Confirm target
         run: |

@@ -17,7 +17,21 @@ export interface SuperadminSubscription {
   stripe_managed?: boolean
 }
 
+export interface SuperadminSignupProfile {
+  elevator_band: string | null
+  technician_band: string | null
+  current_tools: string[]
+  needs: string[]
+  source: string | null
+  source_other: string | null
+  phone: string | null
+  contact_consent: boolean
+  created_at: string | null
+}
+
 export interface SuperadminCompanyRow {
+  /** welcome-questionnaire answers; null = none */
+  signup_profile?: SuperadminSignupProfile | null
   id: number
   name: string
   created_at: string

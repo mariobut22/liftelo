@@ -6,6 +6,7 @@ const { ensureCompanySubscription } = require('../utils/subscriptions');
 const { establishSessionForUser } = require('../utils/sessionAuth');
 const { logAudit } = require('../utils/auditLog');
 const { recordAcceptances, termsRequiredButMissing, shouldRecordAcceptance } = require('../utils/legal');
+const { parseProfile, insertProfile } = require('../utils/companySignupProfile');
 const guard = require('../utils/signupGuard');
 const { isEnforced, createVerificationToken, sendVerificationEmail } = require('../utils/emailVerification');
 
@@ -54,6 +55,12 @@ router.post('/', async (req, res) => {
     return res.status(429).json({ error: 'Too many attempts. Try again later.', code: 'too_many_attempts' });
   }
   guard.attemptsPerIp.record(ip);
+
+  // Optional welcome-questionnaire answers (omitted = exactly the old behaviour).
+  const parsedProfile = parseProfile(req.body?.profile);
+  if (parsedProfile.error) {
+    return res.status(400).json({ error: 'Invalid profile', code: 'invalid_profile' });
+  }
 
   if (!companyName || !fullName || !email || !password) {
     return res.status(400).json({ error: 'Missing required fields', code: 'missing_required_fields' });
@@ -127,6 +134,8 @@ router.post('/', async (req, res) => {
        LIMIT 1`,
       [companyId, userId]
     );
+
+    await insertProfile(connection, { companyId, userId, profile: parsedProfile.value });
 
     if (shouldRecordAcceptance(req.body)) await recordAcceptances({ conn: connection, userId, companyId, method: 'signup' });
 

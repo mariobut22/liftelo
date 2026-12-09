@@ -310,7 +310,14 @@ export function getUserCompanies() {
   )
 }
 
-export function createCompany(payload: { name: string }) {
+export function saveSignupProfile(profile: object) {
+  return apiFetch<{ success: boolean; stored: boolean }>('/api/company/signup-profile', {
+    method: 'POST',
+    body: JSON.stringify(profile),
+  })
+}
+
+export function createCompany(payload: { name: string; profile?: object }) {
   return apiFetch<{ success: boolean; company: { id: number; name: string; role: 'admin' }; active_company_id: number }>(
     '/api/users/companies',
     {

@@ -2,6 +2,8 @@
   "_comment": "Identical en/hr values that are legitimately the same in both languages. Each entry needs a reason.",
   "identical": [
     { "value": "Liftelo", "reason": "Brand name" },
+    { "value": "Excel", "reason": "Product name (welcome questionnaire option)" },
+    { "value": "Google", "reason": "Brand name (welcome questionnaire option)" },
     { "value": "Liftelo v2", "reason": "Brand name with version label" },
     { "value": "Stripe", "reason": "Payment provider brand name" },
     { "value": "RMS", "reason": "Product term used unchanged in both languages" },

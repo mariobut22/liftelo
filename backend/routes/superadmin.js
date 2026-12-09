@@ -19,10 +19,13 @@ const requireSuperadmin = (req, res, next) => {
 router.use(requireSuperadmin);
 
 // Overview of all companies from the real billing tables (see utils/superadminOverview.js for the payload).
+const { getProfilesByCompany } = require('../utils/companySignupProfile');
+
 router.get('/companies', async (_req, res) => {
   try {
     const [rows] = await db.query(COMPANY_OVERVIEW_SQL);
-    return res.json(rows.map(mapCompanyOverviewRow));
+    const profiles = await getProfilesByCompany();
+    return res.json(rows.map((r) => ({ ...mapCompanyOverviewRow(r), signup_profile: profiles.get(Number(r.id)) || null })));
   } catch (err) {
     console.error('[SUPERADMIN COMPANIES ERROR]', err);
     return res.status(500).json({ error: 'Database error' });

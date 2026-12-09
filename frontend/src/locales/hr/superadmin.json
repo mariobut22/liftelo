@@ -338,7 +338,21 @@
       "cancel": "Poništi zatvaranje"
     },
     "copyId": "Kopiraj ID tvrtke",
-    "copyEmail": "Kopiraj e-mail"
+    "copyEmail": "Kopiraj e-mail",
+    "signupProfile": {
+      "title": "Upitnik pri registraciji",
+      "empty": "Nema odgovora (firma nastala prije upitnika ili preskočeno).",
+      "elevators": "Dizala",
+      "technicians": "Serviseri",
+      "tools": "Način rada danas",
+      "needs": "Najveće potrebe",
+      "source": "Kako su čuli za Liftelo",
+      "phone": "Telefon",
+      "consent": "Pristanak na kontakt",
+      "yes": "Da",
+      "no": "Ne",
+      "answeredOn": "Odgovoreno {{date}}"
+    }
   },
   "monitoring": {
     "tabsLabel": "Odjeljci superadmina",
