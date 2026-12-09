@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-09 – Lead liste Zagreb i Split (business)
+- **Tko:** business · **Što:** nove `docs/business/leads-zagreb.md` (19 zapisa: 11 neovisnih održavatelja, 4 instalatera, 4 konkurenta; Zagreb + županija) i `docs/business/leads-split.md` (8 zapisa; Kaštela/Trogir/Makarska 0). Samo dokumentacija, bez koda. Podaci iz sažetaka pretrage (WebFetch nema pristup imenicima), pouzdanost označena; gmail/mobilni kontakti označeni kao moguće osobni. **Kako koristiti:** krenuti od tablica A; prije slanja provjeriti na webu tvrtke.
+
 ## 2026-12-09 – Lead lista Rijeka (business)
 - **Tko:** business · **Što:** nova `docs/business/leads-rijeka.md`: 6 lokalnih firmi za dizala + 3 velike nacionalne, napomene GDPR/ePrivacy za B2B e-mail, praznine. Samo dokumentacija, bez koda. Podaci iz sažetaka pretrage (WebFetch nije imao pristup imenicima), pouzdanost označena; prije slanja provjeriti. **Kako koristiti:** otvoriti datoteku, krenuti od tablice A.
 
