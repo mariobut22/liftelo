@@ -64,5 +64,13 @@
   },
   "findingStatusInRms": {
     "note": "Status set in RMS visit #{{visit}}"
+  },
+  "locationAssigned": {
+    "title": "Location assigned to you",
+    "message": "{{actor}} assigned you the location {{location}}."
+  },
+  "locationsAssigned": {
+    "title": "New locations assigned to you",
+    "message": "{{actor}} assigned you locations: {{count}}. Open the list to see them."
   }
 }

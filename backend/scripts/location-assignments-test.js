@@ -321,6 +321,61 @@ async function main() {
   r = await get(cTechB, '2026-09-28');
   check('company B next month, missing near month end -> notified once', await notifs(techB.id, '/dashboard/rms-overview?deadline=2026-09&mine=1') === 1);
 
+  console.log('\n[assignment notifications]');
+  let r2;
+  const N = [];
+  for (let i = 1; i <= 4; i++) N.push(await mkLocation(A, `N${i}`));
+  const NB = await mkLocation(B, 'NB');
+  const locAN = (userId, link) => count("SELECT COUNT(*) c FROM notifications WHERE user_id = ? AND type = 'location_assigned'" + (link ? ' AND link = ?' : ''), link ? [userId, link] : [userId]);
+  const lastAN = async (userId) => (await q("SELECT title, message, link FROM notifications WHERE user_id = ? AND type = 'location_assigned' ORDER BY id DESC LIMIT 1", [userId]))[0];
+  const base = {};
+  for (const u of [adminA, tech1, tech2, tech3, techB]) base[u.id] = await locAN(u.id);
+  const dl = async (u) => (await locAN(u.id)) - base[u.id];
+  const outboxN = await count('SELECT COUNT(*) c FROM email_outbox');
+  r = await bulk(cAdmin, tech2.id, [N[0], N[1], N[2]]);
+  check('bulk of 3 -> ONE notification for the technician', r.status === 200 && r.body.changed === 3 && await dl(tech2) === 1, JSON.stringify(r.body));
+  let n = await lastAN(tech2.id);
+  check('bulk notification: link ?mine=1, count and actor in the text (en)', n && n.link === '/dashboard/locations?mine=1' && /adminA/.test(n.message) && /3/.test(n.message), JSON.stringify(n));
+  r = await bulk(cAdmin, tech2.id, [N[0], N[1], N[2]]);
+  check('same bulk again (nothing changed) -> no second notification', r.status === 200 && r.body.changed === 0 && await dl(tech2) === 1);
+  r = await put(cAdmin, N[3], tech1.id);
+  n = await lastAN(tech1.id);
+  check('single assign -> one notification naming the location, link to it (hr)', r.status === 200 && await dl(tech1) === 1 && n.link === `/dashboard/locations/${N[3]}` && n.message.includes(`N4-${tag}`) && /dodijelio/.test(n.message), JSON.stringify(n));
+  r = await put(cAdmin, N[3], tech1.id);
+  check('same single assign again -> no duplicate', await dl(tech1) === 1);
+  r = await bulk(cAdmin, tech2.id, [N[3]]);
+  n = await lastAN(tech2.id);
+  check('bulk of 1 changed location (reassign tech1 -> tech2) -> notification names the location', r.status === 200 && r.body.changed === 1 && await dl(tech2) === 2 && n.link === `/dashboard/locations/${N[3]}`, JSON.stringify(n));
+  check('reassigned-away technician gets nothing extra', await dl(tech1) === 1);
+  r = await bulk(cAdmin, tech3.id, [N[0]]);
+  check('disabled technician cannot be assigned (400) and gets no notification', r.status === 400 && await dl(tech3) === 0);
+  r = await bulk(cAdmin, adminA.id, [N[1], N[2]]);
+  check('self-assign (bulk) -> no notification for the admin', r.status === 200 && await dl(adminA) === 0);
+  r = await put(cAdmin, N[3], adminA.id);
+  check('self-assign (single) -> no notification', r.status === 200 && await dl(adminA) === 0);
+  const before = await count("SELECT COUNT(*) c FROM notifications WHERE type = 'location_assigned'");
+  r = await bulk(cAdmin, null, [N[0], N[1], N[2], N[3]]);
+  r2 = await put(cAdmin, N[0], null);
+  check('unassign (bulk and single) -> no notification', r.status === 200 && r2.status === 200 && await count("SELECT COUNT(*) c FROM notifications WHERE type = 'location_assigned'") === before);
+  const t2 = await locAN(tech2.id);
+  await q('RENAME TABLE notifications TO notifications_off');
+  try {
+    r = await bulk(cAdmin, tech2.id, [N[0], N[1]]);
+    r2 = await put(cAdmin, N[2], tech2.id);
+  } finally { await q('RENAME TABLE notifications_off TO notifications'); }
+  check('notification insert fails -> bulk and single assignment still succeed and are saved',
+    r.status === 200 && r.body.changed === 2 && r2.status === 200 && r2.body.changed === true && await activeRows(N[0]) === 1 && await activeRows(N[2]) === 1, JSON.stringify([r.body, r2.body]));
+  check('no notification was written by the failed attempts', await locAN(tech2.id) === t2);
+  r = await bulk(cAdmin, techB.id, [N[3]]);
+  check('company A admin cannot notify a company B technician (400, nothing created)', r.status === 400 && await dl(techB) === 0);
+  r = await bulk(cAdminB, tech1.id, [NB]);
+  check('company B admin cannot assign/notify an A technician (400)', r.status === 400 && await dl(tech1) === 1);
+  r = await bulk(cAdminB, techB.id, [NB]);
+  check('company B assignment notifies only the B technician', r.status === 200 && await dl(techB) === 1 && (await lastAN(techB.id)).link === `/dashboard/locations/${NB}`);
+  check('no e-mail queued by assignment notifications', await count('SELECT COUNT(*) c FROM email_outbox') === outboxN);
+
+  await q('DELETE FROM locations WHERE id IN (?, ?, ?, ?, ?)', [...N, NB]); // keep the later counts (6 locations) intact
+
   console.log('\n[works without the migration]');
   await q('RENAME TABLE location_assignments TO location_assignments_off');
   assignmentsUtil.resetLocationAssignmentsCache();

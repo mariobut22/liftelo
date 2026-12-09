@@ -13,7 +13,7 @@ const { logAudit } = require('../utils/auditLog');
 const { getCompanyRole } = require('../utils/membership');
 const {
   MAX_BULK_LOCATIONS, AssignmentError, hasLocationAssignmentsTable, loadAssignees, loadActiveAssignments, assertAssignable,
-  setLocationAssignee, toPositiveInt
+  setLocationAssignee, toPositiveInt, notifyLocationsAssigned
 } = require('../utils/locationAssignments');
 
 const roleOf = async (req) => (req.session?.global_role === 'superadmin' ? 'admin' : getCompanyRole(req.session?.user_id, req.companyId));
@@ -124,15 +124,17 @@ router.post('/bulk', async (req, res) => {
     if (found.length !== ids.length) throw new AssignmentError(404, 'location_not_found', 'Location not found');
     if (userId !== null) await assertAssignable(conn, companyId, userId);
     let changed = 0;
+    const changedIds = [];
     for (const locationId of ids) {
       const r = await setLocationAssignee(conn, { companyId, locationId, userId, actorId: req.session.user_id });
-      if (r.changed) changed += 1;
+      if (r.changed) { changed += 1; changedIds.push(locationId); }
     }
     await logAudit({
       userId: req.session.user_id, companyId, action: 'location_assignment.bulk',
       metadata: { user_id: userId, location_ids: ids, changed }, connection: conn, throwOnError: true
     });
     await conn.commit();
+    if (userId !== null) await notifyLocationsAssigned({ companyId, actorId: req.session.user_id, userId, locationIds: changedIds });
     return res.json({ success: true, user_id: userId, requested: ids.length, changed });
   } catch (err) {
     if (conn) await conn.rollback().catch(() => {});
@@ -164,6 +166,7 @@ async function putAssignee(req, res) {
       });
     }
     await conn.commit();
+    if (r.changed && userId !== null) await notifyLocationsAssigned({ companyId, actorId: req.session.user_id, userId, locationIds: [locationId] });
     return res.json({ success: true, location_id: locationId, user_id: userId, changed: r.changed });
   } catch (err) {
     if (conn) await conn.rollback().catch(() => {});

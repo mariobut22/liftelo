@@ -3,6 +3,9 @@
 // Everything is opt-in: without the table the feature is simply absent (hasLocationAssignmentsTable() === false), unassigned
 // locations behave exactly as before and nothing is ever blocked for other users. Every query filters by company_id.
 const db = require('../db');
+const { normalizeLanguage } = require('./i18n/getResolvedLanguage');
+const { translate } = require('./i18n/translate');
+const { pushToUsers } = require('./push');
 
 const ASSIGNABLE_ROLES = ['admin', 'technician'];
 const MAX_BULK_LOCATIONS = 500;
@@ -128,6 +131,57 @@ async function setLocationAssignee(conn, { companyId, locationId, userId, actorI
   return { changed: true, previous_user_id: previous, user_id: userId };
 }
 
+const ASSIGNED_NOTIFICATION_TYPE = 'location_assigned';
+
+/**
+ * In-app notification (+ Web Push, no e-mail) for the technician an admin just assigned locations to. Call it AFTER the assignment
+ * transaction committed, with only the locations that really changed. ONE notification per call: one location -> names it and links to
+ * it, several -> "N locations" linking to the Locations list filtered to the recipient's own (?mine=1). Nothing for unassign
+ * (userId null), self-assign (actor === recipient), nothing changed or an inactive/foreign recipient. Never throws (a failed
+ * notification must not affect the assignment). Returns 1 when created, otherwise 0.
+ */
+async function notifyLocationsAssigned({ companyId, actorId, userId, locationIds }) {
+  try {
+    const ids = [...new Set((locationIds || []).map(Number))].filter((n) => Number.isInteger(n) && n > 0);
+    if (!userId || !ids.length || (actorId && Number(actorId) === Number(userId))) return 0;
+    const [[recipient]] = await db.query(
+      `SELECT u.id, u.language, c.default_language
+       FROM user_companies uc
+       INNER JOIN users u ON u.id = uc.user_id
+       INNER JOIN companies c ON c.id = uc.company_id
+       WHERE uc.company_id = ? AND uc.user_id = ? AND uc.role IN ('admin', 'technician') AND u.is_active = 1 AND u.disabled_at IS NULL LIMIT 1`,
+      [companyId, userId]
+    );
+    if (!recipient) return 0;
+    const lang = normalizeLanguage(recipient.language, normalizeLanguage(recipient.default_language));
+    const [[actor]] = actorId
+      ? await db.query(
+        `SELECT u.id, u.full_name, u.username, u.email FROM user_companies uc INNER JOIN users u ON u.id = uc.user_id
+         WHERE uc.company_id = ? AND uc.user_id = ? LIMIT 1`, [companyId, actorId])
+      : [[null]];
+    const actorName = actor ? displayName(actor) : '';
+    let key = 'locationsAssigned';
+    let params = { actor: actorName, count: ids.length };
+    let link = '/dashboard/locations?mine=1';
+    if (ids.length === 1) {
+      const [[loc]] = await db.query('SELECT id, name FROM locations WHERE id = ? AND company_id = ?', [ids[0], companyId]);
+      if (!loc) return 0;
+      key = 'locationAssigned';
+      params = { actor: actorName, location: loc.name };
+      link = `/dashboard/locations/${loc.id}`;
+    }
+    const title = translate(`notifications:${key}.title`, lang, params);
+    const message = translate(`notifications:${key}.message`, lang, params);
+    await db.query('INSERT INTO notifications (user_id, type, title, message, link) VALUES (?, ?, ?, ?, ?)',
+      [recipient.id, ASSIGNED_NOTIFICATION_TYPE, title, message, link]);
+    void pushToUsers([recipient.id], { title, body: message, link, tag: ASSIGNED_NOTIFICATION_TYPE });
+    return 1;
+  } catch (err) {
+    console.error('Location assigned notification failed:', err.message);
+    return 0;
+  }
+}
+
 const toPositiveInt = (value) => {
   const n = Number(value);
   return Number.isInteger(n) && n > 0 ? n : null;
@@ -135,5 +189,5 @@ const toPositiveInt = (value) => {
 
 module.exports = {
   ASSIGNABLE_ROLES, MAX_BULK_LOCATIONS, AssignmentError, hasLocationAssignmentsTable, resetLocationAssignmentsCache,
-  loadAssignees, loadActiveAssignments, attachAssignees, assertAssignable, setLocationAssignee, toPositiveInt, displayName
+  loadAssignees, loadActiveAssignments, attachAssignees, assertAssignable, setLocationAssignee, toPositiveInt, displayName, notifyLocationsAssigned, ASSIGNED_NOTIFICATION_TYPE
 };

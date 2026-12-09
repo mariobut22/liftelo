@@ -64,5 +64,13 @@
   },
   "findingStatusInRms": {
     "note": "Stanje postavljeno u RMS posjetu #{{visit}}"
+  },
+  "locationAssigned": {
+    "title": "Dodijeljena ti je lokacija",
+    "message": "{{actor}} ti je dodijelio/la lokaciju {{location}}."
+  },
+  "locationsAssigned": {
+    "title": "Dodijeljene su ti nove lokacije",
+    "message": "{{actor}} ti je dodijelio/la lokacije: {{count}}. Otvori popis za pregled."
   }
 }

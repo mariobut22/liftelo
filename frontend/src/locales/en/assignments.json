@@ -71,5 +71,12 @@
   },
   "picker": {
     "mine": "My locations"
+  },
+  "home": {
+    "mineCount_one": "{{count}} location is assigned to you",
+    "mineCount_other": "{{count}} locations are assigned to you",
+    "open": "Show my locations",
+    "emptyTitle": "No locations assigned to you",
+    "emptyHint": "Your admin has not assigned you any locations yet. You can still work on every location."
   }
 }

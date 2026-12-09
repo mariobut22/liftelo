@@ -60,7 +60,7 @@ function Locations() {
   })
   const [faultsOnly, setFaultsOnly] = useState(() => (initialParams.has('faults') ? initialParams.get('faults') === '1' : saved.faultsOnly === true))
   const [assigneeFilter, setAssigneeFilter] = useState<'all' | 'mine' | 'unassigned'>(() => {
-    const param = initialParams.get('assignee') ?? saved.assigneeFilter
+    const param = initialParams.get('assignee') ?? (initialParams.get('mine') === '1' ? 'mine' : saved.assigneeFilter)
     return param === 'mine' || param === 'unassigned' ? param : 'all'
   })
   const [pageSize, setPageSize] = useState(() => (typeof saved.pageSize === 'number' ? saved.pageSize : 10))

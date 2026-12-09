@@ -11,6 +11,7 @@ import { Skeleton } from '../components/ui/skeleton'
 import { CardSkeleton, KpiSkeleton } from '../components/ui/skeletons'
 import FindingsHomeCard from '../components/findings/FindingsHomeCard'
 import RmsDeadlinesCard from '../components/home/RmsDeadlinesCard'
+import MyLocationsSummary from '../components/home/MyLocationsSummary'
 import WarrantiesCard from '../components/home/WarrantiesCard'
 import ElevatorRecordsCard from '../components/home/ElevatorRecordsCard'
 import useHomeSummary from '../hooks/queries/useHomeSummary'
@@ -325,6 +326,8 @@ function Home() {
       <TodayCard summary={summary} language={i18n.language} />
 
       <DraftsCard />
+
+      <MyLocationsSummary />
 
       <RmsDeadlinesCard />
       <WarrantiesCard />

@@ -174,6 +174,7 @@ const check = (name, ok, extra = '') => { if (ok) passes += 1; else failures += 
     check('home: "My RMS" section is first with progress 1 of 2', (await page.locator('[data-testid=rms-deadlines-mine-progress]').innerText()) === A.deadlines.mineProgress.replace('{{done}}', '1').replace('{{expected}}', '2'))
     check('home: my row highlighted (data-mine), overdue marker', await page.locator('[data-testid=rms-deadlines-mine-row][data-mine=true]').count() === 1 && await page.locator('[data-testid=rms-deadlines-mine-row][data-overdue=true]').count() === 1)
     check('home: other locations collapsed in <details>', await page.locator('[data-testid=rms-deadlines-others]').evaluate((el) => !el.open))
+    check('home: summary "N locations assigned to you" (2) links to the filtered list', (await page.locator('[data-testid=my-locations-summary]').innerText()).includes('2') && (await page.locator('[data-testid=my-locations-summary]').getAttribute('href')).includes('assignee=mine'))
     await shot(page, 'home_mine_collapsed')
     await page.locator('[data-testid=rms-deadlines-others] summary').click()
     check('home: expanding shows the 2 other rows, one with the assignee name', await page.locator('[data-testid=rms-deadlines-row]').count() === 2 && await page.locator('[data-testid=rms-deadlines-assignee]').count() === 1)
@@ -192,6 +193,34 @@ const check = (name, ok, extra = '') => { if (ok) passes += 1; else failures += 
     await page.locator('[data-testid=rms-deadlines-mine]').waitFor()
     check('home: all my locations done -> green note', await page.locator('[data-testid=rms-deadlines-mine-done]').count() === 1)
     await shot(page, 'home_mine_done')
+    await ctx.close()
+  }
+  {
+    const { ctx, page } = await open('technician', '/dashboard', {
+      deadlines: {
+        year: 2026, month: 11, days_in_month: 30, days_left: 10, urgency: 'normal', expected: 1, done: 0, missing_count: 1, overdue_count: 0, assignments_available: true,
+        missing_locations: [{ id: 2, name: 'Zgrada Druga 2', assignee: { id: 21, name: 'Ivan Horvat' }, assigned_to_me: false }], overdue_locations: [],
+        mine: { assigned_count: 0, expected: 0, done: 0, missing_count: 0, overdue_count: 0, missing_locations: [], overdue_locations: [] },
+      },
+    })
+    await page.locator('[data-testid=my-locations-empty]').waitFor()
+    check('home: nothing assigned (others have locations) -> empty state, no summary link', await page.locator('[data-testid=my-locations-summary]').count() === 0 && (await page.locator('[data-testid=my-locations-empty]').innerText()).includes(A.home.emptyTitle))
+    await shot(page, 'home_mine_empty')
+    await noOverflow(page, 'home empty')
+    await ctx.close()
+  }
+  {
+    const { ctx, page } = await open('technician', '/dashboard/locations?mine=1', { assign: { 1: me(), 2: 21 } })
+    await page.locator('[data-testid=assignee-filter]').waitFor()
+    check('notification deep link /dashboard/locations?mine=1 opens the Mine filter', (await page.locator('[data-testid=assignee-filter-mine]').getAttribute('aria-pressed')) === 'true' && await page.locator('[data-testid=assignee-badge][data-mine=false]').count() === 0)
+    await ctx.close()
+  }
+  {
+    const { ctx, page } = await open('technician', '/dashboard', { scheme: 'dark', deadlines: {
+      year: 2026, month: 11, days_in_month: 30, days_left: 10, urgency: 'normal', expected: 1, done: 0, missing_count: 1, overdue_count: 0, assignments_available: true,
+      missing_locations: [], overdue_locations: [], mine: { assigned_count: 3, expected: 1, done: 0, missing_count: 1, overdue_count: 0, missing_locations: [], overdue_locations: [] } } })
+    await page.locator('[data-testid=my-locations-summary]').waitFor()
+    await shot(page, 'home_summary_dark')
     await ctx.close()
   }
 

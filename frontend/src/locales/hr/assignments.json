@@ -75,5 +75,13 @@
   },
   "picker": {
     "mine": "Moje lokacije"
+  },
+  "home": {
+    "mineCount_one": "Zaduženo ti je {{count}} lokacija",
+    "mineCount_few": "Zaduženo ti je {{count}} lokacije",
+    "mineCount_other": "Zaduženo ti je {{count}} lokacija",
+    "open": "Prikaži moje lokacije",
+    "emptyTitle": "Nemaš zaduženih lokacija",
+    "emptyHint": "Admin ti još nije dodijelio nijednu lokaciju. I dalje možeš raditi na svim lokacijama."
   }
 }
