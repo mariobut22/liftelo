@@ -131,6 +131,11 @@ Stripe cijene i `stripe_price_id` (do tada plaćeni paketi se aktiviraju samo pr
 6. Odluka (Mario): broje li se eskalatori u limit dizala paketa (zasad DA, isti limit; vidi `docs/decisions.md` i `docs/project-status.md`). Promjena je jedno mjesto u kodu.
 7. Provjera nakon izdanja: Lokacija > Dizala > "Dodaj eskalator" (serijski broj, komentar); kartica ima oznaku "Eskalator"; Novi RMS za eskalator; servisna knjižica eskalatora ("Servisna knjižica eskalatora", "ID uređaja #"); PDF RMS-a pokazuje "Stavke po uređajima".
 
+## IZDANJE 2026-12h (dodjela lokacija serviserima)
+1. Backup baze; redoslijed: 12c-12g pa ZATIM 12h. Migracija `backend/migrations/20261209_location_assignments.sql`, paket `docs/production-migrations-2026-12h.sql`; workflow "Production migrate" (ref `develop`, sql `release_2026_12h`, confirm `MIGRIRAJ PRODUKCIJU`).
+2. Što radi: nova tablica `location_assignments` (samo dodavanje, povijest). Bez migracije aplikacija radi, značajka je skrivena.
+3. Provjera: Raspored (admin) -> dodijeli lokacije serviseru; serviser na Home vidi "Moji RMS-ovi"; Lokacije imaju značku i filter Moje/Sve/Nedodijeljene.
+
 ## IZDANJE 2026-12g (upitnik pri registraciji)
 1. Backup baze; redoslijed: 12c-12f pa ZATIM 12g. Migracija `backend/migrations/20261208_company_signup_profile.sql`, paket `docs/production-migrations-2026-12g.sql`; workflow "Production migrate" (ref `develop`, sql `release_2026_12g`, confirm `MIGRIRAJ PRODUKCIJU`).
 2. Što radi: nova tablica `company_signup_profile` (samo dodavanje). Bez migracije aplikacija radi, odgovori upitnika se ne spremaju.

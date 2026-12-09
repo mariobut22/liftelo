@@ -10,6 +10,11 @@ export interface Elevator {
   comment?: string | null
 }
 
+export interface LocationAssignee {
+  id: number
+  name: string
+}
+
 export interface Location {
   id: number
   name: string
@@ -28,6 +33,9 @@ export interface Location {
   longitude?: string | number | null
   elevators?: Elevator[]
   status?: string
+  /** responsible technician (null = unassigned, or the server has no location_assignments table); viewers never get it */
+  assignee?: LocationAssignee | null
+  assigned_to_me?: boolean
 }
 
 export type LocationElevatorStatus = {

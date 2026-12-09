@@ -57,6 +57,7 @@
   },
   "items": {
     "home": "Početna",
+    "assignments": "Raspored",
     "locations": "Lokacije",
     "rms": "RMS",
     "rmsOverview": "Godišnji RMS pregled",

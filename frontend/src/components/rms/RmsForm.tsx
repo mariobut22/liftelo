@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
+import AssigneeBadge from '../assignments/AssigneeBadge'
+import { mineFirst } from '../../lib/assignments'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '../ui/button'
@@ -255,12 +257,14 @@ function RmsForm({ draft, presetLocationId: presetLocationProp, presetElevatorId
   const filteredLocations = useMemo(() => {
     const list = locations ?? []
     const query = locationSearch.trim().toLowerCase()
-    if (!query) return []
-    return list.filter((location) =>
-      (location.address || '').toLowerCase().includes(query) ||
-      (location.name || '').toLowerCase().includes(query)
+    // my locations (location assignments) come first, nobody else's are hidden; an empty search suggests my locations
+    if (!query) return selectedLocationId ? [] : mineFirst(list).filter((location) => location.assigned_to_me)
+    const matches = list.filter((location) =>
+      (location.name || '').toLowerCase().includes(query) ||
+      (location.address || '').toLowerCase().includes(query)
     )
-  }, [locationSearch, locations])
+    return mineFirst(matches)
+  }, [locationSearch, locations, selectedLocationId])
 
   const resolveLocation = (value: string) => {
     const list = locations ?? []
@@ -554,6 +558,7 @@ function RmsForm({ draft, presetLocationId: presetLocationProp, presetElevatorId
                             onClick={() => handleLocationSelect(location.address || location.name)}
                           >
                             <strong>{location.name}</strong>
+                            {location.assigned_to_me ? <AssigneeBadge assignee={location.assignee} mine compact className="ml-2 align-middle" /> : null}
                             <div className="text-xs text-zinc-500">{location.address}</div>
                           </li>
                         ))}

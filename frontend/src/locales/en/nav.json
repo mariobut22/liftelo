@@ -57,6 +57,7 @@
   },
   "items": {
     "home": "Home",
+    "assignments": "Assignments",
     "locations": "Locations",
     "rms": "RMS",
     "rmsOverview": "Annual RMS overview",

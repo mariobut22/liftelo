@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
+import { useSearchParams } from 'react-router-dom'
+import useLocations from '../hooks/queries/useLocations'
 import i18n, { getLocale } from '../i18n'
 
 import { Card } from '../components/ui/card'
@@ -58,6 +60,11 @@ function RmsOverview() {
   const [year, setYear] = useState(currentYear)
   const [searchTerm, setSearchTerm] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
+  const { t: ta } = useTranslation('assignments')
+  const [searchParams] = useSearchParams()
+  const [mineOnly, setMineOnly] = useState(searchParams.get('mine') === '1') // the reminder notification links here with mine=1
+  const { data: allLocations } = useLocations()
+  const mineIds = useMemo(() => new Set((allLocations ?? []).filter((location) => location.assigned_to_me).map((location) => location.id)), [allLocations])
   const [editCell, setEditCell] = useState<EditCellState | null>(null)
   const [editDate, setEditDate] = useState('')
   const [editInvoiceStatus, setEditInvoiceStatus] = useState<InvoiceStatus>('not_invoiced')
@@ -77,9 +84,10 @@ function RmsOverview() {
 
   const filteredRows = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase()
-    if (!term) return rows
-    return rows.filter((row) => row.location_name.toLowerCase().includes(term))
-  }, [rows, debouncedSearch])
+    const base = mineOnly && mineIds.size > 0 ? rows.filter((row) => mineIds.has(row.location_id)) : rows
+    if (!term) return base
+    return base.filter((row) => row.location_name.toLowerCase().includes(term))
+  }, [rows, debouncedSearch, mineOnly, mineIds])
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -222,6 +230,19 @@ function RmsOverview() {
               onChange={(event) => setSearchTerm(event.target.value)}
               className="w-full max-w-sm rounded-lg border border-zinc-200 px-3 py-2 text-sm"
             />
+            {mineIds.size > 0 ? (
+              <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700">
+                <input
+                  type="checkbox"
+                  data-testid="overview-mine-only"
+                  checked={mineOnly}
+                  onChange={(event) => setMineOnly(event.target.checked)}
+                  className="h-4 w-4 rounded border-zinc-300"
+                />
+                {ta('deadlines.overviewMineOnly')}
+                <span className="text-xs text-zinc-400">({mineIds.size})</span>
+              </label>
+            ) : null}
           </div>
 
       {isLoading ? (
@@ -260,9 +281,18 @@ function RmsOverview() {
                 {filteredRows.map((row) => (
                   <tr key={row.location_id} className={`divide-x divide-zinc-100 ${isAdmin ? 'hover:bg-zinc-50' : ''}`}>
                     <td
-                      className="sticky left-0 z-10 bg-white px-4 py-1 font-medium text-zinc-900"
+                      className={`sticky left-0 z-10 px-4 py-1 font-medium text-zinc-900 ${mineIds.has(row.location_id) ? 'bg-sky-50' : 'bg-white'}`}
                       style={{ width: 220, height: 40 }}
+                      data-mine={mineIds.has(row.location_id) ? 'true' : undefined}
                     >
+                      {mineIds.has(row.location_id) ? (
+                        <span
+                          data-testid="overview-mine-marker"
+                          title={ta('deadlines.overviewMine')}
+                          aria-label={ta('deadlines.overviewMine')}
+                          className="mr-2 inline-block h-2 w-2 rounded-full bg-sky-600 align-middle"
+                        />
+                      ) : null}
                       {row.location_name}
                     </td>
                     {monthLabels.map((_, index) => {

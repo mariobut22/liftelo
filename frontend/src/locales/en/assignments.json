@@ -1,0 +1,75 @@
+{
+  "badge": {
+    "mine": "Mine",
+    "unassigned": "Unassigned",
+    "responsible": "Responsible: {{name}}",
+    "mineLong": "My location"
+  },
+  "field": {
+    "title": "Responsible technician",
+    "label": "Responsible technician",
+    "none": "Not assigned",
+    "help": "The monthly RMS of this location (and its units) lights up for this person as their job. Others can still work here.",
+    "readonlyHelp": "Your admin assigns locations to technicians. You can still work on any location.",
+    "saved": "Responsible technician saved",
+    "removed": "Assignment removed",
+    "inactive": "The previously assigned person is no longer active. Choose a new one.",
+    "saveError": "Could not save the assignment"
+  },
+  "filter": {
+    "label": "Assignment",
+    "all": "All",
+    "mine": "Mine",
+    "unassigned": "Unassigned",
+    "assignee": "Assigned to {{name}}"
+  },
+  "list": {
+    "column": "Responsible"
+  },
+  "page": {
+    "title": "Assignments",
+    "subtitle": "Split the locations between your technicians. The RMS that are due light up for the responsible person.",
+    "openFromLocations": "Assignments",
+    "unavailable": "Assignments are not available yet on this server.",
+    "loadError": "Could not load assignments.",
+    "search": "Search locations",
+    "peopleHeading": "Technicians",
+    "unassignedCard": "Unassigned",
+    "inactiveWarning": "Assigned to an inactive user",
+    "showInactive": "Show",
+    "selectAllShown": "Select all shown",
+    "clearSelection": "Clear",
+    "noLocations": "No locations match.",
+    "noLocationsAtAll": "There are no locations yet.",
+    "assignTo": "Assign to",
+    "choosePerson": "Choose a person",
+    "assign": "Assign",
+    "unassign": "Remove assignment",
+    "assignedToast": "Assigned",
+    "unassignedToast": "Assignment removed",
+    "bulkError": "Could not save the assignments",
+    "tooMany": "At most {{max}} locations at once.",
+    "row": "{{name}}",
+    "selected_one": "{{count}} selected",
+    "selected_other": "{{count}} selected",
+    "locationCount_one": "{{count}} location",
+    "locationCount_other": "{{count}} locations",
+    "inactiveCount_one": "{{count}} location assigned to an inactive user",
+    "inactiveCount_other": "{{count}} locations assigned to an inactive user"
+  },
+  "deadlines": {
+    "mineTitle": "My RMS",
+    "mineProgress": "{{done}} of {{expected}} done",
+    "mineAllDone": "All my locations are done this month.",
+    "mineNone": "None of my locations are due this month.",
+    "assignedTo": "Responsible: {{name}}",
+    "unassigned": "Unassigned",
+    "overviewMineOnly": "Only my locations",
+    "overviewMine": "My location",
+    "othersCount_one": "{{count}} other location",
+    "othersCount_other": "{{count}} other locations"
+  },
+  "picker": {
+    "mine": "My locations"
+  }
+}

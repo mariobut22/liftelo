@@ -31,6 +31,8 @@ import i18n from '../../i18n'
 import { evaluateClientSignature } from '../../lib/reportSignatures'
 import { canQueueOffline, enqueueItem, isNetworkFailure, isOffline, newRecordId, signatureBlob } from '../../lib/offline/enqueue'
 import { INTERVENTION_STATUS_VALUES, overallStatus, rmsStatusLabel } from '../../lib/rmsStatus'
+import AssigneeBadge from '../assignments/AssigneeBadge'
+import { mineFirst } from '../../lib/assignments'
 import { useTranslation } from 'react-i18next'
 import FindingFields from '../findings/FindingFields'
 import ResolveFaultsChecklist from '../findings/ResolveFaultsChecklist'
@@ -250,12 +252,14 @@ function InterventionForm({ draft, presetLocationId: presetLocationProp, presetE
   const filteredLocations = useMemo(() => {
     const list = locations ?? []
     const query = locationSearch.trim().toLowerCase()
-    if (!query) return []
-    return list.filter((location) =>
+    // my locations (location assignments) come first, nobody else's are hidden; an empty search suggests my locations
+    if (!query) return selectedLocationId ? [] : mineFirst(list).filter((location) => location.assigned_to_me)
+    const matches = list.filter((location) =>
       (location.name || '').toLowerCase().includes(query) ||
       (location.address || '').toLowerCase().includes(query)
     )
-  }, [locationSearch, locations])
+    return mineFirst(matches)
+  }, [locationSearch, locations, selectedLocationId])
 
   const resolveLocation = (value: string) => {
     const list = locations ?? []
@@ -589,6 +593,7 @@ function InterventionForm({ draft, presetLocationId: presetLocationProp, presetE
                           onClick={() => handleLocationSelect(location.name)}
                         >
                           <strong>{location.name}</strong>
+                          {location.assigned_to_me ? <AssigneeBadge assignee={location.assignee} mine compact className="ml-2 align-middle" /> : null}
                           <div className="text-xs text-zinc-500">{location.address}</div>
                         </li>
                       ))}
