@@ -22,6 +22,9 @@ Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servi
 - **Migracija:** nije potrebna (`password`/`password_hash` se pune nasumičnim hashem).
 - **Provjereno:** build, lint (samo 2 stara), i18n detect/parity, `tenant-check` 0 nalaza, `node --check`, Playwright 390 px hr+en. NIJE provjereno: stvarni Google krug (consent, callback), stvarna baza, cijeli /onboarding nakon Googlea na stagingu.
 
+## 2026-12-09 – Konačni cjenik odlučen (Mario): Start/Standard/Premium/Enterprise
+- **Tko:** Claude · **Što:** `docs/business/pricing.md` sada sadrži KONAČNI cjenik (39 / 89 / 179 / od 299 EUR po broju dizala, bez osnivačke ponude) i podjelu funkcija. Samo dokumentacija; aplikacija, Stripe, web i brošura još nisu mijenjani.
+
 ## 2026-12-09 – Nacrt novog cjenika i podjele funkcija po paketima
 - **Tko:** Claude · **Što:** u `docs/business/pricing.md` dodan NACRT (39/89/179/od 299 EUR po broju dizala; mali paket bez servisne knjižice, godišnjeg pregleda, aparata, vanrednih pregleda i jamstava). Samo dokumentacija; kod, Stripe, web i brošura nisu mijenjani.
 

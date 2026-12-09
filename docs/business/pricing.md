@@ -18,22 +18,22 @@ Izvor: tablica `subscription_plans` (staging). Odluke o cijenama donosi Mario; a
 - Povijesno (2026-11-02, Mario, varijanta C): varijanta C "agresivno": 79 / 179 / 399 € i trial 14 dana (obrazloženje i usporedba u `pricing-analysis.md`). Po osobi kad je paket pun: Starter ~26 €, Pro ~26 €, Corporate ~27 € na 15 ljudi. Ranije istog dana: 29 / 59 / 119 € i trial 7 dana.
 - Povijesno: prije 2026-11-02 Starter je bio besplatan s 3 mjesta, a Pro 29 € s 10 mjesta (trial 14 dana).
 
-## NACRT novog cjenika i podjele funkcija (2026-12-09, Mario: "pricing je dobar", NIJE implementirano)
-Povod: razgovor s firmom od 121 dizala (600 EUR previše, Starter "do 50 dizala" nerealan; jedan serviser pokriva ~80-110 dizala), pregled konkurencije (UPLIO 49/149/299 USD, ostali bez javne cijene). Detalji: `pricing-proposal-2026-12.md`. Cijene i dalje samo uz Marijinu odluku; brojke ispod su prijedlog.
+## KONAČNI cjenik (odluka Marija 2026-12-09; još NIJE implementirano u aplikaciji)
+Povod: razgovor s firmom od 121 dizala (600 EUR previše, "do 50 dizala" nerealan; jedan serviser pokriva ~80-110 dizala), pregled konkurencije (UPLIO 49/149/299 USD, ostali bez javne cijene), lead liste (`leads-*.md`). Mario: "presjeći" - cijene se NE mijenjaju dok ne bude 10 pravih kupaca koji plaćaju; tada se pregledaju na temelju podataka. Povijest prijedloga: `pricing-proposal-2026-12.md`.
 
 | Paket | Dizala | EUR/mj (bez PDV-a) |
 |---|---|---|
-| Mali | do 100 | 39 |
-| Srednji | do 250 | 89 |
-| Veliki | do 600 | 179 |
-| Enterprise | 600+ | od 299, po dogovoru |
+| Start | do 100 | 39 |
+| Standard | do 250 | 89 |
+| Premium | do 600 | 179 |
+| Enterprise | 600+ | od 299 (po dogovoru) |
 
-Svi: neograničeni korisnici, PDF s logom firme, 14 dana probno, godišnje = 10 mjesečnih rata. Osnivačka ponuda prvih 5-10 firmi (npr. 49 EUR umjesto 89 EUR za 121 dizalo, zaključano 24 mj.); za jednu veliku firmu moguć 60-dnevni pilot za referencu.
+Svi paketi: neograničeni korisnici i pregledavatelji, 14 dana probno bez kartice, godišnje plaćanje = 10 mjesečnih rata. **Nema osnivačke ponude / popusta** (odluka Marija). Godišnji RMS pregled (tablica po mjesecima) i RMS rokovi su u SVIM paketima.
 
-**Podjela funkcija (odluka Marija):**
-- **Mali NE sadrži:** servisnu knjižicu dizala (`elevator_records`): godišnji pregled s odbrojavanjem dana i obavijesti 30 dana prije isteka, aparate za gašenje i njihove rokove, vanredne preglede, zamijenjene dijelove; jamstva (warranties). RMS, intervencije, radni nalozi, kvarovi, potpisi, PDF, offline, uvoz iz Excela i RMS rokovi (kraj mjeseca) ostaju u svim paketima.
-- **Srednji dodaje:** servisnu knjižicu + jamstva, ponavljajuće radne naloge i kalendar, godišnji RMS pregled, push obavijesti.
-- **Veliki dodaje:** javnu stranicu za upravitelja (share link), detaljnije uloge + revizijski dnevnik, Slack obavijesti, prioritetnu podršku.
-- **Enterprise dodaje:** više poslovnica, API i izvoz, vlastiti PDF predložak i brend portala, pomoć pri uvođenju, dogovorena podrška.
-- Ideje koje još ne postoje: mjesečni mail upravitelju, analitika kvarova, rezervni dijelovi/zalihe, ponude i računi, hitna služba.
-- Implementacija (kasnije): feature flagovi po planu + limit dizala po planu (`elevator_limit`); postojećim firmama ništa ne zaključavati naknadno.
+**Podjela funkcija:**
+- **Start:** jezgra: RMS, intervencije, radni nalozi, kvarovi, potpisi, PDF s logom firme, offline + PWA aplikacija na mobitelu, uvoz iz Excela, RMS rokovi, godišnji RMS pregled, pretraga, hr/en. NE sadrži: servisnu knjižicu dizala (godišnji pregled s odbrojavanjem dana i obavijesti, aparati za gašenje i rokovi, vanredni pregledi, zamijenjeni dijelovi) ni jamstva.
+- **Standard (+):** servisna knjižica i jamstva, ponavljajući radni nalozi i kalendar, push obavijesti.
+- **Premium (+):** javna stranica za upravitelja zgrade (share link) s logom firme, revizijski dnevnik (ekran "povijest radnji" za admina; zapis u pozadini već postoji) i detaljnije uloge (planirano, nije izgrađeno), prioritetna podrška, rani pristup novim funkcijama (beta) i utjecaj na prioritete. Buduće funkcije samo u višim paketima: mjesečni izvještaj upravitelju, analitika kvarova, rezervni dijelovi.
+- **Enterprise (+):** više poslovnica, API i izvoz, besplatno uvođenje s uvozom podataka, izravan kontakt.
+- **Izbačeno/odgođeno:** vlastiti PDF predložak, Slack obavijesti za klijente (danas samo Marijin interni Slack s hardkodiranim webhookovima, rizik tajni u kodu), vlastita domena. White-label (brend + domena na našoj platformi) je ideja za budućnost, tek kad se pojavi platežna firma; strogo standardan paket, bez posebnih funkcija. Model "jednokratna prodaja + posebne izmjene" odbačen.
+- **Implementacija (kasnije):** feature flagovi po planu + limit dizala po planu (`elevator_limit`); novi plan-kodovi i migracija `subscription_plans` + Stripe price ID-ovi (env); web i brošura tek nakon implementacije. Trenutni plan-limiti u tablici gore (starter/pro/corporate) ostaju na snazi dok se to ne napravi.
