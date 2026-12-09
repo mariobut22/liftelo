@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-09 – Lead lista većih neovisnih firmi HR + SI/BiH/RS/CG (business)
+- **Tko:** business · **Što:** nova `docs/business/leads-large-firms.md`: veće neovisne firme za održavanje dizala (HR 13 zapisa, SI 5, RS 7 uklj. javno poduzeće, BiH 3, CG 0), PIEL provjera, konkurencija, procjena veličine tržišta po državi i aritmetika za 2.000 EUR/mj (13/21/31 firma). Samo dokumentacija, bez koda i bez promjene cjenika. Podaci iz sažetaka pretrage (WebFetch/EOJN nedostupni), većina pouzdanosti niska; veličine su samoopisi. **Kako koristiti:** pročitati "Najvažniji zaključak" i odjeljak G; prije kontakta provjeriti firme ručno.
+
 ## 2026-12-09 – Prijedlog cjenika 2026-12 (business)
 - **Tko:** business · **Što:** nova `docs/business/pricing-proposal-2026-12.md`: dijagnoza zašto 149/299/649 € ne paše (jedan razgovor s firmom od 121 dizala), tri modela (po dizalu, po serviseru, hibrid) s cijenama za 40/121/300/900 dizala, aritmetika isplativosti samo uz pretpostavke, preporuka (hibrid, 4 stepenice 29/59/129/249 €), 3 pitanja za validaciju i popis promjena. Samo dokumentacija; cijene, kod, Stripe i sajt NISU mijenjani, odluka je Marijina. **Kako koristiti:** pročitati §0 pa odlučiti.
 
