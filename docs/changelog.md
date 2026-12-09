@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-09 – Prijedlog cjenika 2026-12 (business)
+- **Tko:** business · **Što:** nova `docs/business/pricing-proposal-2026-12.md`: dijagnoza zašto 149/299/649 € ne paše (jedan razgovor s firmom od 121 dizala), tri modela (po dizalu, po serviseru, hibrid) s cijenama za 40/121/300/900 dizala, aritmetika isplativosti samo uz pretpostavke, preporuka (hibrid, 4 stepenice 29/59/129/249 €), 3 pitanja za validaciju i popis promjena. Samo dokumentacija; cijene, kod, Stripe i sajt NISU mijenjani, odluka je Marijina. **Kako koristiti:** pročitati §0 pa odlučiti.
+
 ## 2026-12-09 – Lead liste Zagreb i Split (business)
 - **Tko:** business · **Što:** nove `docs/business/leads-zagreb.md` (19 zapisa: 11 neovisnih održavatelja, 4 instalatera, 4 konkurenta; Zagreb + županija) i `docs/business/leads-split.md` (8 zapisa; Kaštela/Trogir/Makarska 0). Samo dokumentacija, bez koda. Podaci iz sažetaka pretrage (WebFetch nema pristup imenicima), pouzdanost označena; gmail/mobilni kontakti označeni kao moguće osobni. **Kako koristiti:** krenuti od tablica A; prije slanja provjeriti na webu tvrtke.
 
