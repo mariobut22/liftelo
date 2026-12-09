@@ -3,7 +3,7 @@ const { isMultiCompanyEnabled } = require('./features');
 const { getPrimaryMembership } = require('./membership');
 const { getSessionEpoch } = require('./userSessions');
 
-const resolveUserSessionContext = async (userId) => {
+const resolveUserSessionContext = async (userId, { allowNoCompany = false } = {}) => {
   const [users] = await db.query(
     `SELECT id, email, role, global_role, language, is_active, disabled_at, last_active_company_id
      FROM users
@@ -33,7 +33,7 @@ const resolveUserSessionContext = async (userId) => {
     [user.id]
   );
 
-  if (user.global_role !== 'superadmin' && companies.length === 0) {
+  if (user.global_role !== 'superadmin' && companies.length === 0 && !allowNoCompany) {
     return {
       error: 'no_company',
       user,
@@ -78,8 +78,9 @@ const resolveUserSessionContext = async (userId) => {
   };
 };
 
-const establishSessionForUser = async (req, userId) => {
-  const context = await resolveUserSessionContext(userId);
+// allowNoCompany: Google sign-up users have no company until /onboarding creates one (session without active company).
+const establishSessionForUser = async (req, userId, options = {}) => {
+  const context = await resolveUserSessionContext(userId, options);
   if (!context || context.error) {
     return context;
   }

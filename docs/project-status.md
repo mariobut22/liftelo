@@ -73,6 +73,7 @@ Kad Mario pita "što imamo nerješeno", odgovori iz ovog popisa (kratko, po prio
 - **Web liftelo.app (odgođeno, odluka Marija 2026-12-07):** nova verzija izgleda (žuti CTA, beton-siva) mu se ne sviđa; NE objavljivati. Izmjene stoje samo na grani `website-polish` (+ `docs/website-design-plan.md`, `docs/website-preview/`), nije spojeno u `develop`. Vratiti se kasnije uz Marijine upute o željenom stilu.
 
 ## Gotovo
+- **Google registracija (develop/staging, 2026-12-09, čeka Marijin test):** gumb "Nastavi s Googleom" na `/register` -> korisnik bez firme -> `/onboarding`. Nije testirano pravim Google krugom. Bez migracije. Vidi infrastructure §33.
 - **Čišćenje navigacije (develop/staging, 2026-11-21, čeka Marijin pogled):** grupirani bočni izbornik po ulozi, Profil/Aktivne sesije u izborniku računa, bez "Liftelo v2", oznaka firme bez izbornika dok je višefirmski rad isključen. Detalji: `docs/infrastructure.md` §21b.
 - Home blok "Danas" za servisere (develop, 2026-11-21, čeka Marijin test na telefonu): QR gumb, Novi RMS/intervencija, nalozi po hitnosti, lokacije bez RMS-a, kvarovi, prazno stanje. Vidi changelog.
 - **Veliko izdanje na produkciji (2026-11-11):** PR #8 spojen, deploy uspješan, produkcijske migracije primijenjene. Ostaje: smoke test, rotacija lozinki, e-mail env na produkciji, zatvoriti PR #7.

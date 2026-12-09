@@ -209,8 +209,11 @@ app.use(async (req, res, next) => {
 
 // ✅ Require company context for authenticated JSON API routes
 const requireCompanyContext = async (req, res, next) => {
+  // Company-less users (Google sign-up, before /onboarding) need to read their (empty) company list and use /me/*.
   const allowWithoutCompanyContext =
-    req.baseUrl === '/api/users' && req.path === '/companies' && req.method === 'POST';
+    req.baseUrl === '/api/users' &&
+    ((req.path === '/companies' && (req.method === 'POST' || req.method === 'GET')) ||
+      (req.path.startsWith('/me/') && req.method === 'PUT'));
 
   if (allowWithoutCompanyContext) {
     return next();

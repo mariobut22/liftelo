@@ -5,13 +5,13 @@
   /* ==========================================================================================================
    * CTA CONTROL BLOCK  -  every "primary CTA" button on the page (header, hero, plans, final band) reads this.
    *
-   *   Today:           mode = 'early_access'  ->  "Request early access" = mailto: CONTACT_EMAIL
+   *   Fallback:        mode = 'early_access'  ->  "Request early access" = mailto: CONTACT_EMAIL
    *   When sign-up opens, change ONE line:   var CTA_MODE = 'signup';   ->  "Start 14 days free" -> /register
    *
    * CONTACT_EMAIL is a placeholder (info@liftelo.app): Mario must confirm it.
    * ========================================================================================================== */
   var CONTACT_EMAIL = 'info@liftelo.app';
-  var CTA_MODE = 'early_access'; // <-- flip to 'signup' when public sign-up is open
+  var CTA_MODE = 'signup'; // public sign-up is open (early_access = mailto fallback)
   var CTA = {
     early_access: {
       label: { hr: 'Zatražite rani pristup', en: 'Request early access' },

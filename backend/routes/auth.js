@@ -11,6 +11,7 @@ const { getUserIdentities } = require('../utils/identities');
 const { establishSessionForUser } = require('../utils/sessionAuth');
 const { linkIdentityToUser, findUserByEmail, findUserByProviderIdentity } = require('../utils/identities');
 const { createResetToken, consumeResetToken } = require('../utils/passwordReset');
+const guard = require('../utils/signupGuard');
 
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -243,6 +244,32 @@ const provisionInvitedUser = async ({ email }) => {
   };
 };
 
+
+const buildUsernameFromEmail = (email) =>
+  (String(email).split('@')[0] || 'user').replace(/[^a-zA-Z0-9._-]/g, '').slice(0, 70) || 'user';
+
+const ensureUniqueUsername = async (baseUsername) => {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const candidate = attempt === 0 ? baseUsername : `${baseUsername}${attempt + 1}`;
+    const [rows] = await db.query('SELECT id FROM users WHERE username = ? LIMIT 1', [candidate]);
+    if (rows.length === 0) return candidate;
+  }
+  return `${baseUsername}${Date.now()}`;
+};
+
+// Google sign-up (register-initiated): user WITHOUT a company and with a random unusable password (same representation as
+// invited OAuth users; "forgot password" still works). /onboarding then creates the company, trial subscription and admin membership.
+const createGoogleSignupUser = async ({ email, fullName, language }) => {
+  const hashedPassword = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+  const username = await ensureUniqueUsername(buildUsernameFromEmail(email));
+  const [result] = await db.query(
+    `INSERT INTO users (username, full_name, password, role, company_id, email, password_hash, is_active, is_verified, global_role, language)
+     VALUES (?, ?, ?, 'admin', NULL, ?, ?, 1, 1, 'user', ?)`,
+    [username, fullName || null, hashedPassword, email, hashedPassword, language]
+  );
+  return result.insertId;
+};
+
 router.post('/set-password', async (req, res) => {
   const { token, password } = req.body;
 
@@ -299,11 +326,15 @@ router.get('/google/start', async (req, res) => {
     const state = crypto.randomBytes(24).toString('hex');
     const nonce = crypto.randomBytes(24).toString('hex');
     const returnTo = sanitizeReturnTo(req.query.return_to);
+    const signupMode = req.query.mode === 'signup';
+    const signupLang = req.query.lang === 'hr' || req.query.lang === 'en' ? req.query.lang : null;
 
     req.session.oauth_google = {
       state,
       nonce,
       return_to: returnTo,
+      mode: signupMode ? 'signup' : 'login',
+      lang: signupMode ? signupLang : null,
       created_at: Date.now(),
     };
 
@@ -339,10 +370,11 @@ router.get('/google/callback', async (req, res) => {
 
   const oauthState = req.session?.oauth_google;
   const returnTo = sanitizeReturnTo(oauthState?.return_to);
+  const signupMode = oauthState?.mode === 'signup';
 
   const fail = async (reason) => {
     await clearGoogleOauthState(req);
-    return redirectToApp(res, config.appUrl, '/login', { oauth_error: reason });
+    return redirectToApp(res, config.appUrl, signupMode ? '/register' : '/login', { oauth_error: reason });
   };
 
   try {
@@ -420,6 +452,39 @@ router.get('/google/callback', async (req, res) => {
       }
     }
 
+    let createdViaSignup = false;
+    if (!user && signupMode) {
+      // Register-initiated Google sign-up: same abuse protection as POST /api/signup (blocked domains, per-IP/global limits).
+      const ip = req.ip || 'unknown';
+      if (guard.attemptsPerIp.isLimited(ip) || guard.globalBurst.isLimited(guard.GLOBAL_KEY) || guard.createdPerIp.isLimited(ip)) {
+        await guard.logBlocked(req, 'rate_limited', email);
+        return await fail('signup_rate_limited');
+      }
+      guard.attemptsPerIp.record(ip);
+      const emailProblem = guard.checkEmail(email);
+      if (emailProblem) {
+        await guard.logBlocked(req, emailProblem, email);
+        return await fail('signup_email_not_allowed');
+      }
+      guard.createdPerIp.record(ip);
+      guard.globalBurst.record(guard.GLOBAL_KEY);
+
+      const fullName = String(tokenInfo.name || idTokenClaims?.name || '').trim().slice(0, 120).replace(/[\u0000-\u001f\u007f]/g, '');
+      let newUserId;
+      try {
+        newUserId = await createGoogleSignupUser({ email, fullName, language: oauthState.lang || null });
+      } catch (createErr) {
+        if (createErr.code !== 'ER_DUP_ENTRY') throw createErr;
+        user = await findUserByEmail(email); // parallel request created it: just log in
+      }
+      if (newUserId) {
+        // Legal acceptance: the register page states "by continuing you accept Terms and Privacy"
+        await recordAcceptances({ userId: newUserId, companyId: null, method: 'signup' });
+        user = await findUserByEmail(email);
+        createdViaSignup = true;
+      }
+    }
+
     if (!user) {
       await clearGoogleOauthState(req);
       return redirectToApp(res, config.appUrl, '/register', {
@@ -442,7 +507,10 @@ router.get('/google/callback', async (req, res) => {
       emailAtLinkTime: email,
     });
 
-    const context = await establishSessionForUser(req, user.id);
+    // A user who never had a company (Google sign-up not finished) may sign in and continue at /onboarding.
+    const [[companyRow]] = await db.query('SELECT company_id FROM users WHERE id = ? LIMIT 1', [user.id]);
+    const allowNoCompany = !companyRow?.company_id;
+    const context = await establishSessionForUser(req, user.id, { allowNoCompany });
     if (!context || context.error === 'inactive') {
       return await fail('google_account_inactive');
     }
@@ -454,13 +522,14 @@ router.get('/google/callback', async (req, res) => {
     await logAudit({
       userId: user.id,
       companyId: context?.activeCompanyId || null,
-      action: 'login_google',
+      action: createdViaSignup ? 'signup_google' : 'login_google',
       metadata: { ip: req.ip, email },
     });
 
     await clearGoogleOauthState(req);
 
-    return redirectToApp(res, config.appUrl, returnTo);
+    const needsOnboarding = !context?.activeCompanyId && context?.user?.global_role !== 'superadmin';
+    return redirectToApp(res, config.appUrl, needsOnboarding ? '/onboarding' : returnTo);
   } catch (err) {
     console.error('Google OAuth callback error:', err);
     return await fail('google_callback_failed');
