@@ -19,6 +19,9 @@ Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servi
 - **Migracija:** nije potrebna (`password`/`password_hash` se pune nasumičnim hashem).
 - **Provjereno:** build, lint (samo 2 stara), i18n detect/parity, `tenant-check` 0 nalaza, `node --check`, Playwright 390 px hr+en. NIJE provjereno: stvarni Google krug (consent, callback), stvarna baza, cijeli /onboarding nakon Googlea na stagingu.
 
+## 2026-12-09 – Nacrt novog cjenika i podjele funkcija po paketima
+- **Tko:** Claude · **Što:** u `docs/business/pricing.md` dodan NACRT (39/89/179/od 299 EUR po broju dizala; mali paket bez servisne knjižice, godišnjeg pregleda, aparata, vanrednih pregleda i jamstava). Samo dokumentacija; kod, Stripe, web i brošura nisu mijenjani.
+
 ## 2026-12-09 – production-env: Google OAuth varijable
 - **Tko:** Claude · **Što:** produkcija je vraćala `oauth_not_configured` za Google prijavu/registraciju (env varijable nisu postavljene). Allow-lista workflowa `production-env` proširena na `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` (GitHub secreti `PROD_ENV_<IME>`). Redirect URI: `https://app.liftelo.app/api/auth/google/callback`.
 
