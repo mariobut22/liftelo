@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-09 – Javna prijava otvorena: "rani pristup" uklonjen
+- **Tko:** Claude · **Što:** `website/site.js` `CTA_MODE='signup'` (svi gumbi "Započnite 14 dana besplatno" -> app.liftelo.app/register), statički tekstovi i FAQ u `website/index.html`, README/PREVIEW; brošura (`copy-hr.md`, `brochure-hr.html`, PDF regeneriran) bez "ranog pristupa". Web se deploya automatski (`website-deploy.yml`). Upitnik potvrđen na produkciji.
+
 ## 2026-12-08 – Upitnik pri registraciji firme (korak po korak, mobile-first)
 - **Tko:** coder · **Što:** nova firma prolazi kroz "welcome" upitnik: 1 naziv firme (obavezno), 2 broj dizala (do 50 / 51-200 / 201-500 / 500+, obavezno), 3 broj servisera (1-2 / 3-5 / 6-15 / 16+, obavezno), 4 trenutni način rada (višestruki odabir), 5 najveće potrebe (višestruki), 6 kako su čuli za Liftelo (+ slobodan tekst za "Drugo"), 7 telefon + pristanak na kontakt. Progress bar, velike kartice, "Preskoči" na neobaveznim koracima, hr/en (`auth:welcomeSurvey.*`). Komponenta `frontend/src/components/onboarding/WelcomeQuestionnaire.tsx`.
 - **Dva puta:** (a) `/onboarding` (korisnik bez firme; `createCompany({name, profile})`), (b) nova stranica `/welcome` odmah nakon `/register` (firma već postoji, bez koraka naziva, "Preskoči pitanja" vodi na `/dashboard/home`; greška spremanja nikad ne blokira ulaz).

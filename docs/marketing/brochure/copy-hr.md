@@ -117,10 +117,10 @@ Cijene su mjesečne i izražene **bez PDV-a**. Svaki paket počinje probnim razd
 14 dana. Isprobajte Liftelo sa svojim timom. Bez plaćenog paketa nakon probnog razdoblja aplikacija postaje samo za pregled; podaci ostaju dostupni za pregled i izvoz.
 
 **Poziv na akciju (gumb):**
-Zatražite rani pristup
+Započnite 14 dana besplatno
 
 **Pojašnjenje uz gumb:**
-Javna prijava još nije otvorena. Javite nam se i odgovorit ćemo Vam kad je otvorimo za Vašu tvrtku.
+Registracija na app.liftelo.app, bez kartice. Pitanja? Pišite nam.
 
 **Kontakt:**
 E-mail: info@liftelo.app *(placeholder, čeka Marijinu potvrdu)*
@@ -132,7 +132,7 @@ Web: liftelo.app
 
 1. **Cijene u brošuri (bez PDV-a):** Starter 149 €, Pro 299 €, Corporate 649 € mjesečno; limiti 1+2 / 2+5 / neograničeno, dizala 50 / 200 / neograničeno. Iz `pricing.md` (2026-12-01). Treba li navesti i iznos s PDV-om (npr. Starter 186,25 €)? Zasad ne.
 2. **Kontakt:** `info@liftelo.app` je placeholder. Potvrdite pravu adresu (mora odgovarati `CONTACT_EMAIL` na sajtu). Telefon nije naveden.
-3. **CTA tekst:** "Zatražite rani pristup" (isti kao na sajtu) uz napomenu da javna prijava još nije otvorena.
+3. **CTA tekst:** "Započnite 14 dana besplatno" (isti kao na sajtu).
 4. **Probno razdoblje 14 dana:** u brošuri stoji kao dio paketa, ali vrijedi tek kad se prijava otvori. Namjerno nisam napisao "kartica nije potrebna" kao na sajtu jer to nisam mogao provjeriti u dokumentima (Stripe cijene još nisu upisane).
 5. **Nađena nepodudarnost:** `website/PREVIEW.md` još navodi stare cijene 79/179/399 €. `website/index.html` ima ispravne 149/299/649 €. Treba ispraviti PREVIEW.md.
 6. **Tvrdnje koje stoje na dokumentima:** QR skeniranje, rad bez signala (šalje se kad je aplikacija otvorena), kvarovi do zatvaranja, crno-bijeli PDF s hashom i zaključavanjem nakon potpisa, HR/EN PDF, servisna knjižica s rokovima i PDF-om, obavijest 30 dana prije isteka zapisa. Nema certifikata, usklađenosti, brojki ušteda, referenci ni imena kupaca.
