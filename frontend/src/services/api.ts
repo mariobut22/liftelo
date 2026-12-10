@@ -617,8 +617,26 @@ export function createProjectTaskComment(taskId: number, text: string) {
 }
 
 /** RMS deadline state of the company for the current month (all roles; derived on the server, utils/rmsDeadlines.js). */
-export type RmsDeadlineLocation = { id: number; name: string }
+export type RmsDeadlineLocation = {
+  id: number
+  name: string
+  /** location assignments (absent for viewers / without the 20261209 migration) */
+  assignee?: { id: number; name: string } | null
+  assigned_to_me?: boolean
+}
+export type RmsDeadlinesMine = {
+  assigned_count: number
+  expected: number
+  done: number
+  missing_count: number
+  overdue_count: number
+  missing_locations: RmsDeadlineLocation[]
+  overdue_locations: (RmsDeadlineLocation & { year: number; month: number })[]
+}
 export type RmsDeadlines = {
+  assignments_available?: boolean
+  /** the caller's own part ("my RMS"); null = no assignments feature / viewer */
+  mine?: RmsDeadlinesMine | null
   year: number
   month: number
   days_in_month: number
@@ -630,6 +648,39 @@ export type RmsDeadlines = {
   overdue_count: number
   missing_locations: RmsDeadlineLocation[]
   overdue_locations: (RmsDeadlineLocation & { year: number; month: number })[]
+}
+
+// ---- Location assignments (responsible technician per location), GET /api/location-assignments etc.
+export type LocationAssignmentsResponse = {
+  role: 'admin' | 'technician' | 'viewer' | null
+  assignments: Array<{ location_id: number; user_id: number; assigned_at?: string; user_name?: string; assignee_active?: boolean }>
+  /** technician: ids of my locations */
+  my_location_ids?: number[]
+  /** admin only below */
+  total_locations?: number
+  assignees?: Array<{ id: number; name: string; role: 'admin' | 'technician' }>
+  counts?: Array<{ user_id: number; name: string; role: 'admin' | 'technician'; location_count: number }>
+  unassigned_count?: number
+  inactive_assignee_count?: number
+  inactive_assignee_location_ids?: number[]
+}
+
+export function getLocationAssignments() {
+  return apiFetch<LocationAssignmentsResponse>('/api/location-assignments')
+}
+
+export function setLocationAssignee(locationId: number, userId: number | null) {
+  return apiFetch<{ success: boolean; changed: boolean }>(`/api/locations/${locationId}/assignee`, {
+    method: 'PUT',
+    body: JSON.stringify({ user_id: userId }),
+  })
+}
+
+export function bulkAssignLocations(userId: number | null, locationIds: number[]) {
+  return apiFetch<{ success: boolean; requested: number; changed: number }>('/api/location-assignments/bulk', {
+    method: 'POST',
+    body: JSON.stringify({ user_id: userId, location_ids: locationIds }),
+  })
 }
 
 export function getRmsDeadlines() {

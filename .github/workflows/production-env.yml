@@ -2,7 +2,7 @@ name: Production env
 
 # PRODUCTION: writes GitHub secrets named PROD_ENV_<NAME> into backend/.env on production as <NAME>
 # (only the allow-listed names SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS, SMTP_FROM, APP_URL,
-# EMAIL_WORKER_ENABLED), keeping a backup of the previous .env, then restarts the production app.
+# EMAIL_WORKER_ENABLED, GOOGLE_OAUTH_CLIENT_ID, GOOGLE_OAUTH_CLIENT_SECRET, GOOGLE_OAUTH_REDIRECT_URI), keeping a backup of the previous .env, then restarts the production app.
 # Requires confirm = UPISI NA PRODUKCIJU. Values are never printed.
 
 on:
@@ -52,7 +52,7 @@ jobs:
           # Collect PROD_ENV_* secrets as {"NAME": "value"}; nothing here is echoed.
           PAYLOAD="$(printf '%s' "$ALL_SECRETS" | jq -c '
             with_entries(select(.key | startswith("PROD_ENV_")) | .key |= sub("^PROD_ENV_"; ""))
-            | with_entries(select(.key | IN("SMTP_HOST","SMTP_PORT","SMTP_SECURE","SMTP_USER","SMTP_PASS","SMTP_FROM","APP_URL","EMAIL_WORKER_ENABLED")))
+            | with_entries(select(.key | IN("SMTP_HOST","SMTP_PORT","SMTP_SECURE","SMTP_USER","SMTP_PASS","SMTP_FROM","APP_URL","EMAIL_WORKER_ENABLED","GOOGLE_OAUTH_CLIENT_ID","GOOGLE_OAUTH_CLIENT_SECRET","GOOGLE_OAUTH_REDIRECT_URI")))
           ')" || { echo "::error::Could not read secrets"; exit 1; }
 
           COUNT="$(printf '%s' "$PAYLOAD" | jq 'length')"

@@ -1,0 +1,87 @@
+{
+  "badge": {
+    "mine": "Moje",
+    "unassigned": "Nedodijeljeno",
+    "responsible": "Odgovoran: {{name}}",
+    "mineLong": "Moja lokacija"
+  },
+  "field": {
+    "title": "Odgovorni serviser",
+    "label": "Odgovorni serviser",
+    "none": "Nije dodijeljeno",
+    "help": "Mjesečni RMS ove lokacije (i njenih uređaja) svijetli ovoj osobi kao njen posao. Ostali i dalje mogu raditi ovdje.",
+    "readonlyHelp": "Admin dodjeljuje lokacije serviserima. I dalje možete raditi na bilo kojoj lokaciji.",
+    "saved": "Odgovorni serviser spremljen",
+    "removed": "Dodjela uklonjena",
+    "inactive": "Prije dodijeljena osoba više nije aktivna. Odaberite novu.",
+    "saveError": "Dodjelu nije moguće spremiti"
+  },
+  "filter": {
+    "label": "Dodjela",
+    "all": "Sve",
+    "mine": "Moje",
+    "unassigned": "Nedodijeljene",
+    "assignee": "Dodijeljeno: {{name}}"
+  },
+  "list": {
+    "column": "Odgovoran"
+  },
+  "page": {
+    "title": "Raspored",
+    "subtitle": "Podijelite lokacije među serviserima. RMS koji su na redu svijetle odgovornoj osobi.",
+    "openFromLocations": "Raspored",
+    "unavailable": "Raspored još nije dostupan na ovom poslužitelju.",
+    "loadError": "Raspored nije moguće učitati.",
+    "search": "Traži lokacije",
+    "peopleHeading": "Serviseri",
+    "unassignedCard": "Nedodijeljeno",
+    "inactiveWarning": "Dodijeljeno neaktivnom korisniku",
+    "showInactive": "Prikaži",
+    "selectAllShown": "Odaberi sve prikazane",
+    "clearSelection": "Poništi",
+    "noLocations": "Nema lokacija koje odgovaraju.",
+    "noLocationsAtAll": "Još nema lokacija.",
+    "assignTo": "Dodijeli osobi",
+    "choosePerson": "Odaberite osobu",
+    "assign": "Dodijeli",
+    "unassign": "Ukloni dodjelu",
+    "assignedToast": "Dodijeljeno",
+    "unassignedToast": "Dodjela uklonjena",
+    "bulkError": "Dodjele nije moguće spremiti",
+    "tooMany": "Najviše {{max}} lokacija odjednom.",
+    "row": "{{name}}",
+    "selected_one": "{{count}} odabrana",
+    "selected_few": "{{count}} odabrane",
+    "selected_other": "{{count}} odabranih",
+    "locationCount_one": "{{count}} lokacija",
+    "locationCount_few": "{{count}} lokacije",
+    "locationCount_other": "{{count}} lokacija",
+    "inactiveCount_one": "{{count}} lokacija dodijeljena neaktivnom korisniku",
+    "inactiveCount_few": "{{count}} lokacije dodijeljene neaktivnom korisniku",
+    "inactiveCount_other": "{{count}} lokacija dodijeljeno neaktivnom korisniku"
+  },
+  "deadlines": {
+    "mineTitle": "Moji RMS-ovi",
+    "mineProgress": "{{done}} od {{expected}} gotovo",
+    "mineAllDone": "Sve moje lokacije su gotove ovaj mjesec.",
+    "mineNone": "Nijedna moja lokacija nije na redu ovaj mjesec.",
+    "assignedTo": "Odgovoran: {{name}}",
+    "unassigned": "Nedodijeljeno",
+    "overviewMineOnly": "Samo moje lokacije",
+    "overviewMine": "Moja lokacija",
+    "othersCount_one": "{{count}} druga lokacija",
+    "othersCount_few": "{{count}} druge lokacije",
+    "othersCount_other": "{{count}} drugih lokacija"
+  },
+  "picker": {
+    "mine": "Moje lokacije"
+  },
+  "home": {
+    "mineCount_one": "Zaduženo ti je {{count}} lokacija",
+    "mineCount_few": "Zaduženo ti je {{count}} lokacije",
+    "mineCount_other": "Zaduženo ti je {{count}} lokacija",
+    "open": "Prikaži moje lokacije",
+    "emptyTitle": "Nemaš zaduženih lokacija",
+    "emptyHint": "Admin ti još nije dodijelio nijednu lokaciju. I dalje možeš raditi na svim lokacijama."
+  }
+}

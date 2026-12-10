@@ -3,11 +3,25 @@ const router = express.Router();
 const db = require('../db');
 const { geocodeAddress } = require('../utils/geocoding');
 const { isRmsExpected } = require('../utils/rms-expectations');
-const { isCompanyAdmin } = require('../utils/membership');
+const { isCompanyAdmin, getCompanyRole } = require('../utils/membership');
+const { attachAssignees } = require('../utils/locationAssignments');
+const { putAssignee } = require('./location-assignments');
 const { ElevatorLimitError, assertCanAddElevators } = require('../utils/elevatorLimits');
 const { UNIT_TYPES, isUnitType, hasUnitTypeColumn, unitTypeSql } = require('../utils/unitType');
 const { hasLocationTypeColumns, locationTypeSql, parseLocationFields, needsColumns } = require('../utils/locationType');
 const { hasItemElevatorId, itemElevatorJoin, itemLabelSql, itemCurrentLabelSql, applyCurrentLabel } = require('../utils/elevatorLink');
+
+// Assignee info (utils/locationAssignments.js) for list/detail rows: adds `assignee` ({id, name} | null) and `assigned_to_me`.
+// `?mine=1` keeps only the caller's locations, `?unassigned=1` only locations without an (active) assignee. Without the
+// location_assignments table nothing changes (assignee null everywhere; the filters then match nothing / everything unassigned).
+async function withAssignees(req, rows, { filter = true } = {}) {
+  const role = req.session?.global_role === 'superadmin' ? 'admin' : await getCompanyRole(req.session?.user_id, req.companyId);
+  await attachAssignees(req.companyId, rows, { userId: req.session?.user_id, role });
+  if (!filter) return rows;
+  if (req.query.mine === '1' && role !== 'viewer') return rows.filter((r) => r.assigned_to_me);
+  if (req.query.unassigned === '1' && role !== 'viewer') return rows.filter((r) => !r.assignee);
+  return rows;
+}
 
 // Dohvati sve lokacije
 router.get('/', async (req, res) => {
@@ -20,7 +34,7 @@ router.get('/', async (req, res) => {
        WHERE company_id = ?`,
       [companyId]
     );
-    res.json(results);
+    res.json(await withAssignees(req, results));
   } catch (err) {
     console.error('Greška pri dohvaćanju lokacija:', err);
     res.status(500).json({ error: 'Failed to load locations' });
@@ -213,12 +227,15 @@ router.get('/with-last-activity', async (req, res) => {
       };
     });
 
-    res.json(payload);
+    res.json(await withAssignees(req, payload));
   } catch (err) {
     console.error('Greška u dohvaćanju lokacija s aktivnostima:', err);
     res.status(500).json({ error: 'Failed to load activity' });
   }
 });
+
+// Admin: assign / reassign / unassign the responsible technician of a location (routes/location-assignments.js)
+router.put('/:id/assignee', putAssignee);
 
 // ✅ Dohvati dizala za lokaciju
 router.get('/:id/elevators', async (req, res) => {
@@ -656,7 +673,8 @@ router.get('/:id', async (req, res) => {
     if (results.length === 0) {
       return res.status(404).json({ error: 'Location not found', code: 'location_not_found' });
     }
-    res.json(results[0]);
+    const [withAssignee] = await withAssignees(req, [results[0]], { filter: false });
+    res.json(withAssignee);
   } catch (err) {
     console.error('Greška pri dohvaćanju lokacije:', err);
     res.status(500).json({ error: 'Failed to load location' });

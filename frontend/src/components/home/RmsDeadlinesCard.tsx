@@ -23,6 +23,7 @@ const TONES = {
  */
 function RmsDeadlinesCard() {
   const { t, i18n } = useTranslation('dashboard')
+  const { t: ta } = useTranslation('assignments')
   const { data } = useRmsDeadlines()
 
   if (!data || (data.expected === 0 && data.overdue_count === 0)) return null
@@ -53,12 +54,53 @@ function RmsDeadlinesCard() {
       id: location.id,
       name: location.name,
       overdueMonth: monthName(location.year, location.month),
+      assignee: location.assignee ?? null,
+      mine: Boolean(location.assigned_to_me),
     })),
     ...data.missing_locations
       .filter((location) => !overdueById.has(location.id))
-      .map((location) => ({ id: location.id, name: location.name, overdueMonth: null as string | null })),
+      .map((location) => ({
+        id: location.id,
+        name: location.name,
+        overdueMonth: null as string | null,
+        assignee: location.assignee ?? null,
+        mine: Boolean(location.assigned_to_me),
+      })),
   ]
-  const visible = rows.slice(0, MAX_ROWS)
+  // "My RMS": the locations assigned to me that still need RMS come first and are highlighted; the rest is secondary (collapsed).
+  const mine = data.mine && data.mine.assigned_count > 0 ? data.mine : null
+  const mineRows = mine ? rows.filter((row) => row.mine) : []
+  const otherRows = mine ? rows.filter((row) => !row.mine) : rows
+  const visible = otherRows.slice(0, MAX_ROWS)
+
+  const renderRow = (row: (typeof rows)[number]) => (
+    <Link
+      key={row.id}
+      to={`/dashboard/locations/${row.id}`}
+      data-testid={row.mine ? 'rms-deadlines-mine-row' : 'rms-deadlines-row'}
+      data-overdue={row.overdueMonth ? 'true' : 'false'}
+      data-mine={row.mine ? 'true' : 'false'}
+      className={cn(
+        'flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-xl border px-3 py-2 text-sm text-zinc-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400',
+        row.mine ? 'border-sky-300 bg-sky-50 hover:bg-sky-100/70' : 'border-zinc-200 bg-white hover:bg-zinc-50'
+      )}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-medium text-zinc-900">{row.name}</span>
+        {row.overdueMonth ? (
+          <span className="block text-xs text-rose-600">
+            {t('rmsDeadlines.overdueFrom', { month: row.overdueMonth })}
+          </span>
+        ) : null}
+        {!row.mine && row.assignee ? (
+          <span data-testid="rms-deadlines-assignee" className="block truncate text-xs text-zinc-500">
+            {ta('deadlines.assignedTo', { name: row.assignee.name })}
+          </span>
+        ) : null}
+      </span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />
+    </Link>
+  )
 
   return (
     <Card
@@ -85,36 +127,60 @@ function RmsDeadlinesCard() {
           </div>
         </div>
 
-        <div className="space-y-2">
-          {visible.map((row) => (
-            <Link
-              key={row.id}
-              to={`/dashboard/locations/${row.id}`}
-              data-testid="rms-deadlines-row"
-              data-overdue={row.overdueMonth ? 'true' : 'false'}
-              className="flex min-h-11 min-w-0 items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700 transition-colors hover:bg-zinc-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
-            >
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium text-zinc-900">{row.name}</span>
-                {row.overdueMonth ? (
-                  <span className="block text-xs text-rose-600">
-                    {t('rmsDeadlines.overdueFrom', { month: row.overdueMonth })}
-                  </span>
-                ) : null}
+        {mine ? (
+          <section data-testid="rms-deadlines-mine" data-due={mineRows.length} className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-sky-800">{ta('deadlines.mineTitle')}</h3>
+              <span data-testid="rms-deadlines-mine-progress" className="text-xs font-medium text-zinc-600">
+                {ta('deadlines.mineProgress', { done: mine.done, expected: mine.expected })}
               </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400" />
-            </Link>
-          ))}
-          {rows.length > MAX_ROWS ? (
-            <Link
-              to="/dashboard/rms-overview"
-              data-testid="rms-deadlines-more"
-              className="inline-flex min-h-9 items-center text-xs font-medium text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
-            >
-              {t('rmsDeadlines.more', { count: rows.length - MAX_ROWS })}
-            </Link>
-          ) : null}
-        </div>
+            </div>
+            {mineRows.length ? (
+              mineRows.map(renderRow)
+            ) : (
+              <p data-testid="rms-deadlines-mine-done" className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
+                <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden />
+                {mine.expected > 0 ? ta('deadlines.mineAllDone') : ta('deadlines.mineNone')}
+              </p>
+            )}
+          </section>
+        ) : null}
+
+        {otherRows.length ? (
+          mine ? (
+            <details data-testid="rms-deadlines-others" className="group space-y-2">
+              <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-zinc-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400">
+                <span>{ta('deadlines.othersCount', { count: otherRows.length })}</span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-zinc-400 transition-transform group-open:rotate-90" aria-hidden />
+              </summary>
+              <div className="space-y-2 pt-2">
+                {visible.map(renderRow)}
+                {otherRows.length > MAX_ROWS ? (
+                  <Link
+                    to="/dashboard/rms-overview"
+                    data-testid="rms-deadlines-more"
+                    className="inline-flex min-h-9 items-center text-xs font-medium text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
+                  >
+                    {t('rmsDeadlines.more', { count: otherRows.length - MAX_ROWS })}
+                  </Link>
+                ) : null}
+              </div>
+            </details>
+          ) : (
+            <div className="space-y-2">
+              {visible.map(renderRow)}
+              {otherRows.length > MAX_ROWS ? (
+                <Link
+                  to="/dashboard/rms-overview"
+                  data-testid="rms-deadlines-more"
+                  className="inline-flex min-h-9 items-center text-xs font-medium text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
+                >
+                  {t('rmsDeadlines.more', { count: otherRows.length - MAX_ROWS })}
+                </Link>
+              ) : null}
+            </div>
+          )
+        ) : null}
       </div>
     </Card>
   )

@@ -48,6 +48,17 @@ const sharePayload = {
   pdf_available: false,
 }
 let ovwVisitsFail = false
+// location assignments (assignments-check.cjs): assignState null = feature unavailable (503 assignments_unavailable, like a server without the migration);
+// otherwise map locationId -> user id. People: the logged-in user + two colleagues. assignCalls records every write (bodies).
+let assignState = null
+const assignCalls = []
+const assignPeople = () => [{ id: userId, name: 'Marijana Kovačević', role: 'technician' }, { id: 21, name: 'Ivan Horvat', role: 'technician' }, { id: 22, name: 'Petra Babić', role: 'technician' }, { id: 23, name: 'Luka Admin', role: 'admin' }]
+const withAssign = (row, role) => {
+  if (!assignState || role === 'viewer') return { ...row, assignee: null, assigned_to_me: false }
+  const uid = assignState.map[row.id]
+  const person = uid ? assignPeople().find((p) => p.id === uid) : null
+  return { ...row, assignee: person ? { id: person.id, name: person.name } : null, assigned_to_me: Boolean(person) && person.id === userId }
+}
 let deadlinesFixture = null // rms-deadlines-check.cjs: GET /rms/deadlines answer; null = default sample (warning, 3 missing + 1 overdue); {__status: 500} = failure
 let searchFail = false // search-check.cjs: GET /search answers 500
 let searchDelayMs = 0 // search-check.cjs: slow answer (loading state)
@@ -656,7 +667,44 @@ function resolve(method, url, scenario) {
     locationPuts.push({ id: Number(m0[1]), body })
     return { message: 'Location updated' }
   }
-  if (p === '/locations' || p === '/locations/with-last-activity') return locationsEmpty ? [] : locations
+  if (p === '/locations' || p === '/locations/with-last-activity') {
+    const list = (locationsEmpty ? [] : locations).map((l) => withAssign(l, scenario))
+    if (url.searchParams.get('mine') === '1') return list.filter((l) => l.assigned_to_me)
+    return list
+  }
+  if (p === '/location-assignments' && method === 'GET') {
+    if (!assignState) return { __status: 503, body: { error: 'Location assignments are not available yet', code: 'assignments_unavailable' } }
+    if (viewer) return { role: 'viewer', assignments: [], my_location_ids: [] }
+    const rows = Object.entries(assignState.map).map(([locationId, uid]) => ({ location_id: Number(locationId), user_id: uid, user_name: (assignPeople().find((x) => x.id === uid) || {}).name, assignee_active: uid !== 99 }))
+    if (role !== 'admin' && role !== 'admin-ok' && role !== 'superadmin') {
+      const mine = rows.filter((r) => r.user_id === userId)
+      return { role: 'technician', assignments: mine, my_location_ids: mine.map((r) => r.location_id) }
+    }
+    const active = rows.filter((r) => r.assignee_active)
+    return {
+      role: 'admin', total_locations: locations.length, assignments: rows, assignees: assignPeople(),
+      counts: assignPeople().map((x) => ({ user_id: x.id, name: x.name, role: x.role, location_count: active.filter((r) => r.user_id === x.id).length })),
+      unassigned_count: locations.length - active.length, inactive_assignee_count: rows.length - active.length, inactive_assignee_location_ids: rows.filter((r) => !r.assignee_active).map((r) => r.location_id),
+    }
+  }
+  if (method === 'PUT' && (m0 = p.match(/^\/locations\/(\d+)\/assignee$/))) {
+    let body = {}
+    try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+    if (!assignState) return { __status: 503, body: { error: 'x', code: 'assignments_unavailable' } }
+    if (role !== 'admin' && role !== 'admin-ok' && role !== 'superadmin') return { __status: 403, body: { error: 'Only an administrator can assign locations', code: 'assignments_admin_only' } }
+    assignCalls.push({ kind: 'single', location_id: Number(m0[1]), body })
+    if (body.user_id === null) delete assignState.map[Number(m0[1])]
+    else assignState.map[Number(m0[1])] = body.user_id
+    return { success: true, location_id: Number(m0[1]), user_id: body.user_id, changed: true }
+  }
+  if (method === 'POST' && p === '/location-assignments/bulk') {
+    let body = {}
+    try { body = JSON.parse(url.searchParams.get('__body') || '{}') } catch { /* ignore */ }
+    if (!assignState) return { __status: 503, body: { error: 'x', code: 'assignments_unavailable' } }
+    assignCalls.push({ kind: 'bulk', body })
+    for (const id of body.location_ids || []) { if (body.user_id === null) delete assignState.map[id]; else assignState.map[id] = body.user_id }
+    return { success: true, requested: (body.location_ids || []).length, changed: (body.location_ids || []).length }
+  }
   // share link (share-check.cjs): admin card + PUBLIC page. Token 'EXPIRED...' / 'bad...' answer the identical 404 like the real backend.
   if ((m0 = p.match(/^\/locations\/(\d+)\/share-link$/))) {
     if (role !== 'admin' && role !== 'admin-ok' && role !== 'superadmin') return { __status: 403, body: { error: 'Admin only', code: 'forbidden' } }
@@ -679,7 +727,7 @@ function resolve(method, url, scenario) {
   }
   if (p === '/locations/all-elevators') return locations.flatMap((l) => l.elevators.map((e) => ({ id: e.id, location_id: l.id, label: e.label, serial_number: e.serial_number || null, unit_type: e.unit_type || 'elevator' }))) // offline read cache
   let m
-  if ((m = p.match(/^\/locations\/(\d+)$/))) return locations.find((l) => l.id === Number(m[1])) || locations[0]
+  if ((m = p.match(/^\/locations\/(\d+)$/))) return withAssign(locations.find((l) => l.id === Number(m[1])) || locations[0], scenario)
   if (method === 'POST' && /^\/locations\/\d+\/elevators$/.test(p)) {
     if (!billing.usage.can_add_elevator) return { __status: 409, body: { error: 'Elevator limit reached', code: 'elevator_limit_reached', limit: billing.usage.elevator_limit, used: billing.usage.elevators_used } }
     let body = {}
@@ -926,6 +974,8 @@ module.exports = {
   locationPosts, locationPuts, // location-type-check.cjs
   recordPosts, recordDeletes, pdfRequests, // bodies of POST, ids of DELETE /api/elevator-records, URLs of GET .../logbook/pdf
   warrantyPosts, warrantyPuts, warrantyDeletes, // bodies of POST/PUT and ids of DELETE /api/warranties
+  setAssignments: (map) => { assignState = map ? { map: { ...map } } : null; assignCalls.length = 0 }, // assignments-check.cjs: null = feature unavailable; else {locationId: userId}
+  assignCalls, assignPeople, getUserId: () => userId,
   setDeadlines: (v) => { deadlinesFixture = v }, // rms-deadlines-check.cjs: fixture of GET /rms/deadlines (null = default)
   setVerify: (v) => { sigVerify = v },
   setSignatureState: (type, id, state) => { sigStates.set(type + ':' + id, state) }, // intervention-detail-check.cjs: e.g. ('intervention', 2, 'unsigned')
@@ -957,6 +1007,7 @@ module.exports = {
     if (req.method() === 'POST' && (url.pathname === '/api/elevators/qr-labels' || url.pathname.startsWith('/api/findings'))) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'POST' && url.pathname === '/api/elevator-records') url.searchParams.set('__body', req.postData() || '{}')
     if (['POST', 'PUT'].includes(req.method()) && url.pathname.startsWith('/api/warranties')) url.searchParams.set('__body', req.postData() || '{}')
+    if ((req.method() === 'PUT' && /^\/api\/locations\/\d+\/assignee$/.test(url.pathname)) || (req.method() === 'POST' && url.pathname === '/api/location-assignments/bulk')) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'PUT' && /^\/api\/elevators\/\d+$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')
     if ((req.method() === 'POST' && url.pathname === '/api/locations') || (req.method() === 'PUT' && /^\/api\/locations\/\d+$/.test(url.pathname))) url.searchParams.set('__body', req.postData() || '{}')
     if (req.method() === 'POST' && /^\/api\/locations\/\d+\/elevators$/.test(url.pathname)) url.searchParams.set('__body', req.postData() || '{}')

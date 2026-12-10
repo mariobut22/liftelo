@@ -14,6 +14,7 @@ import {
   FolderKanban,
   Home,
   MapPin,
+  UserCheck,
   Users,
   Wrench,
   ClipboardList,
@@ -62,6 +63,7 @@ import VehicleCreateModal from '../components/vehicles/VehicleCreateModal'
 import QrScanFlow from '../components/qr/QrScanFlow'
 import useQrScanStore from '../store/qrScanStore'
 import useBillingCurrent from '../hooks/queries/useBillingCurrent'
+import { useLocationAssignments } from '../hooks/queries/useLocationAssignments'
 
 type NavItem = { labelKey: string; to: string; icon: typeof Home; /** shows a count pill (device-local drafts) */ badge?: 'drafts' }
 type NavGroup = { id: string; headingKey: string | null; items: NavItem[] }
@@ -104,6 +106,7 @@ const adminGroup: NavGroup = {
   headingKey: 'nav:groups.administration',
   items: [
     { labelKey: 'nav:items.users', to: '/dashboard/users', icon: Users },
+    { labelKey: 'nav:items.assignments', to: '/dashboard/assignments', icon: UserCheck },
     { labelKey: 'nav:items.settings', to: '/dashboard/settings', icon: Settings },
   ],
 }
@@ -124,6 +127,7 @@ const pageTitleKeys: Record<string, string> = {
   '/dashboard/interventions': 'nav:items.interventions',
   '/dashboard/findings': 'nav:items.findings',
   '/dashboard/warranties': 'nav:items.warranties',
+  '/dashboard/assignments': 'nav:items.assignments',
   '/dashboard/elevators': 'nav:items.logbook',
   '/dashboard/work-orders': 'nav:items.workOrders',
   '/dashboard/calendar': 'nav:items.calendar',
@@ -302,12 +306,15 @@ function AppLayout() {
   const isReportFormPage = /^\/dashboard\/(rms|interventions)\/new(\/|$)/.test(location.pathname)
   const navHome = isSuperadmin ? null : homeItem
   const homePath = isSuperadmin ? '/superadmin' : homeItem.to
+  // "Assignments" (admin) is shown only when the server has the feature (location_assignments table); otherwise hidden
+  const { available: assignmentsAvailable } = useLocationAssignments(isAdmin && !isSuperadmin)
   const navGroups = useMemo<NavGroup[]>(() => {
     if (isSuperadmin) return [superadminGroup]
     // viewers never create reports, so they have no drafts
     const work = isViewerRole ? { ...workGroup, items: workGroup.items.filter((item) => item.badge !== 'drafts') } : workGroup
-    return isAdmin ? [work, reportsGroup, otherGroup, adminGroup] : [work, reportsGroup, otherGroup]
-  }, [isAdmin, isSuperadmin, isViewerRole])
+    const admin = assignmentsAvailable ? adminGroup : { ...adminGroup, items: adminGroup.items.filter((item) => item.to !== '/dashboard/assignments') }
+    return isAdmin ? [work, reportsGroup, otherGroup, admin] : [work, reportsGroup, otherGroup]
+  }, [isAdmin, isSuperadmin, isViewerRole, assignmentsAvailable])
 
   // A new app version is ready: ask, never reload by itself (an open form would be lost)
   useEffect(() => {

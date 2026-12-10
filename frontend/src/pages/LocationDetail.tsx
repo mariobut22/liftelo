@@ -12,6 +12,7 @@ import { CardSkeleton } from '../components/ui/skeletons'
 import InterventionPhotosDialog from '../components/interventions/InterventionPhotosDialog'
 import { interventionNewPath, rmsNewPath } from '../lib/drafts/draftPaths'
 import LocationTypeBadge from '../components/locations/LocationTypeBadge'
+import AssigneeBadge from '../components/assignments/AssigneeBadge'
 import { addressLines } from '../lib/locationAddress'
 import ProfileTabs from '../components/locations/profile/ProfileTabs'
 import OverviewPanel from '../components/locations/profile/OverviewPanel'
@@ -247,6 +248,11 @@ function LocationDetailPage() {
         ) : null}
 
         <div className="mt-3 flex flex-wrap items-center gap-2" data-testid="location-chips">
+          {location.assignee ? (
+            <button type="button" onClick={() => setTab('info')} data-testid="chip-assignee" className="inline-flex min-h-9 items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400">
+              <AssigneeBadge assignee={location.assignee} mine={Boolean(location.assigned_to_me)} className="py-1" />
+            </button>
+          ) : null}
           {activeStatus?.status ? (
             <span className="inline-flex min-h-9 items-center" data-testid="chip-status">
               <RmsStatusBadge status={activeStatus.status} t={t} />

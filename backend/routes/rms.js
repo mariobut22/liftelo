@@ -6,7 +6,8 @@ const { generatePdfForRms } = require('../utils/rms-pdf');
 const { resolvePdfName } = require('../utils/pdfFilename');
 const { findFrozenPdf } = require('../utils/reportSignatures');
 const { isRmsExpected } = require('../utils/rms-expectations');
-const { computeDeadlines, notifyAdminsIfDue } = require('../utils/rmsDeadlines');
+const { computeDeadlines, notifyAdminsIfDue, notifyAssigneesIfDue } = require('../utils/rmsDeadlines');
+const { getCompanyRole } = require('../utils/membership');
 
 // ✅ POST: RMS posjeti su append-only, kreiraju se preko /api/rms-visits
 router.post('/', async (req, res) => {
@@ -136,8 +137,11 @@ router.get('/deadlines', async (req, res) => {
     today = new Date(y, m - 1, d);
   }
   try {
-    const deadlines = await computeDeadlines(companyId, today);
+    const userId = req.session?.user_id;
+    const role = req.session?.global_role === 'superadmin' ? 'admin' : await getCompanyRole(userId, companyId);
+    const deadlines = await computeDeadlines(companyId, today, { userId, role });
     await notifyAdminsIfDue(companyId, deadlines);
+    await notifyAssigneesIfDue(companyId, deadlines);
     return res.json(deadlines);
   } catch (err) {
     console.error('Greška pri dohvaćanju RMS rokova:', err);

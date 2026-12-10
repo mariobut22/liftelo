@@ -1,7 +1,7 @@
 import LocationTypeBadge from '../components/locations/LocationTypeBadge'
 import { addressLines } from '../lib/locationAddress'
 import { useEffect, useMemo, useState } from 'react'
-import { Building2, Download, FileSpreadsheet, MapPin, QrCode, X } from 'lucide-react'
+import { Building2, Download, FileSpreadsheet, MapPin, QrCode, Users, X } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { ColumnDef } from '@tanstack/react-table'
 
@@ -21,6 +21,8 @@ import useAuthStore from '../store/authStore'
 import type { LocationWithActivity } from '../types/location'
 import { getLocale } from '../i18n'
 import { useTranslation } from 'react-i18next'
+import AssigneeBadge from '../components/assignments/AssigneeBadge'
+import { useLocationAssignments } from '../hooks/queries/useLocationAssignments'
 import { rmsFrequencyLabel } from '../lib/rmsFrequency'
 import { rmsStatusLabel } from '../lib/rmsStatus'
 
@@ -28,6 +30,7 @@ interface LocationsListState {
   search: string
   sorting: Array<{ id: string; desc: boolean }>
   faultsOnly: boolean
+  assigneeFilter: 'all' | 'mine' | 'unassigned'
   pageSize: number
 }
 
@@ -47,7 +50,7 @@ function Locations() {
   const initialParams = useMemo(() => searchParams, [searchParams])
   const [createModalOpen, setCreateModalOpen] = useState(false)
   // Remembered per user (localStorage); query params in the URL win over the saved state.
-  const saved = useSavedListState<LocationsListState>('locations', ['search', 'sort', 'order', 'faults'])
+  const saved = useSavedListState<LocationsListState>('locations', ['search', 'sort', 'order', 'faults', 'assignee'])
   const [search, setSearch] = useState(() => initialParams.get('search') ?? saved.search ?? '')
   const [sorting, setSorting] = useState<Array<{ id: string; desc: boolean }>>(() => {
     const sortParam = initialParams.get('sort')
@@ -56,18 +59,25 @@ function Locations() {
     return Array.isArray(saved.sorting) ? saved.sorting : []
   })
   const [faultsOnly, setFaultsOnly] = useState(() => (initialParams.has('faults') ? initialParams.get('faults') === '1' : saved.faultsOnly === true))
+  const [assigneeFilter, setAssigneeFilter] = useState<'all' | 'mine' | 'unassigned'>(() => {
+    const param = initialParams.get('assignee') ?? (initialParams.get('mine') === '1' ? 'mine' : saved.assigneeFilter)
+    return param === 'mine' || param === 'unassigned' ? param : 'all'
+  })
   const [pageSize, setPageSize] = useState(() => (typeof saved.pageSize === 'number' ? saved.pageSize : 10))
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const { isActive: filtersActive } = usePersistedListState<LocationsListState>({
     page: 'locations',
-    current: { search, sorting, faultsOnly, pageSize },
-    defaults: { search: '', sorting: [], faultsOnly: false, pageSize: 10 },
+    current: { search, sorting, faultsOnly, assigneeFilter, pageSize },
+    defaults: { search: '', sorting: [], faultsOnly: false, assigneeFilter: 'all', pageSize: 10 },
   })
   const resetFilters = () => {
     setSearch('')
     setSorting([])
     setFaultsOnly(false)
+    setAssigneeFilter('all')
   }
+  const { available: assignmentsAvailable, data: assignmentData } = useLocationAssignments()
+  const showAssignments = assignmentsAvailable && assignmentData?.role !== 'viewer'
   const { data, isLoading: loading, error, refetch } = useLocationsWithActivity()
   const locations = useMemo(() => data ?? [], [data])
   // open faults per location (one request); unavailable/offline = no badges, the page keeps working
@@ -80,12 +90,14 @@ function Locations() {
     const query = search.trim().toLowerCase()
     return locations.filter((location) => {
       if (faultsOnly && !faultsByLocation.has(location.id)) return false
+      if (showAssignments && assigneeFilter === 'mine' && !location.assigned_to_me) return false
+      if (showAssignments && assigneeFilter === 'unassigned' && location.assignee) return false
       if (!query) return true
       return [location.name, location.address, location.elevator_search]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(query))
     })
-  }, [locations, search, faultsOnly, faultsByLocation])
+  }, [locations, search, faultsOnly, faultsByLocation, showAssignments, assigneeFilter])
 
   const getStatusDotClass = (status?: string) => {
     if (status === 'O.K.') return 'bg-emerald-500'
@@ -154,6 +166,21 @@ function Locations() {
           </div>
         ),
       },
+      ...(showAssignments
+        ? [
+            {
+              id: 'assignee',
+              header: t('assignments:list.column'),
+              accessorFn: (row) => row.assignee?.name ?? '',
+              cell: ({ row }) =>
+                row.original.assignee ? (
+                  <AssigneeBadge assignee={row.original.assignee} mine={Boolean(row.original.assigned_to_me)} />
+                ) : (
+                  <span className="text-sm text-zinc-400">—</span>
+                ),
+            } satisfies ColumnDef<LocationWithActivity>,
+          ]
+        : []),
       {
         id: 'faults',
         header: t('findings:locationBadge.column'),
@@ -219,7 +246,7 @@ function Locations() {
         ),
       },
     ],
-    [navigate, t, faultsByLocation, isAdmin, selected]
+    [navigate, t, faultsByLocation, isAdmin, selected, showAssignments]
   )
 
   useEffect(() => {
@@ -241,8 +268,13 @@ function Locations() {
     } else {
       params.delete('faults')
     }
+    if (assigneeFilter !== 'all') {
+      params.set('assignee', assigneeFilter)
+    } else {
+      params.delete('assignee')
+    }
     setSearchParams(params, { replace: true })
-  }, [search, sorting, faultsOnly, searchParams, setSearchParams])
+  }, [search, sorting, faultsOnly, assigneeFilter, searchParams, setSearchParams])
 
   const selectedIds = useMemo(() => locations.filter((location) => selected.has(location.id)).map((location) => location.id), [locations, selected])
 
@@ -281,6 +313,12 @@ function Locations() {
         </div>
         {isAdmin ? (
           <div className="flex flex-wrap gap-2">
+            {assignmentsAvailable ? (
+              <Button size="sm" variant="secondary" onClick={() => navigate('/dashboard/assignments')} data-testid="locations-assignments-button">
+                <Users className="h-4 w-4" />
+                {t('assignments:page.openFromLocations')}
+              </Button>
+            ) : null}
             <Button size="sm" variant="secondary" onClick={() => navigate('/dashboard/qr-labels')}>
               <QrCode className="h-4 w-4" />
               {t('locations:qr.action.allLabels')}
@@ -343,6 +381,25 @@ function Locations() {
           )
         }
         filterRight={
+          <div className="flex flex-wrap items-center gap-2">
+            {showAssignments ? (
+              <div role="group" aria-label={t('assignments:filter.label')} data-testid="assignee-filter" className="inline-flex overflow-hidden rounded-lg border border-zinc-200 bg-white">
+                {(['all', 'mine', 'unassigned'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={assigneeFilter === value}
+                    data-testid={`assignee-filter-${value}`}
+                    onClick={() => setAssigneeFilter(value)}
+                    className={`min-h-9 px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400 ${
+                      assigneeFilter === value ? 'bg-zinc-900 text-white' : 'text-zinc-700 hover:bg-zinc-50'
+                    }`}
+                  >
+                    {t(`assignments:filter.${value}`)}
+                  </button>
+                ))}
+              </div>
+            ) : null}
           <label className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-700">
             <input
               type="checkbox"
@@ -354,6 +411,7 @@ function Locations() {
             {t('findings:locationFilter.only')}
             {faultsByLocation.size > 0 ? <span className="text-xs text-zinc-400">({faultsByLocation.size})</span> : null}
           </label>
+          </div>
         }
         onRowClick={(row) => navigate(`/dashboard/locations/${row.id}`)}
       />

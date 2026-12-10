@@ -35,6 +35,10 @@
     "title": "Približava se rok za RMS",
     "message": "Dana do kraja mjeseca: {{days}}. Lokacija još bez RMS-a: {{count}}. Otvorite RMS pregled za popis."
   },
+  "rmsDeadlineAssigned": {
+    "title": "Vaš RMS je na redu",
+    "message": "Vaših lokacija još treba RMS: {{count}}. Dana do kraja mjeseca: {{days}}. Otvorite RMS pregled za popis."
+  },
   "findingReportedFixedNote": {
     "note": "Serviser prijavio kao popravljeno u intervenciji #{{intervention}}"
   },
@@ -60,5 +64,13 @@
   },
   "findingStatusInRms": {
     "note": "Stanje postavljeno u RMS posjetu #{{visit}}"
+  },
+  "locationAssigned": {
+    "title": "Dodijeljena ti je lokacija",
+    "message": "{{actor}} ti je dodijelio/la lokaciju {{location}}."
+  },
+  "locationsAssigned": {
+    "title": "Dodijeljene su ti nove lokacije",
+    "message": "{{actor}} ti je dodijelio/la lokacije: {{count}}. Otvori popis za pregled."
   }
 }

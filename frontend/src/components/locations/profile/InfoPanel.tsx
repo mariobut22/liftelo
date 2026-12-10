@@ -5,6 +5,8 @@ import { Button } from '../../ui/button'
 import { locationTypeLabel } from '../../../lib/locationAddress'
 import { rmsFrequencyLabel } from '../../../lib/rmsFrequency'
 import ShareLinkCard from '../ShareLinkCard'
+import type { LocationAssignee } from '../../../types/location'
+import AssigneeSection from './AssigneeSection'
 import { InfoRow, Section } from './ProfileParts'
 
 type LocationInfo = {
@@ -18,6 +20,8 @@ type LocationInfo = {
   kljuc_strojarnice?: string | null
   notes?: string | null
   rms_frequency?: number | null
+  assignee?: LocationAssignee | null
+  assigned_to_me?: boolean
 }
 
 /** Info tab: all saved details of the location and (admin) the edit button and the building-manager share link. */
@@ -25,6 +29,7 @@ function InfoPanel({ location, locationId, isAdmin, onEdit }: { location: Locati
   const { t } = useTranslation()
   return (
     <div className="space-y-4">
+      <AssigneeSection locationId={locationId} assignee={location.assignee} assignedToMe={location.assigned_to_me} isAdmin={isAdmin} />
       <Section
         title={t('locations:locationDetail.infoPanel.details')}
         testId="info-details"
