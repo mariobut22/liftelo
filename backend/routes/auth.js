@@ -528,8 +528,10 @@ router.get('/google/callback', async (req, res) => {
 
     await clearGoogleOauthState(req);
 
-    const needsOnboarding = !context?.activeCompanyId && context?.user?.global_role !== 'superadmin';
-    return redirectToApp(res, config.appUrl, needsOnboarding ? '/onboarding' : returnTo);
+    const isSuperadminUser = context?.user?.global_role === 'superadmin';
+    const needsOnboarding = !context?.activeCompanyId && !isSuperadminUser;
+    // Same as password login (Login.tsx): a superadmin always lands on /superadmin (may have no company at all).
+    return redirectToApp(res, config.appUrl, isSuperadminUser ? '/superadmin' : needsOnboarding ? '/onboarding' : returnTo);
   } catch (err) {
     console.error('Google OAuth callback error:', err);
     return await fail('google_callback_failed');
@@ -709,7 +711,8 @@ const handleAppleCallback = async (req, res) => {
     });
 
     await clearAppleOauthState(req);
-    return redirectToApp(res, config.appUrl, returnTo);
+    // Same as password login: a superadmin always lands on /superadmin (may have no company at all).
+    return redirectToApp(res, config.appUrl, context?.user?.global_role === 'superadmin' ? '/superadmin' : returnTo);
   } catch (err) {
     console.error('Apple OAuth callback error:', err);
     return await fail('apple_callback_failed');
