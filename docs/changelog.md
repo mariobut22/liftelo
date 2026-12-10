@@ -3,6 +3,14 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-10 – Objavljene javne pravne stranice (privatnost, uvjeti, kolačići, DPA, podizvršitelji; HR + EN)
+- **Tko:** glavna sesija · odvjetnik potvrdio nacrte; Mario dao podatke tvrtke (AS GROUP ADRIA d.o.o., OIB 74264581066, Kvaternikova 62, 51000 Rijeka; kontakt i privatnost: info@liftelo.app, zasebni privacy e-mail ne postoji).
+- **Novo u `website/`:** `privatnost|privacy`, `uvjeti|terms`, `kolacici|cookies`, `obrada-podataka|dpa`, `podizvrsitelji|subprocessors` `.html` (iz `docs/legal-drafts/site/`, sva žuta polja popunjena, `noindex` i oznaka NACRT uklonjeni, verzija 1.0, stupa na snagu 10. 12. 2026.). Podnožje `index.html` ima poveznice (HR/EN preko `data-href-en` u `site.js`), `sitemap.xml` ih navodi. Stranice se objavljuju automatski (`website-deploy`).
+- **Cijene u Uvjetima:** današnje stvarne cijene u aplikaciji (bez PDV-a): Starter 149 €, Pro 299 €, Corporate 649 € s limitima admina/servisera/dizala. NOVI cjenik (39/89/179/299 €) tek se uvodi u aplikaciju, tada ažurirati Uvjete.
+- **NISU objavljene:** Impresum (fali MBS, sud, temeljni kapital, direktor) i Sigurnost (čeka hotfix PR #7); reference na njih uklonjene iz tekstova.
+- **Za provjeru odvjetniku/Mariju:** rok računa 11 god.; IP adrese do 12 mj. (job za brisanje još ne postoji); sigurnosne kopije "u razumnom roku" bez broja; ograničenje odgovornosti = naknade u 12 mj.; mjerodavno pravo HR, sud Rijeka; DPO nije imenovan; podizvršitelji uklj. Brevo i Slack; lokacija poslužitelja "na zahtjev" dok se ne očita iz Cloudwaysa.
+- Nije dirano: `LEGAL_VERSIONS` i `LEGAL_ACCEPTANCE_ENABLED` (zasebni korak, `docs/legal-drafts/PUBLISH.md` točka 7).
+
 ## 2026-12-09 – Dodjela lokacija: obavijest serviseru, sažetak na Home, `?mine=1`
 - **Tko:** coder · **Mario odlučio:** jedan odgovorni po lokaciji, svi i dalje vide/rade sve (samo isticanje), dostupno u SVIM planovima (bez ograničenja po planu). Obavijest serviseru pri dodjeli.
 - **Backend (bez migracije):** `utils/locationAssignments.js` `notifyLocationsAssigned()`, zove se NAKON commita u `PUT /api/locations/:id/assignee` i `POST /api/location-assignments/bulk`. Tip `location_assigned`, in-app + Web Push (isti `pushToUsers` kao ostale), BEZ e-maila. Bulk = JEDNA obavijest po pozivu ("N lokacija", link `/dashboard/locations?mine=1`); jedna promijenjena lokacija = obavijest s imenom lokacije i linkom na lokaciju. Nema obavijesti kod samododjele, uklanjanja dodjele, ponovne iste dodjele (ništa se nije promijenilo) ili neaktivnog/tuđeg primatelja. Pad obavijesti se samo logira; dodjela uvijek uspije. Tekstovi `notifications.json` hr+en: `locationAssigned`, `locationsAssigned`; jezik primatelja (korisnik, pa firma).

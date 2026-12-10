@@ -51,6 +51,10 @@
       var v = el.getAttribute(l === 'en' ? 'data-en' : 'data-hr');
       if (el.hasAttribute('data-html')) el.innerHTML = v; else el.textContent = v;
     });
+    each(d.querySelectorAll('[data-href-en]'), function (el) {
+      if (!el.hasAttribute('data-href-hr')) el.setAttribute('data-href-hr', el.getAttribute('href'));
+      el.setAttribute('href', el.getAttribute(l === 'en' ? 'data-href-en' : 'data-href-hr'));
+    });
     each(d.querySelectorAll('[data-en-alt]'), function (el) { el.setAttribute('alt', el.getAttribute(l === 'en' ? 'data-en-alt' : 'data-hr-alt')); });
     each(d.querySelectorAll('[data-en-aria]'), function (el) { el.setAttribute('aria-label', el.getAttribute(l === 'en' ? 'data-en-aria' : 'data-hr-aria')); });
     each(d.querySelectorAll('img[data-shot]'), function (img) {
