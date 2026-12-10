@@ -36,6 +36,9 @@ Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servi
 - **Migracija:** nije potrebna (`password`/`password_hash` se pune nasumičnim hashem).
 - **Provjereno:** build, lint (samo 2 stara), i18n detect/parity, `tenant-check` 0 nalaza, `node --check`, Playwright 390 px hr+en. NIJE provjereno: stvarni Google krug (consent, callback), stvarna baza, cijeli /onboarding nakon Googlea na stagingu.
 
+## 2026-12-10 – Workflow `production-logs` (samo čitanje)
+- **Tko:** Claude · **Što:** novi workflow `.github/workflows/production-logs.yml`: čita zadnje retke PM2 loga produkcije (proces `liftelo`), redigira tajne, opcionalni `filter` i `lines`. Povod: Google prijava na produkciji vraća na login nakon uspješnog Googlea; trebaju zapisi. Ništa se ne mijenja na serveru. Mora biti na `main` da se može pokrenuti (PR develop -> main).
+
 ## 2026-12-09 – Konačni cjenik odlučen (Mario): Start/Standard/Premium/Enterprise
 - **Tko:** Claude · **Što:** `docs/business/pricing.md` sada sadrži KONAČNI cjenik (39 / 89 / 179 / od 299 EUR po broju dizala, bez osnivačke ponude) i podjelu funkcija. Samo dokumentacija; aplikacija, Stripe, web i brošura još nisu mijenjani.
 

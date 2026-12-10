@@ -1,0 +1,63 @@
+name: Production logs
+
+# PRODUCTION, READ-ONLY: prints the last N lines of the production PM2 log (process `liftelo`).
+# Changes nothing on the server. Secret-looking values (password/secret/token/api key/authorization) are redacted.
+# Optional `filter` (letters, digits, space, | _ . -) keeps only matching lines (case-insensitive), e.g. "google|oauth".
+
+on:
+  workflow_dispatch:
+    inputs:
+      filter:
+        description: 'Optional: only lines matching this (e.g. google|oauth). Leave empty for all.'
+        required: false
+        type: string
+        default: ''
+      lines:
+        description: 'How many recent log lines to read (50-1000)'
+        required: false
+        type: string
+        default: '300'
+
+concurrency:
+  group: production-logs
+  cancel-in-progress: false
+
+jobs:
+  logs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      TARGET_PATH: /home/1638914.cloudwaysapps.com/uvwgtbybmm/public_html
+      PM2_PROCESS: liftelo
+      FILTER: ${{ inputs.filter }}
+      LINES: ${{ inputs.lines }}
+    steps:
+      - name: Validate input
+        run: |
+          if ! [[ "$LINES" =~ ^[0-9]{2,4}$ ]] || [ "$LINES" -lt 50 ] || [ "$LINES" -gt 1000 ]; then
+            echo "lines must be a number from 50 to 1000"; exit 1
+          fi
+          if [ -n "$FILTER" ] && ! [[ "$FILTER" =~ ^[A-Za-z0-9\ \|_.-]{1,60}$ ]]; then
+            echo "filter may only contain letters, digits, space, | _ . - (max 60 characters)"; exit 1
+          fi
+
+      - name: Setup SSH
+        env:
+          SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+
+      - name: Read PM2 log (production, read-only)
+        env:
+          SSH_USER: ${{ secrets.PROD_SSH_USER }}
+          SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
+        run: |
+          set -o pipefail
+          ssh "$SSH_USER@$SSH_HOST" "cd '$TARGET_PATH/backend' && npx pm2 logs '$PM2_PROCESS' --lines '$LINES' --nostream 2>&1" \
+            | sed -E 's/((password|passwd|secret|token|api[_-]?key|authorization|cookie)[=:"'\'' ]+)[^ "'\'',&]+/\1[REDACTED]/Ig' \
+            | { if [ -n "$FILTER" ]; then grep -iE -- "$FILTER" || echo "(no lines matched the filter)"; else cat; fi; }
