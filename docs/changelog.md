@@ -36,6 +36,9 @@ Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servi
 - **Migracija:** nije potrebna (`password`/`password_hash` se pune nasumičnim hashem).
 - **Provjereno:** build, lint (samo 2 stara), i18n detect/parity, `tenant-check` 0 nalaza, `node --check`, Playwright 390 px hr+en. NIJE provjereno: stvarni Google krug (consent, callback), stvarna baza, cijeli /onboarding nakon Googlea na stagingu.
 
+## 2026-12-10 – Status: Google prijava na produkciji potvrđena
+- **Tko:** Claude · **Što:** `docs/project-status.md` ažuriran (Google prijava radi; ostale otvorene stavke). Samo dokumentacija.
+
 ## 2026-12-10 – Fix: Google/Apple prijava superadmina vraćala na login
 - **Tko:** Claude · **Što:** superadmin bez firme (nema `user_companies`) nakon Google/Apple prijave je preusmjeravan na `/dashboard/home`; tamo API vraća 401 `missing_company_context`, a frontend 401 tretira kao odjavu pa je korisnik završio na loginu. Sada callback (`backend/routes/auth.js`) superadmina uvijek šalje na `/superadmin`, kao i prijava lozinkom (`Login.tsx`). Običan korisnik: nepromijenjeno. Uzrok pronađen iz konzole preglednika (`fetchCompanies` = 0 firmi) i `production-logs`.
 
