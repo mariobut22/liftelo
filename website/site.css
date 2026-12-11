@@ -170,3 +170,6 @@ footer a{text-underline-offset:3px}
  .card:hover{transform:none}
  .btn:hover .arr{transform:none}
 }
+
+.login{display:none;align-items:center;min-height:44px;padding:0 .5rem;font-weight:600;font-size:.9375rem;color:#3f3f46}
+@media (min-width:640px){.login{display:inline-flex}}
