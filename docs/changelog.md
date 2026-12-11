@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-11 – Produkcija: pokrenut `release_2026_12g` (tablica `company_signup_profile`)
+- **Tko:** glavna sesija, uz Marijevo odobrenje · uzrok: paket 12g nikad nije pokrenut na produkciji (workflow povijest), pa se odgovori ankete i telefon pri registraciji nisu spremali (kod tiho preskače kad tablice nema) i superadmin ih nije vidio. Pokrenut `production-migrate` (sql `release_2026_12g`, backup provjeren), uspjeh. Odgovori firme "Tvrtka test d.o.o." (registrirana prije toga) nisu spremljeni.
+- **Lekcija:** nakon svakog izdanja provjeriti u povijesti `production-migrate` da je pokrenut baš taj paket.
+
 ## 2026-12-10 – Objavljene javne pravne stranice (privatnost, uvjeti, kolačići, DPA, podizvršitelji; HR + EN)
 - **Tko:** glavna sesija · odvjetnik potvrdio nacrte; Mario dao podatke tvrtke (AS GROUP ADRIA d.o.o., OIB 74264581066, Kvaternikova 62, 51000 Rijeka; kontakt i privatnost: info@liftelo.app, zasebni privacy e-mail ne postoji).
 - **Novo u `website/`:** `privatnost|privacy`, `uvjeti|terms`, `kolacici|cookies`, `obrada-podataka|dpa`, `podizvrsitelji|subprocessors` `.html` (iz `docs/legal-drafts/site/`, sva žuta polja popunjena, `noindex` i oznaka NACRT uklonjeni, verzija 1.0, stupa na snagu 10. 12. 2026.). Podnožje `index.html` ima poveznice (HR/EN preko `data-href-en` u `site.js`), `sitemap.xml` ih navodi. Stranice se objavljuju automatski (`website-deploy`).
