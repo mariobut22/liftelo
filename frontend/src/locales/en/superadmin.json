@@ -214,7 +214,9 @@
         "superadmin_user_role": "Role changed (superadmin)",
         "superadmin_create_company": "Company created (superadmin)",
         "superadmin_auth_failed": "Wrong superadmin password",
-        "superadmin_auth_blocked": "Superadmin password attempts blocked"
+        "superadmin_auth_blocked": "Superadmin password attempts blocked",
+        "superadmin_purge_company": "Company deleted completely (superadmin)",
+        "superadmin_purge_user": "Account deleted completely (superadmin)"
       }
     },
     "fields": {
@@ -303,14 +305,14 @@
         "confirm": "Change role"
       },
       "requestClosure": {
-        "title": "Request closure of {{company}}",
-        "description": "Cancels the subscription of {{company}} (read-only, data export still possible) and schedules the permanent deletion of all its data after the retention period (30 days). Nothing is deleted now. You can cancel the closure until the data is purged.",
-        "confirm": "Request closure"
+        "title": "Close {{company}} (keep data)",
+        "description": "Cancels the subscription of {{company}}: the workspace becomes read-only and the customer can still export data. NOTHING is deleted: all data stays until you reactivate the company. Nothing is deleted automatically; permanent deletion is a separate, manual step (\"Delete completely\").",
+        "confirm": "Close company (keep data)"
       },
       "cancelClosure": {
-        "title": "Cancel closure of {{company}}",
-        "description": "Removes the closure request and restores the subscription status from before the request.",
-        "confirm": "Cancel closure"
+        "title": "Reactivate {{company}}",
+        "description": "Removes the closure and restores the subscription status from before it. All data was kept.",
+        "confirm": "Reactivate"
       },
       "userAdd": {
         "title": "Add user to {{company}}",
@@ -328,9 +330,9 @@
       "requested": "Requested on {{date}}.",
       "purgeAfter": "Data may be permanently deleted after {{date}}.",
       "purgeDue": "The retention period ended on {{date}}: the data can now be deleted with the purge script.",
-      "hint": "Nothing is deleted automatically. Deletion is a manual step (backend/scripts/purge-company.js, dry-run first). The customer can still export their data meanwhile.",
-      "request": "Request closure",
-      "cancel": "Cancel closure"
+      "hint": "Data is kept. Nothing is deleted automatically. You can reactivate the company at any time; permanent deletion is a separate action (\"Delete completely\") further down.",
+      "request": "Close company (keep data)",
+      "cancel": "Reactivate"
     },
     "copyId": "Copy company ID",
     "copyEmail": "Copy email",
@@ -347,6 +349,35 @@
       "yes": "Yes",
       "no": "No",
       "answeredOn": "Answered {{date}}"
+    },
+    "shutdown": {
+      "title": "Close or delete the company",
+      "keepTitle": "Close company (keep data)",
+      "keepText": "The workspace becomes read-only (subscription canceled). All data stays and you can bring the company back with \"Reactivate\".",
+      "keepActive": "This company is closed. All data is kept; use \"Reactivate\" to bring it back.",
+      "purgeTitle": "Delete completely",
+      "purgeText": "Immediately and permanently deletes ALL data of this company and all users that belong only to it (also their Google/Apple sign-in), so the same e-mail can register again. Cannot be undone.",
+      "purgeButton": "Delete completely"
+    },
+    "purge": {
+      "title": "Delete {{company}} completely",
+      "description": "Permanently deletes the company, all its data, files and the user accounts that belong only to this company. Users who are also members of another company only lose this membership.",
+      "irreversible": "This cannot be undone. There is no restore except an old database backup.",
+      "willDelete": "What will be deleted",
+      "rows": "{{count}} database rows in total",
+      "usersDeleted_one": "{{count}} user account (with sign-in identities, sessions, invitations)",
+      "usersDeleted_other": "{{count}} user accounts (with sign-in identities, sessions, invitations)",
+      "usersKept_one": "{{count}} user is kept (member of another company or superadmin), only removed from this company",
+      "usersKept_other": "{{count}} users are kept (members of other companies or superadmin), only removed from this company",
+      "files": "{{count}} uploaded files ({{size}} MB)",
+      "details": "Rows per table",
+      "reuseEmail": "Afterwards the same e-mail addresses can register again from scratch.",
+      "subscriptionActive": "The company still has a live Stripe subscription. Cancel the subscription first, then delete the company.",
+      "unknownTables": "Unknown tables hold data of this company: {{tables}}. Deletion is blocked until the purge list is updated.",
+      "previewFailed": "Could not load the preview.",
+      "confirmLabel": "Type {{phrase}} to confirm",
+      "confirm": "Delete completely",
+      "done": "The company and its data were deleted."
     }
   },
   "monitoring": {
@@ -483,6 +514,25 @@
       "activeThisWeek": "Active this week",
       "activeNote": "Active = the company has at least one audit log entry that week (sign-ins, invitations, plan actions). Actions done by a superadmin do not count.",
       "weekNote": "Bars are labeled with the Monday of each week."
+    }
+  },
+  "purgeUser": {
+    "title": "Delete a user account completely",
+    "description": "For accounts that belong to NO company (e.g. removed from a company, or signed up with Google and never finished onboarding). Type the e-mail, check what would be deleted, then confirm. Superadmins and users with a membership cannot be deleted here.",
+    "emailLabel": "E-mail of the account",
+    "emailPlaceholder": "name@example.com",
+    "check": "Check",
+    "checkFailed": "Could not check the account.",
+    "willDelete": "{{count}} rows will be deleted for good",
+    "confirm": "Delete account completely",
+    "done": "The account was deleted. The e-mail can register again.",
+    "blocked": {
+      "user_not_found": "No account with this e-mail.",
+      "cannot_target_superadmin": "This is a superadmin account and cannot be deleted here.",
+      "user_has_membership_one": "This user is still a member of {{count}} company. Use \"Delete completely\" on that company, or remove the user from it first.",
+      "user_has_membership_other": "This user is still a member of {{count}} companies. Use \"Delete completely\" on a company, or remove the user from them first.",
+      "user_has_company_data": "Company data (projects) still references this account, so it cannot be deleted.",
+      "unknown_tables": "Unknown tables hold data of this account; deletion is blocked."
     }
   }
 }

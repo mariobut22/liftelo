@@ -6,4 +6,54 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://liftelo.app/?lang=en"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://liftelo.app/"/>
   </url>
+  <url>
+    <loc>https://liftelo.app/privatnost.html</loc>
+    <xhtml:link rel="alternate" hreflang="hr" href="https://liftelo.app/privatnost.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liftelo.app/privacy.html"/>
+  </url>
+  <url>
+    <loc>https://liftelo.app/privacy.html</loc>
+    <xhtml:link rel="alternate" hreflang="hr" href="https://liftelo.app/privatnost.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liftelo.app/privacy.html"/>
+  </url>
+  <url>
+    <loc>https://liftelo.app/uvjeti.html</loc>
+    <xhtml:link rel="alternate" hreflang="hr" href="https://liftelo.app/uvjeti.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liftelo.app/terms.html"/>
+  </url>
+  <url>
+    <loc>https://liftelo.app/terms.html</loc>
+    <xhtml:link rel="alternate" hreflang="hr" href="https://liftelo.app/uvjeti.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liftelo.app/terms.html"/>
+  </url>
+  <url>
+    <loc>https://liftelo.app/kolacici.html</loc>
+    <xhtml:link rel="alternate" hreflang="hr" href="https://liftelo.app/kolacici.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liftelo.app/cookies.html"/>
+  </url>
+  <url>
+    <loc>https://liftelo.app/cookies.html</loc>
+    <xhtml:link rel="alternate" hreflang="hr" href="https://liftelo.app/kolacici.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liftelo.app/cookies.html"/>
+  </url>
+  <url>
+    <loc>https://liftelo.app/obrada-podataka.html</loc>
+    <xhtml:link rel="alternate" hreflang="hr" href="https://liftelo.app/obrada-podataka.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liftelo.app/dpa.html"/>
+  </url>
+  <url>
+    <loc>https://liftelo.app/dpa.html</loc>
+    <xhtml:link rel="alternate" hreflang="hr" href="https://liftelo.app/obrada-podataka.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liftelo.app/dpa.html"/>
+  </url>
+  <url>
+    <loc>https://liftelo.app/podizvrsitelji.html</loc>
+    <xhtml:link rel="alternate" hreflang="hr" href="https://liftelo.app/podizvrsitelji.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liftelo.app/subprocessors.html"/>
+  </url>
+  <url>
+    <loc>https://liftelo.app/subprocessors.html</loc>
+    <xhtml:link rel="alternate" hreflang="hr" href="https://liftelo.app/podizvrsitelji.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://liftelo.app/subprocessors.html"/>
+  </url>
 </urlset>

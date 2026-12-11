@@ -11,6 +11,7 @@ import ResetFiltersButton from '../components/ui/reset-filters-button'
 import { Skeleton } from '../components/ui/skeleton'
 import { CardSkeleton, ListSkeleton, TableSkeletonRows } from '../components/ui/skeletons'
 import CreateCompanyModal from '../components/superadmin/CreateCompanyModal'
+import PurgeUserCard from '../components/superadmin/PurgeUserCard'
 import RevenuePanel from '../components/superadmin/RevenuePanel'
 import HealthPanel from '../components/superadmin/HealthPanel'
 import AuditPanel from '../components/superadmin/AuditPanel'
@@ -626,6 +627,7 @@ function SuperadminDashboard() {
           )}
         </div>
 
+        <PurgeUserCard />
         </>
         ) : null}
         </div>

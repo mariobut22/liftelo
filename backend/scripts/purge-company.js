@@ -17,8 +17,6 @@
  */
 'use strict';
 
-const fs = require('fs');
-const path = require('path');
 const readline = require('readline');
 
 const args = process.argv.slice(2);
@@ -41,56 +39,9 @@ if (process.env.NODE_ENV === 'production' && !flag('i-am-sure-production')) {
 }
 
 const db = require('../db');
-const { listCompanyFiles, UPLOADS_ROOT } = require('../utils/companyFiles');
+const purge = require('../utils/purgeCompany');
 
-// children first. alias + joins + where use ONE parameter: the company id.
-const PROJECT_JOINS = 'INNER JOIN projects p ON p.id = ps.project_id';
-const TABLES = [
-  { name: 'project_task_users', alias: 'ptu', joins: `INNER JOIN project_tasks pt ON pt.id = ptu.task_id INNER JOIN project_sections ps ON ps.id = pt.project_section_id ${PROJECT_JOINS}`, where: 'p.company_id = ?' },
-  { name: 'project_task_comments', alias: 'c', joins: '', where: 'c.company_id = ?' },
-  { name: 'project_tasks', alias: 'pt', joins: `INNER JOIN project_sections ps ON ps.id = pt.project_section_id ${PROJECT_JOINS}`, where: 'p.company_id = ?' },
-  { name: 'project_sections', alias: 'ps', joins: PROJECT_JOINS, where: 'p.company_id = ?' },
-  { name: 'project_users', alias: 'pu', joins: 'INNER JOIN projects p ON p.id = pu.project_id', where: 'p.company_id = ?' },
-  { name: 'project_activity', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'project_attachments', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'projects', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'work_order_work_lines', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'work_order_items', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'work_order_elevators', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'work_order_users', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'work_order_activity', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'work_order_attachments', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'work_orders', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'push_subscriptions', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'elevator_records', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'warranties', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'finding_events', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'findings', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'report_snapshots', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'report_completions', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'intervention_work_lines', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'intervention_photos', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'intervention_items', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'interventions', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'rms_visit_items', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'rms_visits', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'location_monthly_services', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'elevators', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'locations', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'vehicles', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'invitations', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'email_outbox', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'legal_acceptances', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'audit_logs', alias: 't', joins: '', where: 't.company_id = ?' },
-  { name: 'company_subscriptions', alias: 't', joins: '', where: 't.company_id = ?' },
-];
-// tables with a company_id column handled separately below (users: detached / deleted; user_companies: memberships)
-const SPECIAL = new Set(['users', 'user_companies', 'companies']);
-
-const isMissingTable = (err) => err && (err.code === 'ER_NO_SUCH_TABLE' || err.errno === 1146);
-
-const countSql = (t) => `SELECT COUNT(*) AS c FROM ${t.name} ${t.alias} ${t.joins} WHERE ${t.where}`;
-const deleteSql = (t) => `DELETE ${t.alias} FROM ${t.name} ${t.alias} ${t.joins} WHERE ${t.where}`;
+// the table list, user rules and file collection live in utils/purgeCompany.js (shared with the superadmin endpoint)
 
 const ask = (question) => new Promise((resolve) => {
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -116,52 +67,12 @@ async function main() {
   if (sub && sub.status !== 'canceled') fail(`REFUSED: the subscription is "${sub.status}", not "canceled" (the closure was probably reverted by a plan change)`);
 
   // what would be deleted
-  const counts = [];
-  for (const t of TABLES) {
-    try {
-      const [[row]] = await db.query(countSql(t), [companyId]);
-      counts.push({ ...t, count: Number(row.c) });
-    } catch (err) {
-      if (!isMissingTable(err)) throw err;
-    }
-  }
-  const [members] = await db.query(
-    `SELECT u.id, u.global_role,
-            (SELECT COUNT(*) FROM user_companies x WHERE x.user_id = u.id AND x.company_id <> ?) AS other_companies
-     FROM user_companies uc INNER JOIN users u ON u.id = uc.user_id WHERE uc.company_id = ?`,
-    [companyId, companyId]
-  );
-  const exclusive = members.filter((m) => m.global_role !== 'superadmin' && Number(m.other_companies) === 0).map((m) => m.id);
-  const kept = members.length - exclusive.length;
-
-  const files = await listCompanyFiles(companyId);
-  const fileTargets = new Map(files.filter((f) => f.abs && f.status === 'present').map((f) => [f.abs, f.size_bytes || 0]));
-  // orphans: files named "<companyId>-..." in the upload folders that no row references any more
-  for (const dir of ['company-logos', 'vehicles', 'signatures', 'work-orders', 'projects', 'interventions', 'signed-reports']) {
-    const full = path.join(UPLOADS_ROOT, dir);
-    if (!fs.existsSync(full)) continue;
-    for (const name of fs.readdirSync(full)) {
-      if (name.startsWith(`${companyId}-`)) {
-        const abs = path.join(full, name);
-        if (fs.statSync(abs).isFile()) fileTargets.set(abs, fs.statSync(abs).size);
-      }
-    }
-  }
-
-  // tenant tables this script does not know: never delete blindly
-  const [tenantTables] = await db.query(
-    "SELECT DISTINCT TABLE_NAME AS name FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = 'company_id'"
-  );
-  const known = new Set([...TABLES.map((t) => t.name), ...SPECIAL]);
-  const unknown = [];
-  for (const { name } of tenantTables) {
-    if (known.has(name)) continue;
-    const [[row]] = await db.query(`SELECT COUNT(*) AS c FROM \`${name}\` WHERE company_id = ?`, [companyId]);
-    if (Number(row.c) > 0) unknown.push({ name, count: Number(row.c) });
-  }
+  const plan = await purge.buildCompanyPurgePlan(db, companyId);
+  const { counts, members, exclusive, kept, unknown } = plan;
+  const fileTargets = plan.files;
 
   console.log('\nRows that would be deleted:');
-  for (const t of counts) console.log(`  ${t.name.padEnd(26)} ${String(t.count).padStart(8)}`);
+  for (const c of counts) console.log(`  ${c.name.padEnd(26)} ${String(c.count).padStart(8)}`);
   console.log(`  ${'user_companies'.padEnd(26)} ${String(members.length).padStart(8)}   (memberships)`);
   console.log(`  ${'users (only this company)'.padEnd(26)} ${String(exclusive.length).padStart(8)}   (+ their sign-in identities, reset tokens, notifications)`);
   console.log(`  ${'users kept (other company / superadmin)'.padEnd(26)} ${String(kept).padStart(4)}   (only detached from this company)`);
@@ -186,29 +97,7 @@ async function main() {
   const conn = await db.getConnection();
   try {
     await conn.beginTransaction();
-    const deleted = {};
-    for (const t of TABLES) {
-      try {
-        const [res] = await conn.query(deleteSql(t), [companyId]);
-        deleted[t.name] = res.affectedRows;
-      } catch (err) {
-        if (!isMissingTable(err)) throw err;
-      }
-    }
-    if (exclusive.length) {
-      for (const sql of [
-        'DELETE FROM user_identities WHERE user_id IN (?)',
-        'DELETE FROM password_resets WHERE user_id IN (?)',
-        'DELETE FROM notifications WHERE user_id IN (?)',
-      ]) {
-        try { await conn.query(sql, [exclusive]); } catch (err) { if (!isMissingTable(err)) throw err; }
-      }
-    }
-    await conn.query('DELETE FROM user_companies WHERE company_id = ?', [companyId]);
-    await conn.query('UPDATE users SET company_id = NULL WHERE company_id = ?', [companyId]);
-    try { await conn.query('UPDATE users SET last_active_company_id = NULL WHERE last_active_company_id = ?', [companyId]); } catch (err) { if (err.code !== 'ER_BAD_FIELD_ERROR') throw err; }
-    if (exclusive.length) await conn.query('DELETE FROM users WHERE id IN (?)', [exclusive]);
-    await conn.query('DELETE FROM companies WHERE id = ? LIMIT 1', [companyId]);
+    const { rows: deleted } = await purge.purgeCompanyRows(conn, companyId, plan);
     // the purge itself stays on record (no personal data, no company reference left)
     await conn.query('INSERT INTO audit_logs (user_id, company_id, action, metadata) VALUES (NULL, NULL, ?, ?)', [
       'company_purged',
@@ -223,10 +112,7 @@ async function main() {
   }
   conn.release();
 
-  let removed = 0;
-  for (const abs of fileTargets.keys()) {
-    try { fs.unlinkSync(abs); removed += 1; } catch (err) { console.error(`could not delete file ${abs}: ${err.message}`); }
-  }
+  const removed = purge.removeFiles(fileTargets);
   console.log(`Files deleted: ${removed} of ${fileTargets.size}.`);
   console.log('Done. Reminder: backups still contain the data until they rotate out (see retention in the DPA).');
 }

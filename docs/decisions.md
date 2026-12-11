@@ -87,3 +87,7 @@ Najnovije na vrhu. Odluke donosi Mario; agenti ih samo bilježe. Format: datum �
 ## 2026-12-07 – RMS PDF: kvarovi "od prije" su snimka u trenutku RMS-a (Mario traži podsjetnik, pravilo snimke odlučeno uz zahtjev)
 - U RMS PDF-u se pod svakim dizalom ispisuju kvarovi koji su bili otvoreni prije tog RMS-a, kao podsjetnik ("Otvoreni kvar od prije"). Popis se računa po stanju u trenutku RMS-a (događaji prije `created_at` RMS-a), ne po današnjem stanju, pa je PDF stabilan: naknadno zatvaranje kvara ne mijenja stariji RMS.
 
+## 2026-12-11 – Izuzetak od append-only: superadmin "Izbriši KOMPLETNO" (Mario)
+- Mario traži da superadmin može odmah i trajno obrisati cijelu tvrtku i sve korisnike koji pripadaju samo njoj, te korisnički račun bez ijednog članstva, tako da se ista e-mail adresa može ponovno registrirati (testiranje registracije). Odvojeno od "Zatvori tvrtku (zadrži podatke)", koje ostaje bez brisanja.
+- Pravilo da su `rms_visits`, `rms_visit_items` i intervencije samo INSERT vrijedi za aplikaciju; JEDINI odobreni izuzeci su ručna skripta `backend/scripts/purge-company.js` i ova dva superadmin endpointa (`POST /api/superadmin/companies/:id/purge`, `POST /api/superadmin/users/purge`), koji dijele kod u `backend/utils/purgeCompany.js`. Zaštite: samo superadmin + njegova lozinka + razlog + upisana fraza `IZBRISI KOMPLETNO`; odbija se dok postoji Stripe pretplata koja nije otkazana; superadmin se ne može obrisati; audit zapis ostaje bez osobnih podataka.
+- Povrat je moguć samo iz sigurnosne kopije baze.

@@ -5,6 +5,7 @@ const { COMPANY_OVERVIEW_SQL, mapCompanyOverviewRow } = require('../utils/supera
 const { handlers, getCompanyDetail, parseId } = require('../utils/superadminActions');
 const { logAudit } = require('../utils/auditLog');
 const monitoring = require('../utils/superadminMonitoring');
+const purgeHandlers = require('../utils/superadminPurge');
 
 const router = express.Router();
 
@@ -101,6 +102,10 @@ router.post('/companies/:id/unsuspend', handlers.unsuspend);
 router.post('/companies/:id/cancel', handlers.cancel);
 router.post('/companies/:id/request-closure', handlers.requestClosure);
 router.post('/companies/:id/cancel-closure', handlers.cancelClosure);
+router.get('/companies/:id/purge-preview', purgeHandlers.companyPreview);
+router.post('/companies/:id/purge', purgeHandlers.companyPurge);
+router.get('/users/purge-preview', purgeHandlers.userPreview);
+router.post('/users/purge', purgeHandlers.userPurge);
 router.post('/companies/:id/users', handlers.userAdd);
 router.post('/companies/:id/invitations/:inviteId/revoke', handlers.inviteRevoke);
 router.post('/companies/:id/users/:userId/disable', handlers.userDisable);

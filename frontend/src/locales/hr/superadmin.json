@@ -219,7 +219,9 @@
         "superadmin_user_role": "Uloga promijenjena (superadmin)",
         "superadmin_create_company": "Tvrtka kreirana (superadmin)",
         "superadmin_auth_failed": "Kriva superadmin lozinka",
-        "superadmin_auth_blocked": "Pokušaji superadmin lozinke blokirani"
+        "superadmin_auth_blocked": "Pokušaji superadmin lozinke blokirani",
+        "superadmin_purge_company": "Tvrtka izbrisana kompletno (superadmin)",
+        "superadmin_purge_user": "Račun izbrisan kompletno (superadmin)"
       }
     },
     "fields": {
@@ -308,14 +310,14 @@
         "confirm": "Promijeni ulogu"
       },
       "requestClosure": {
-        "title": "Zatraži zatvaranje tvrtke {{company}}",
-        "description": "Otkazuje pretplatu tvrtke {{company}} (samo pregled, izvoz podataka i dalje moguć) i zakazuje trajno brisanje svih njezinih podataka nakon roka čuvanja (30 dana). Sada se ništa ne briše. Zatvaranje možete poništiti dok podaci nisu obrisani.",
-        "confirm": "Zatraži zatvaranje"
+        "title": "Zatvori {{company}} (zadrži podatke)",
+        "description": "Otkazuje pretplatu tvrtke {{company}}: radni prostor postaje samo za čitanje, a kupac i dalje može izvesti podatke. NIŠTA se ne briše: svi podaci ostaju dok tvrtku ponovno ne aktiviraš. Ništa se ne briše automatski; trajno brisanje je zasebna, ručna radnja (\"Izbriši KOMPLETNO\").",
+        "confirm": "Zatvori tvrtku (zadrži podatke)"
       },
       "cancelClosure": {
-        "title": "Poništi zatvaranje tvrtke {{company}}",
-        "description": "Uklanja zahtjev za zatvaranje i vraća status pretplate prije zahtjeva.",
-        "confirm": "Poništi zatvaranje"
+        "title": "Aktiviraj ponovno {{company}}",
+        "description": "Uklanja zatvaranje i vraća status pretplate kakav je bio prije. Svi podaci su sačuvani.",
+        "confirm": "Aktiviraj ponovno"
       },
       "userAdd": {
         "title": "Dodaj korisnika u {{company}}",
@@ -333,9 +335,9 @@
       "requested": "Zatraženo {{date}}.",
       "purgeAfter": "Podaci se smiju trajno obrisati nakon {{date}}.",
       "purgeDue": "Rok čuvanja istekao je {{date}}: podaci se sada mogu obrisati skriptom za brisanje.",
-      "hint": "Ništa se ne briše automatski. Brisanje je ručni korak (backend/scripts/purge-company.js, prvo dry-run). Kupac u međuvremenu i dalje može izvesti svoje podatke.",
-      "request": "Zatraži zatvaranje",
-      "cancel": "Poništi zatvaranje"
+      "hint": "Podaci su sačuvani. Ništa se ne briše automatski. Tvrtku možeš ponovno aktivirati kad god želiš; trajno brisanje je zasebna radnja (\"Izbriši KOMPLETNO\") niže.",
+      "request": "Zatvori tvrtku (zadrži podatke)",
+      "cancel": "Aktiviraj ponovno"
     },
     "copyId": "Kopiraj ID tvrtke",
     "copyEmail": "Kopiraj e-mail",
@@ -352,6 +354,37 @@
       "yes": "Da",
       "no": "Ne",
       "answeredOn": "Odgovoreno {{date}}"
+    },
+    "shutdown": {
+      "title": "Zatvaranje ili brisanje tvrtke",
+      "keepTitle": "Zatvori tvrtku (zadrži podatke)",
+      "keepText": "Radni prostor postaje samo za čitanje (pretplata otkazana). Svi podaci ostaju i tvrtku možeš vratiti s \"Aktiviraj ponovno\".",
+      "keepActive": "Tvrtka je zatvorena. Svi podaci su sačuvani; \"Aktiviraj ponovno\" je vraća.",
+      "purgeTitle": "Izbriši KOMPLETNO",
+      "purgeText": "Odmah i trajno briše SVE podatke tvrtke i sve korisnike koji pripadaju samo njoj (i njihovu Google/Apple prijavu), pa se ista e-mail adresa može ponovno registrirati. Nema povratka.",
+      "purgeButton": "Izbriši KOMPLETNO"
+    },
+    "purge": {
+      "title": "Izbriši {{company}} kompletno",
+      "description": "Trajno briše tvrtku, sve njezine podatke, datoteke i korisničke račune koji pripadaju samo toj tvrtki. Korisnici koji su i u drugoj tvrtki gube samo ovo članstvo.",
+      "irreversible": "Ovo se ne može poništiti. Povrat je moguć samo iz stare sigurnosne kopije baze.",
+      "willDelete": "Što će se obrisati",
+      "rows": "Ukupno {{count}} redaka u bazi",
+      "usersDeleted_one": "{{count}} korisnički račun (s prijavama, sesijama, pozivnicama)",
+      "usersDeleted_few": "{{count}} korisnička računa (s prijavama, sesijama, pozivnicama)",
+      "usersDeleted_other": "{{count}} korisničkih računa (s prijavama, sesijama, pozivnicama)",
+      "usersKept_one": "{{count}} korisnik ostaje (član druge tvrtke ili superadmin), samo se uklanja iz ove tvrtke",
+      "usersKept_few": "{{count}} korisnika ostaju (članovi drugih tvrtki ili superadmin), samo se uklanjaju iz ove tvrtke",
+      "usersKept_other": "{{count}} korisnika ostaje (članovi drugih tvrtki ili superadmin), samo se uklanjaju iz ove tvrtke",
+      "files": "{{count}} učitanih datoteka ({{size}} MB)",
+      "details": "Redaka po tablici",
+      "reuseEmail": "Nakon toga se iste e-mail adrese mogu ponovno registrirati od nule.",
+      "subscriptionActive": "Tvrtka još ima aktivnu Stripe pretplatu. Prvo otkaži pretplatu, pa tek onda izbriši tvrtku.",
+      "unknownTables": "Nepoznate tablice sadrže podatke ove tvrtke: {{tables}}. Brisanje je blokirano dok se popis ne ažurira.",
+      "previewFailed": "Pregled se nije mogao učitati.",
+      "confirmLabel": "Upiši {{phrase}} za potvrdu",
+      "confirm": "Izbriši KOMPLETNO",
+      "done": "Tvrtka i njezini podaci su izbrisani."
     }
   },
   "monitoring": {
@@ -491,6 +524,26 @@
       "activeThisWeek": "Aktivno ovaj tjedan",
       "activeNote": "Aktivna = tvrtka ima barem jedan zapis u audit logu tog tjedna (prijave, pozivnice, promjene paketa). Radnje superadmina se ne računaju.",
       "weekNote": "Stupci su označeni ponedjeljkom svakog tjedna."
+    }
+  },
+  "purgeUser": {
+    "title": "Izbriši korisnički račun kompletno",
+    "description": "Za račune koji ne pripadaju NIJEDNOJ tvrtki (npr. uklonjen iz tvrtke ili registriran Googleom bez završenog onboardinga). Upiši e-mail, pogledaj što bi se obrisalo i potvrdi. Superadmine i korisnike s članstvom ovdje nije moguće brisati.",
+    "emailLabel": "E-mail računa",
+    "emailPlaceholder": "ime@primjer.com",
+    "check": "Provjeri",
+    "checkFailed": "Račun se nije mogao provjeriti.",
+    "willDelete": "Trajno će se obrisati {{count}} redaka",
+    "confirm": "Izbriši račun kompletno",
+    "done": "Račun je izbrisan. E-mail se može ponovno registrirati.",
+    "blocked": {
+      "user_not_found": "Ne postoji račun s ovim e-mailom.",
+      "cannot_target_superadmin": "Ovo je superadmin račun i ovdje se ne može brisati.",
+      "user_has_membership_one": "Korisnik je još član {{count}} tvrtke. Koristi \"Izbriši KOMPLETNO\" na toj tvrtki ili ga prvo ukloni iz nje.",
+      "user_has_membership_few": "Korisnik je još član {{count}} tvrtke. Koristi \"Izbriši KOMPLETNO\" na tvrtki ili ga prvo ukloni iz njih.",
+      "user_has_membership_other": "Korisnik je još član {{count}} tvrtki. Koristi \"Izbriši KOMPLETNO\" na tvrtki ili ga prvo ukloni iz njih.",
+      "user_has_company_data": "Podaci tvrtke (projekti) još upućuju na ovaj račun pa se ne može obrisati.",
+      "unknown_tables": "Nepoznate tablice sadrže podatke ovog računa; brisanje je blokirano."
     }
   }
 }

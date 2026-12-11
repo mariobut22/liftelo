@@ -828,6 +828,9 @@ const getCompanyDetail = async (companyId, actorId) => {
 
 module.exports = {
   handlers,
+  verifyActorPassword,
+  MIN_REASON,
+  MAX_REASON,
   getCompanyDetail,
   parseId,
   ActionError,
