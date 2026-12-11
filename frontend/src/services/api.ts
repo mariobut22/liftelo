@@ -21,6 +21,7 @@ import type { Project } from '../types/project'
 import type { Company } from '../types/company'
 import type {
   SuperadminActionPath,
+  CompanyPurgePreview,
   SuperadminAuditFilters,
   SuperadminAuditPage,
   SuperadminCompanyDetail,
@@ -29,6 +30,7 @@ import type {
   SuperadminHealth,
   SuperadminRevenue,
   SuperadminStats,
+  UserPurgePreview,
 } from '../types/superadmin'
 import type { BillingCurrent, BillingPlan } from '../types/billing'
 import type { WorkLine, WorkLinePayload } from '../lib/workLines'
@@ -283,6 +285,27 @@ export function runSuperadminAction(
     method: 'POST',
     body: JSON.stringify(body),
   })
+}
+
+export function getCompanyPurgePreview(companyId: number) {
+  return apiFetch<CompanyPurgePreview>(`/api/superadmin/companies/${companyId}/purge-preview`)
+}
+
+/** Permanent deletion of a company (reason + superadmin password + the confirmation phrase). */
+export function purgeCompany(companyId: number, body: { reason: string; password: string; confirm: string }) {
+  return apiFetch<{ success: boolean; rows_total: number; users_deleted: number; users_kept: number; files_removed: number }>(
+    `/api/superadmin/companies/${companyId}/purge`,
+    { method: 'POST', body: JSON.stringify(body) }
+  )
+}
+
+export function getUserPurgePreview(email: string) {
+  return apiFetch<UserPurgePreview>(`/api/superadmin/users/purge-preview?email=${encodeURIComponent(email)}`)
+}
+
+/** Permanent deletion of an account without any membership. */
+export function purgeUser(body: { email: string; reason: string; password: string; confirm: string }) {
+  return apiFetch<{ success: boolean; rows_total: number }>('/api/superadmin/users/purge', { method: 'POST', body: JSON.stringify(body) })
 }
 
 export function createSuperadminCompany(payload: {

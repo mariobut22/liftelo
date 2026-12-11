@@ -262,3 +262,38 @@ export interface SuperadminGrowth {
   weeks: Array<{ week_start: string; new_companies: number; new_users: number; active_companies: number }>
   totals: { new_companies: number; new_users: number }
 }
+
+/** ---- Permanent deletion ("Izbrisi KOMPLETNO"), GET/POST /api/superadmin/{companies/:id,users}/purge* ---- */
+export interface PurgeCount {
+  name: string
+  count: number
+}
+
+export interface CompanyPurgePreview {
+  company: { id: number; name: string }
+  confirm_phrase: string
+  counts: PurgeCount[]
+  rows_total: number
+  members: number
+  users_deleted: number
+  users_kept: number
+  files: number
+  file_bytes: number
+  blockers: { subscription_active: boolean; unknown_tables: PurgeCount[] }
+  can_purge: boolean
+}
+
+export type UserPurgeBlock = 'user_not_found' | 'cannot_target_superadmin' | 'user_has_membership' | 'user_has_company_data' | 'unknown_tables'
+
+export interface UserPurgePreview {
+  found: boolean
+  email: string
+  confirm_phrase: string
+  is_superadmin?: boolean
+  memberships?: number
+  counts?: PurgeCount[]
+  rows_total?: number
+  blockers?: PurgeCount[]
+  can_purge: boolean
+  blocked_by: UserPurgeBlock | null
+}

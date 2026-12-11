@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { ArrowLeft, ClipboardCheck, ClipboardList, History, MapPin, MoveVertical, ServerOff, UserX, Users, Wrench, type LucideIcon } from 'lucide-react'
@@ -12,6 +12,7 @@ import EmptyState from '../components/ui/empty-state'
 import { CardSkeleton, KpiSkeleton } from '../components/ui/skeletons'
 import { CopyButton, InitialsAvatar } from '../components/superadmin/SuperadminBits'
 import CompanyActionDialog, { type CompanyAction } from '../components/superadmin/CompanyActionDialog'
+import PurgeCompanyDialog from '../components/superadmin/PurgeCompanyDialog'
 import { PlanBadge, StatusCell } from '../components/superadmin/CompanyCells'
 import { useOverviewStatusLabel } from '../hooks/useOverviewStatusLabel'
 import { useFormat } from '../lib/format'
@@ -152,6 +153,8 @@ function SuperadminCompanyPage() {
   const { id } = useParams()
   const companyId = Number(id)
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const [purgeOpen, setPurgeOpen] = useState(false)
   const { formatDate, formatDateTime, formatNumber, formatCurrency } = useFormat()
   const [action, setAction] = useState<CompanyAction | null>(null)
   const statusLabel = useOverviewStatusLabel()
@@ -370,11 +373,6 @@ function SuperadminCompanyPage() {
                     {t('companyDetail.subscription.cancel')}
                   </Button>
                 ) : null}
-                {!company.closure ? (
-                  <Button size="sm" variant="outline" className="text-red-600 max-sm:h-11" disabled={planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'requestClosure' })}>
-                    {t('companyDetail.closure.request')}
-                  </Button>
-                ) : null}
               </div>
             ) : null}
           </Section>
@@ -522,6 +520,31 @@ function SuperadminCompanyPage() {
           ) : null}
         </Section>
 
+        <Section title={t('companyDetail.shutdown.title')}>
+          <div className="grid gap-4 md:grid-cols-2" data-testid="shutdown-options">
+            <div className="flex flex-col rounded-xl border border-zinc-200 p-4" data-testid="shutdown-keep">
+              <h3 className="text-sm font-semibold text-zinc-900">{t('companyDetail.shutdown.keepTitle')}</h3>
+              <p className="mt-1 flex-1 text-sm text-zinc-600">{t(company.closure ? 'companyDetail.shutdown.keepActive' : 'companyDetail.shutdown.keepText')}</p>
+              {company.closure ? (
+                <Button size="sm" variant="outline" className="mt-3 max-sm:h-11" onClick={() => setAction({ kind: 'cancelClosure' })}>
+                  {t('companyDetail.closure.cancel')}
+                </Button>
+              ) : (
+                <Button size="sm" variant="outline" className="mt-3 text-red-600 max-sm:h-11" disabled={!sub || planActionsDisabled} title={stripeHint} onClick={() => setAction({ kind: 'requestClosure' })}>
+                  {t('companyDetail.closure.request')}
+                </Button>
+              )}
+            </div>
+            <div className="flex flex-col rounded-xl border border-red-300 bg-red-50 p-4" data-testid="shutdown-purge">
+              <h3 className="text-sm font-semibold text-red-800">{t('companyDetail.shutdown.purgeTitle')}</h3>
+              <p className="mt-1 flex-1 text-sm text-red-800">{t('companyDetail.shutdown.purgeText')}</p>
+              <Button size="sm" variant="destructive" className="mt-3 max-sm:h-11" onClick={() => setPurgeOpen(true)}>
+                {t('companyDetail.shutdown.purgeButton')}
+              </Button>
+            </div>
+          </div>
+        </Section>
+
         <Section title={t('companyDetail.audit.title')}>
           {company.audit.length === 0 ? (
             <EmptyState compact icon={History} title={t('companyDetail.audit.none')} />
@@ -535,6 +558,16 @@ function SuperadminCompanyPage() {
         </Section>
 
         <CompanyActionDialog company={company} action={action} onClose={() => setAction(null)} onDone={refetch} />
+        <PurgeCompanyDialog
+          company={{ id: company.id, name: company.name }}
+          open={purgeOpen}
+          onClose={() => setPurgeOpen(false)}
+          onDeleted={() => {
+            setPurgeOpen(false)
+            void queryClient.invalidateQueries({ queryKey: ['superadmin'] })
+            navigate('/superadmin')
+          }}
+        />
       </div>
     </div>
   )
