@@ -141,6 +141,7 @@ footer a{text-underline-offset:3px}
 @media (min-width:640px){
  .wrap{padding-left:2rem;padding-right:2rem}
  .g3{grid-template-columns:repeat(3,1fr)}
+ .g4{grid-template-columns:repeat(2,1fr)}
  .show{padding:2.5rem 2rem 2.5rem}
  .dkfig{display:block!important}
  .steps .card{display:block;padding:1.75rem}
@@ -149,6 +150,7 @@ footer a{text-underline-offset:3px}
  .card{padding:1.75rem}
  .plan ul{display:block}
 }
+@media (min-width:1000px){.g4{grid-template-columns:repeat(4,1fr)}}
 @media (min-width:900px){
  .nav{display:flex}
  .top{height:68px}

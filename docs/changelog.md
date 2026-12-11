@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-11 – Web i brošura: novi cjenik (Start 39 / Standard 89 / Premium 179 / Enterprise od 299 €)
+- **Tko:** web-designer · **Što:** stari planovi (Starter 149 / Pro 299 / Corporate 649) zamijenjeni konačnim cjenikom (bez PDV-a, neograničen broj korisnika i pregledavatelja, 14 dana probno bez kartice, godišnje = 10 rata, bez popusta). `website/index.html` (4 kartice, HR+EN, `.g4` u `site.css`, Enterprise = mailto), `website/uvjeti.html` i `terms.html` (tablica u točki 4, točka 3, napomena o godišnjem plaćanju, verzija 1.1 / 11. 12. 2026.), `website/PREVIEW.md`, `docs/marketing/brochure/brochure-hr.html` + `copy-hr.md`, PDF brošure regeneriran (`google-chrome --headless --no-pdf-header-footer --print-to-pdf=liftelo-brosura-hr.pdf brochure-hr.html`).
+- **Napomena:** web se objavljuje na pushu u `develop` (`website-deploy.yml`), prije nego je cjenik u aplikaciji (Mario zna). Provjereno: 375 i 1280 px bez horizontalnog scrolla. Commit: vidi git log.
+
 ## 2026-12-11 – Superadmin: "Izbriši KOMPLETNO" (tvrtka i korisnički račun) + jasno odvojeno "Zatvori (zadrži podatke)"
 - **Tko:** coder · **Zašto:** Mario testira registraciju (npr. office.mm.manning@gmail.com) i ne može ponoviti jer račun ostaje u bazi.
 - **A) Zatvori tvrtku (zadrži podatke)** = postojeći tok `request-closure` / `cancel-closure` (bez promjene ponašanja); samo tekstovi: gumbi "Zatvori tvrtku (zadrži podatke)" i "Aktiviraj ponovno", u detalju tvrtke novi odjeljak "Zatvaranje ili brisanje tvrtke" s dvije odvojene kartice.
