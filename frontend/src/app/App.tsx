@@ -28,6 +28,7 @@ import WorkOrders from '../pages/WorkOrders'
 import WorkOrderDetailPage from '../pages/WorkOrderDetail'
 import RecurringWorkOrders from '../pages/RecurringWorkOrders'
 import Calendar from '../pages/Calendar'
+import FeatureGate from '../components/billing/FeatureGate'
 import SetPassword from '../pages/SetPassword'
 import ResetPassword from '../pages/ResetPassword'
 import VerifyEmail from '../pages/VerifyEmail'
@@ -146,15 +147,15 @@ function App() {
           <Route path="drafts" element={<Drafts />} />
           <Route path="interventions/:id" element={<InterventionDetailPage />} />
           <Route path="findings" element={<Findings />} />
-          <Route path="warranties" element={<Warranties />} />
+          <Route path="warranties" element={<FeatureGate feature="warranties"><Warranties /></FeatureGate>} />
           <Route path="assignments" element={<Assignments />} />
-          <Route path="elevators/:id/logbook" element={<ElevatorLogbook />} />
+          <Route path="elevators/:id/logbook" element={<FeatureGate feature="logbook"><ElevatorLogbook /></FeatureGate>} />
           <Route path="projects" element={<Projects />} />
           <Route path="projects/:id" element={<ProjectDetailPage />} />
           <Route path="work-orders" element={<WorkOrders />} />
-          <Route path="work-orders/recurring" element={<RecurringWorkOrders />} />
+          <Route path="work-orders/recurring" element={<FeatureGate feature="recurring_orders"><RecurringWorkOrders /></FeatureGate>} />
           <Route path="work-orders/:id" element={<WorkOrderDetailPage />} />
-          <Route path="calendar" element={<Calendar />} />
+          <Route path="calendar" element={<FeatureGate feature="recurring_orders"><Calendar /></FeatureGate>} />
           <Route path="vehicles" element={<Vehicles />} />
           <Route path="stats" element={<Stats />} />
           <Route path="users" element={<Users />} />

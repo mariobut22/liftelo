@@ -4,6 +4,7 @@ import { Bell } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
+import { FeatureLockedNotice } from '../billing/FeatureGate'
 import { Button } from '../ui/button'
 import { Card } from '../ui/card'
 import {
@@ -48,6 +49,7 @@ function PushToggle() {
     if (enabledOnServer) void refresh()
   }, [enabledOnServer, refresh])
 
+  if (config.data?.plan_locked) return <FeatureLockedNotice feature="push" compact />
   if (!enabledOnServer) return null
 
   const toggle = async () => {

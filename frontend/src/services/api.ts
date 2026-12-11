@@ -377,7 +377,7 @@ export function resumeBilling() {
   })
 }
 
-export function createBillingCheckoutSession(payload: { plan_code: string; success_path?: string; cancel_path?: string }) {
+export function createBillingCheckoutSession(payload: { plan_code: string; interval?: 'month' | 'year'; success_path?: string; cancel_path?: string }) {
   return apiFetch<{ url: string; id: string }>('/api/billing/checkout-session', {
     method: 'POST',
     body: JSON.stringify(payload),

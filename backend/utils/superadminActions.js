@@ -3,6 +3,7 @@ const db = require('../db');
 const { logAudit } = require('./auditLog');
 const { ensureCompanySubscription, checkRoleCapacity, roleLimitErrorBody } = require('./subscriptions');
 const { getElevatorUsage } = require('./elevatorLimits');
+const { featuresOfPlan } = require('./planFeatures');
 const { COMPANY_OVERVIEW_ONE_SQL, mapCompanyOverviewRow, toIso } = require('./superadminOverview');
 const { CLOSURE_RETENTION_DAYS, CLOSURE_MIN_RETENTION_DAYS, CLOSURE_MAX_RETENTION_DAYS } = require('./closure');
 
@@ -822,6 +823,7 @@ const getCompanyDetail = async (companyId, actorId) => {
       technician_limit: p.technician_limit === null ? null : Number(p.technician_limit),
       elevator_limit: p.elevator_limit === null || p.elevator_limit === undefined ? null : Number(p.elevator_limit),
       trial_days: Number(p.trial_days || 0),
+      features: featuresOfPlan(p.code),
     })),
   };
 };

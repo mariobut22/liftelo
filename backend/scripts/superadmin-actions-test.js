@@ -97,7 +97,7 @@ const q = async (sql, params = []) => (await db.query(sql, params))[0];
   await q("INSERT INTO subscription_plans (code, name, billing_interval, price_cents, seats_included, trial_days, is_active, stripe_price_id) VALUES ('stripeplan', 'StripePlan', 'monthly', 5000, 1, 14, 1, 'price_x')");
   await q("INSERT INTO companies (id, name) VALUES (3, 'Third Co')");
   await q("INSERT INTO companies (id, name) VALUES (4, 'Stripe Co')");
-  await q("INSERT INTO company_subscriptions (company_id, plan_id, status, trial_started_at, trial_ends_at, current_period_start, current_period_end, stripe_customer_id, stripe_subscription_id) SELECT 4, id, 'active', NOW(), NULL, NOW(), DATE_ADD(NOW(), INTERVAL 1 MONTH), 'cus_secret', 'sub_secret' FROM subscription_plans WHERE code = 'pro'");
+  await q("INSERT INTO company_subscriptions (company_id, plan_id, status, trial_started_at, trial_ends_at, current_period_start, current_period_end, stripe_customer_id, stripe_subscription_id) SELECT 4, id, 'active', NOW(), NULL, NOW(), DATE_ADD(NOW(), INTERVAL 1 MONTH), 'cus_secret', 'sub_secret' FROM subscription_plans WHERE code = 'standard'");
   await q("INSERT INTO users (id, username, email, password, password_hash, role, is_active) VALUES (20, 'stripeadmin', 'sa@stripe.test', ?, ?, 'admin', 1)", [hash, hash]);
   await q("INSERT INTO user_companies (user_id, company_id, role) VALUES (20, 4, 'admin')");
   await q("INSERT INTO audit_logs (user_id, company_id, action, metadata) VALUES (1, 1, 'login', '{\"ip\":\"1.2.3.4\"}')");
@@ -153,29 +153,29 @@ const q = async (sql, params = []) => (await db.query(sql, params))[0];
   // ---- 4. plan ----
   r = await act(1, 'plan', { plan_code: 'nope' });
   check('plan unknown -> 404 plan_not_found', r.status === 404 && r.body.code === 'plan_not_found');
-  r = await act(1, 'plan', { plan_code: 'pro', status: 'suspended' });
+  r = await act(1, 'plan', { plan_code: 'standard', status: 'suspended' });
   check('plan status suspended not allowed -> 400 invalid_status', r.status === 400 && r.body.code === 'invalid_status');
-  r = await act(1, 'plan', { plan_code: 'pro', status: 'active', trial_ends_at: `${NEXT_YEAR}-01-01` });
+  r = await act(1, 'plan', { plan_code: 'standard', status: 'active', trial_ends_at: `${NEXT_YEAR}-01-01` });
   check('trial_ends_at with status active -> 400 invalid_date', r.status === 400 && r.body.code === 'invalid_date');
-  r = await act(1, 'plan', { plan_code: 'pro', status: 'active', period_end: '2000-01-01' });
+  r = await act(1, 'plan', { plan_code: 'standard', status: 'active', period_end: '2000-01-01' });
   check('period_end in the past -> 400 invalid_date', r.status === 400 && r.body.code === 'invalid_date');
   r = await act(1, 'plan', { plan_code: 'pro; DROP TABLE users' });
   check('malformed plan_code -> 400', r.status === 400 && r.body.code === 'invalid_request');
-  r = await act(1, 'plan', { plan_code: 'pro', status: 'active' });
+  r = await act(1, 'plan', { plan_code: 'standard', status: 'active' });
   let s = await sub(1);
-  check('plan -> pro/active', r.status === 200 && s.plan_code === 'pro' && s.status === 'active' && s.cancel_at_period_end === 0, JSON.stringify(r));
+  check('plan -> standard/active', r.status === 200 && s.plan_code === 'standard' && s.status === 'active' && s.cancel_at_period_end === 0, JSON.stringify(r));
   const days = (new Date(s.current_period_end) - Date.now()) / 86400000;
   check('plan active gets ~1 month period', days > 27 && days < 32, String(days));
   let a = await lastAudit(1, 'superadmin_change_plan');
-  check('plan audit row: user, reason, before/after', a && a.user_id === 7 && a.metadata.reason === 'Test reason' && a.metadata.before.plan_code === 'starter' && a.metadata.after.plan_code === 'pro' && a.metadata.before.status === 'trial' && a.metadata.after.status === 'active');
-  r = await act(1, 'plan', { plan_code: 'corporate', status: 'active', period_end: `${NEXT_YEAR}-06-30` });
+  check('plan audit row: user, reason, before/after', a && a.user_id === 7 && a.metadata.reason === 'Test reason' && a.metadata.before.plan_code === 'start' && a.metadata.after.plan_code === 'standard' && a.metadata.before.status === 'trial' && a.metadata.after.status === 'active');
+  r = await act(1, 'plan', { plan_code: 'enterprise', status: 'active', period_end: `${NEXT_YEAR}-06-30` });
   s = await sub(1);
-  check('plan with explicit period_end', r.status === 200 && new Date(s.current_period_end).getFullYear() === NEXT_YEAR && s.plan_code === 'corporate');
-  r = await act(1, 'plan', { plan_code: 'starter', status: 'trial' });
+  check('plan with explicit period_end', r.status === 200 && new Date(s.current_period_end).getFullYear() === NEXT_YEAR && s.plan_code === 'enterprise');
+  r = await act(1, 'plan', { plan_code: 'start', status: 'trial' });
   s = await sub(1);
   const td = (new Date(s.trial_ends_at) - Date.now()) / 86400000;
   check('plan back to trial: trial_ends_at = plan.trial_days from now, period end equal', r.status === 200 && s.status === 'trial' && td > 13 && td < 15 && +new Date(s.trial_ends_at) === +new Date(s.current_period_end), `${td}`);
-  r = await act(1, 'plan', { plan_code: 'starter', status: 'trial', trial_ends_at: `${NEXT_YEAR}-02-03` });
+  r = await act(1, 'plan', { plan_code: 'start', status: 'trial', trial_ends_at: `${NEXT_YEAR}-02-03` });
   s = await sub(1);
   check('plan trial with explicit trial end', r.status === 200 && new Date(s.trial_ends_at).getFullYear() === NEXT_YEAR);
 
@@ -203,7 +203,7 @@ const q = async (sql, params = []) => (await db.query(sql, params))[0];
   r = await act(1, 'trial', { trial_ends_at: `${NEXT_YEAR}-12-31` });
   check('set trial end', r.status === 200 && new Date((await sub(1)).trial_ends_at).getFullYear() === NEXT_YEAR);
   r = await act(3, 'trial', { days: 3 });
-  check('trial on company without subscription row creates starter trial first', r.status === 200 && (await sub(3)).status === 'trial');
+  check('trial on company without subscription row creates start trial first', r.status === 200 && (await sub(3)).status === 'trial');
 
   // ---- 6. grant free period ----
   await q("UPDATE company_subscriptions SET status = 'trial', trial_ends_at = DATE_SUB(NOW(), INTERVAL 2 DAY) WHERE company_id = 1");
@@ -212,14 +212,14 @@ const q = async (sql, params = []) => (await db.query(sql, params))[0];
     r = await act(1, 'grant-free-period', { months: bad });
     check(`grant months=${JSON.stringify(bad)} -> 400`, r.status === 400, JSON.stringify(r));
   }
-  r = await act(1, 'grant-free-period', { months: 3, plan_code: 'corporate' });
+  r = await act(1, 'grant-free-period', { months: 3, plan_code: 'enterprise' });
   s = await sub(1);
   const gm = (new Date(s.current_period_end) - Date.now()) / 86400000;
-  check('grant 3 months: active, corporate, ~3 months, unlocked', r.status === 200 && s.status === 'active' && s.plan_code === 'corporate' && gm > 85 && gm < 95 && (await access(1)).locked === false, `${gm}`);
+  check('grant 3 months: active, enterprise, ~3 months, unlocked', r.status === 200 && s.status === 'active' && s.plan_code === 'enterprise' && gm > 85 && gm < 95 && (await access(1)).locked === false, `${gm}`);
   a = await lastAudit(1, 'superadmin_grant_free_period');
   check('grant audit has months + before(trial)/after(active)', a && a.metadata.months === 3 && a.metadata.before.status === 'trial' && a.metadata.after.status === 'active');
   r = await act(1, 'grant-free-period', { months: 1, plan_code: 'ghost' });
-  check('grant with unknown plan -> 404 and nothing changed', r.status === 404 && (await sub(1)).plan_code === 'corporate');
+  check('grant with unknown plan -> 404 and nothing changed', r.status === 404 && (await sub(1)).plan_code === 'enterprise');
 
   // ---- 7. suspend / unsuspend / cancel ----
   r = await act(1, 'suspend');
@@ -243,12 +243,12 @@ const q = async (sql, params = []) => (await db.query(sql, params))[0];
   await q("UPDATE company_subscriptions SET status = 'active' WHERE company_id = 1");
 
   // ---- 8. Stripe-managed refusal ----
-  for (const [name, body] of [['plan', { plan_code: 'starter' }], ['trial', { days: 5 }], ['grant-free-period', { months: 1 }], ['suspend', {}], ['unsuspend', {}], ['cancel', {}]]) {
+  for (const [name, body] of [['plan', { plan_code: 'start' }], ['trial', { days: 5 }], ['grant-free-period', { months: 1 }], ['suspend', {}], ['unsuspend', {}], ['cancel', {}]]) {
     r = await act(4, name, body);
     check(`stripe-managed ${name} -> 409 stripe_managed`, r.status === 409 && r.body.code === 'stripe_managed', JSON.stringify(r));
   }
   const s4 = await sub(4);
-  check('stripe-managed subscription untouched', s4.status === 'active' && s4.plan_code === 'pro');
+  check('stripe-managed subscription untouched', s4.status === 'active' && s4.plan_code === 'standard');
   r = await act(4, 'limits', { admin_limit_override: 7 });
   check('limit overrides still allowed for stripe-managed', r.status === 200 && (await sub(4)).admin_limit_override === 7);
 
@@ -367,15 +367,15 @@ const q = async (sql, params = []) => (await db.query(sql, params))[0];
   const newId = r.body.company_id;
   let ns = await sub(newId);
   const nd = (new Date(ns.trial_ends_at) - Date.now()) / 86400000;
-  check('new company: starter trial of plan trial_days', ns.plan_code === 'starter' && ns.status === 'trial' && nd > 13 && nd < 15, JSON.stringify(ns));
+  check('new company: start trial of plan trial_days', ns.plan_code === 'start' && ns.status === 'trial' && nd > 13 && nd < 15, JSON.stringify(ns));
   const [nu] = await q('SELECT * FROM users WHERE id = ?', [r.body.admin_user_id]);
   check('new admin: user, global_role user, is_active, membership admin, can log in (password_hash)', nu.global_role === 'user' && nu.is_active === 1 && (await bcrypt.compare('longenough1', nu.password_hash)) && (await q('SELECT role FROM user_companies WHERE user_id = ? AND company_id = ?', [nu.id, newId]))[0].role === 'admin');
   check('create company audited', (await auditCount(newId, 'superadmin_create_company')) === 1);
-  r = await create({ name: 'Pro Co', admin_email: 'boss@proco.test', admin_password: 'longenough1', plan_code: 'pro', trial_days: 30, global_role: 'superadmin', role: 'superadmin' });
+  r = await create({ name: 'Pro Co', admin_email: 'boss@proco.test', admin_password: 'longenough1', plan_code: 'standard', trial_days: 30, global_role: 'superadmin', role: 'superadmin' });
   ns = await sub(r.body.company_id);
   const pd = (new Date(ns.trial_ends_at) - Date.now()) / 86400000;
   const [pu] = await q('SELECT global_role, role FROM users WHERE id = ?', [r.body.admin_user_id]);
-  check('create with plan_code+trial_days; smuggled global_role/role ignored (no superadmin creation)', ns.plan_code === 'pro' && pd > 29 && pd < 31 && pu.global_role === 'user' && pu.role === 'admin', JSON.stringify({ ns, pu }));
+  check('create with plan_code+trial_days; smuggled global_role/role ignored (no superadmin creation)', ns.plan_code === 'standard' && pd > 29 && pd < 31 && pu.global_role === 'user' && pu.role === 'admin', JSON.stringify({ ns, pu }));
   r = await create({ name: 'Dup', admin_email: 'boss@newco.test', admin_password: 'longenough1' });
   check('duplicate admin email -> 409 email_exists', r.status === 409 && r.body.code === 'email_exists');
   const [{ c: cBefore }] = await q('SELECT COUNT(*) AS c FROM companies');
@@ -389,21 +389,21 @@ const q = async (sql, params = []) => (await db.query(sql, params))[0];
 
   // ---- 14. activate-plan rule ----
   const activate = (planCode, uid, company) => call('POST', '/api/billing/activate-plan', { uid, company, body: { plan_code: planCode } });
-  await q("UPDATE company_subscriptions SET status = 'trial', trial_ends_at = DATE_ADD(NOW(), INTERVAL 9 DAY), plan_id = (SELECT id FROM subscription_plans WHERE code = 'starter') WHERE company_id = 2");
-  r = await activate('pro', 1, 2);
+  await q("UPDATE company_subscriptions SET status = 'trial', trial_ends_at = DATE_ADD(NOW(), INTERVAL 9 DAY), plan_id = (SELECT id FROM subscription_plans WHERE code = 'start') WHERE company_id = 2");
+  r = await activate('standard', 1, 2);
   check('company admin, paid plan without stripe price -> 409 payment_required', r.status === 409 && r.body.code === 'payment_required', JSON.stringify(r));
-  r = await activate('starter', 1, 2);
+  r = await activate('start', 1, 2);
   check('company admin, paid starter -> 409 payment_required', r.status === 409 && r.body.code === 'payment_required');
-  check('subscription unchanged after refusal', (await sub(2)).plan_code === 'starter' && (await sub(2)).status === 'trial');
+  check('subscription unchanged after refusal', (await sub(2)).plan_code === 'start' && (await sub(2)).status === 'trial');
   r = await activate('stripeplan', 1, 2);
   check('plan with stripe price + stripe configured -> stripe_checkout_required (unchanged behaviour)', r.status === 409 && r.body.code === 'stripe_checkout_required');
   r = await activate('freebie', 1, 2);
   check('company admin, free plan (price 0) -> allowed', r.status === 200 && (await sub(2)).plan_code === 'freebie' && (await sub(2)).status === 'active', JSON.stringify(r).slice(0, 200));
-  r = await activate('pro', 7, 2);
-  check('superadmin, paid plan -> allowed', r.status === 200 && (await sub(2)).plan_code === 'pro', JSON.stringify(r).slice(0, 200));
+  r = await activate('standard', 7, 2);
+  check('superadmin, paid plan -> allowed', r.status === 200 && (await sub(2)).plan_code === 'standard', JSON.stringify(r).slice(0, 200));
   a = await lastAudit(2, 'subscription_activate_plan');
   check('activate-plan audit marks superadmin', a && a.metadata.by_superadmin === true);
-  r = await activate('pro', 5, 1);
+  r = await activate('standard', 5, 1);
   check('non-admin member still forbidden', r.status === 403 && r.body.code === 'forbidden');
 
   console.log(`\n${pass} passed, ${fail} failed`);

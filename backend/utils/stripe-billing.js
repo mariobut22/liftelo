@@ -53,14 +53,20 @@ const unixToMySqlDateTime = (unixTimestamp) => {
 
 const getPlanByStripePriceId = async (stripePriceId) => {
   if (!stripePriceId) return null;
-  const [[plan]] = await db.query(
-    `SELECT id, code
-     FROM subscription_plans
-     WHERE stripe_price_id = ?
-     LIMIT 1`,
-    [stripePriceId]
-  );
-  return plan || null;
+  try {
+    const [[plan]] = await db.query(
+      `SELECT id, code
+       FROM subscription_plans
+       WHERE stripe_price_id = ? OR stripe_price_id_yearly = ?
+       LIMIT 1`,
+      [stripePriceId, stripePriceId]
+    );
+    return plan || null;
+  } catch (err) {
+    if (err.code !== 'ER_BAD_FIELD_ERROR') throw err; // migration 20261211_new_pricing_plans.sql not applied yet (no yearly column)
+    const [[plan]] = await db.query('SELECT id, code FROM subscription_plans WHERE stripe_price_id = ? LIMIT 1', [stripePriceId]);
+    return plan || null;
+  }
 };
 
 const getCompanyByStripeCustomer = async (stripeCustomerId) => {

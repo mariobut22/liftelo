@@ -1,0 +1,36 @@
+{
+  "availableFrom": "Dostupno od paketa {{plan}}.",
+  "dataKept": "Vaši postojeći podaci ostaju sačuvani.",
+  "seePlans": "Pogledaj pakete",
+  "askAdmin": "Zamolite administratora tvrtke da nadogradi paket.",
+  "planNames": {
+    "start": "Start",
+    "standard": "Standard",
+    "premium": "Premium",
+    "enterprise": "Enterprise"
+  },
+  "features": {
+    "logbook": "Servisna knjižica",
+    "warranties": "Jamstva",
+    "recurring_orders": "Ponavljajući radni nalozi i kalendar",
+    "push": "Push obavijesti",
+    "share_link": "Poveznica za upravitelja zgrade"
+  },
+  "summary": {
+    "start": "Jezgra: RMS, intervencije, radni nalozi, kvarovi, potpisi, PDF s Vašim logom, offline aplikacija, uvoz iz Excela, RMS rokovi i godišnji pregled, pretraga.",
+    "standard": "Sve iz paketa Start, plus servisna knjižica, jamstva, ponavljajući radni nalozi s kalendarom i push obavijesti.",
+    "premium": "Sve iz paketa Standard, plus poveznica za upravitelja zgrade s Vašim logom. Ekran revizijskog dnevnika, detaljne uloge, prioritetna podrška i beta pristup su planirani.",
+    "enterprise": "Sve iz paketa Premium. Više poslovnica, API i izvoz, uvođenje i izravan kontakt dogovaraju se pojedinačno."
+  },
+  "unlimitedUsers": "Neograničen broj korisnika i pregledavatelja",
+  "fromPrice": "od {{value}} € / mjesečno",
+  "byAgreement": "Po dogovoru",
+  "contactUs": "Kontaktirajte nas",
+  "contactBody": "Enterprise se dogovara pojedinačno. Javite nam se i pripremit ćemo ponudu.",
+  "billingMonthly": "Mjesečno",
+  "billingYearly": "Godišnje (10 mjeseci)",
+  "yearPrice": "{{value}} € / godišnje",
+  "yearlyHint": "Godišnje plaćanje = 10 mjesečnih rata.",
+  "vatNote": "Cijene su mjesečne, bez PDV-a.",
+  "includes": "Uključuje"
+}

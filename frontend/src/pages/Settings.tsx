@@ -37,6 +37,7 @@ import { getLocale } from '../i18n'
 import { useTranslation } from 'react-i18next'
 import { statusLabel } from '../lib/statusLabels'
 
+const PLAN_SUMMARY_CODES = ['start', 'standard', 'premium', 'enterprise']
 const formatLimit = (value?: number | null, unlimited = '∞') => (value === null || value === undefined ? unlimited : String(value))
 const formatDate = (value?: string | null) => (value ? new Date(value).toLocaleDateString(getLocale()) : '—')
 
@@ -61,6 +62,7 @@ function Settings() {
   const [languageSaving, setLanguageSaving] = useState(false)
   const [companyEditOpen, setCompanyEditOpen] = useState(false)
   const [billingActionPending, setBillingActionPending] = useState<string | null>(null)
+  const [billingInterval, setBillingInterval] = useState<'month' | 'year'>('month')
   const [creatingCompany, setCreatingCompany] = useState(false)
   const [createCompanyOpen, setCreateCompanyOpen] = useState(false)
   const emailSettings = useEmailSettings()
@@ -310,14 +312,27 @@ function Settings() {
                 {billingActionPending === 'portal' ? t('settings:settings.opening') : t('settings:settings.manageBilling')}
               </Button>
             </div>
-            <div id="billing-plans" className="grid gap-3 md:grid-cols-3">
+            {billingPlans.some((plan) => plan.checkout_yearly_available) ? (
+              <div className="flex flex-wrap items-center gap-2" data-testid="billing-interval">
+                {(['month', 'year'] as const).map((value) => (
+                  <Button key={value} size="sm" variant={billingInterval === value ? 'secondary' : 'outline'} onClick={() => setBillingInterval(value)}>
+                    {value === 'month' ? t('plans:billingMonthly') : t('plans:billingYearly')}
+                  </Button>
+                ))}
+                {billingInterval === 'year' ? <span className="text-xs text-zinc-500">{t('plans:yearlyHint')}</span> : null}
+              </div>
+            ) : null}
+            <p className="text-xs text-zinc-500">{t('plans:vatNote')}</p>
+            <div id="billing-plans" className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
               {billingPlans.map((plan) => {
                 const isCurrentPlan = subscription?.plan.code === plan.code
                 // "current" (button disabled) only for a PAID plan; during the trial the starter plan can be bought like any other
                 const isCurrent = isCurrentPlan && subscription?.status === 'active'
-                const isStripePlan = plan.checkout_available === true
+                const contactOnly = plan.self_serve === false // Enterprise: by agreement, never checkout
+                const yearly = billingInterval === 'year' && plan.checkout_yearly_available === true
+                const isStripePlan = !contactOnly && (yearly ? plan.checkout_yearly_available === true : plan.checkout_available === true)
                 // a paid plan without a Stripe price cannot be bought yet; the server refuses it too (409 payment_required), only a superadmin may set it
-                const isUnavailable = !isStripePlan && plan.price_cents > 0 && !isSuperadmin
+                const isUnavailable = !contactOnly && !isStripePlan && plan.price_cents > 0 && !isSuperadmin
                 const subscribeBlocked = hasLiveSubscription && isStripePlan
                 return (
                   <div
@@ -329,7 +344,13 @@ function Settings() {
                       <div>
                         <p className="text-sm font-semibold text-zinc-900">{plan.name}</p>
                         <p className="mt-1 text-xl font-semibold text-zinc-900" data-testid={`plan-price-${plan.code}`}>
-                          {plan.price_cents === 0 ? t('settings:settings.free') : t('settings:settings.month', { value: (plan.price_cents / 100).toFixed(0) })}
+                          {contactOnly
+                            ? t('plans:fromPrice', { value: (plan.price_cents / 100).toFixed(0) })
+                            : plan.price_cents === 0
+                              ? t('settings:settings.free')
+                              : yearly
+                                ? t('plans:yearPrice', { value: ((plan.yearly_price_cents ?? plan.price_cents * 10) / 100).toFixed(0) })
+                                : t('settings:settings.month', { value: (plan.price_cents / 100).toFixed(0) })}
                         </p>
                         <p className="mt-1 text-xs text-zinc-500" data-testid={`plan-elevators-${plan.code}`}>
                           {plan.elevator_limit === null || plan.elevator_limit === undefined
@@ -337,8 +358,20 @@ function Settings() {
                             : t('settings:billing.planElevatorsUpTo', { count: plan.elevator_limit })}
                         </p>
                         <p className="mt-1 text-xs text-zinc-500">
-                          {t('settings:settings.planLimits', { admins: formatLimit(plan.admin_limit, t('settings:settings.unlimited')), technicians: formatLimit(plan.technician_limit, t('settings:settings.unlimited')) })}
+                          {plan.admin_limit == null && plan.technician_limit == null
+                            ? t('plans:unlimitedUsers')
+                            : t('settings:settings.planLimits', { admins: formatLimit(plan.admin_limit, t('settings:settings.unlimited')), technicians: formatLimit(plan.technician_limit, t('settings:settings.unlimited')) })}
                         </p>
+                        {PLAN_SUMMARY_CODES.includes(plan.code) ? (
+                          <p className="mt-2 text-xs text-zinc-600" data-testid={`plan-summary-${plan.code}`}>{t(`plans:summary.${plan.code}`)}</p>
+                        ) : null}
+                        {plan.features && plan.features.length > 0 ? (
+                          <ul className="mt-2 space-y-0.5 text-xs text-zinc-600" data-testid={`plan-features-${plan.code}`}>
+                            {plan.features.map((feature) => (
+                              <li key={feature}>+ {t(`plans:features.${feature}`, { defaultValue: feature })}</li>
+                            ))}
+                          </ul>
+                        ) : null}
                       </div>
                       {isCurrent ? (
                         <Badge className="border-emerald-200 bg-emerald-100 text-emerald-700">{t('settings:settings.current')}</Badge>
@@ -347,6 +380,15 @@ function Settings() {
                       ) : null}
                     </div>
                     <div className="mt-3">
+                      {contactOnly ? (
+                        <a
+                          href="mailto:info@liftelo.app?subject=Liftelo%20Enterprise"
+                          data-testid={`plan-contact-${plan.code}`}
+                          className="inline-flex h-9 w-full items-center justify-center rounded-md border border-zinc-200 bg-white px-3 text-sm font-medium text-zinc-900 hover:bg-zinc-50"
+                        >
+                          {t('plans:contactUs')}
+                        </a>
+                      ) : (
                       <Button
                         size="sm"
                         className="w-full"
@@ -358,6 +400,7 @@ function Settings() {
                             if (isStripePlan) {
                               const checkout = await createBillingCheckoutSession({
                                 plan_code: plan.code,
+                                interval: yearly ? 'year' : 'month',
                                 success_path: '/dashboard/settings#billing',
                                 cancel_path: '/dashboard/settings#billing',
                               })
@@ -387,6 +430,7 @@ function Settings() {
                                 ? t('settings:billing.subscribe')
                                 : t('settings:settings.activate')}
                       </Button>
+                      )}
                     </div>
                     {isStripePlan && !isCurrent && !subscribeBlocked ? (
                       <p className="mt-2 text-xs text-zinc-500" data-testid={`plan-charge-note-${plan.code}`}>

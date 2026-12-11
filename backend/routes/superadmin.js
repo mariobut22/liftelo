@@ -189,8 +189,8 @@ router.get('/stats', async (req, res) => {
   }
 });
 
-// Creates a company + its first admin (never a superadmin) + the starter trial subscription.
-// Optional: plan_code (active plan, default starter), trial_days (1..90, default = plan.trial_days).
+// Creates a company + its first admin (never a superadmin) + the entry-plan trial subscription.
+// Optional: plan_code (active plan, default start), trial_days (1..90, default = plan.trial_days).
 router.post('/companies', async (req, res) => {
   const body = req.body || {};
   const name = typeof body.name === 'string' ? body.name.trim() : '';
@@ -209,7 +209,8 @@ router.post('/companies', async (req, res) => {
     return res.status(400).json({ error: 'Admin password must be at least 8 characters', code: 'password_too_short' });
   }
 
-  const planCode = body.plan_code === undefined || body.plan_code === null || body.plan_code === '' ? 'starter' : body.plan_code;
+  const planGiven = !(body.plan_code === undefined || body.plan_code === null || body.plan_code === '');
+  let planCode = planGiven ? body.plan_code : 'start';
   if (typeof planCode !== 'string' || !/^[a-z0-9_-]{1,50}$/i.test(planCode)) {
     return res.status(400).json({ error: 'Invalid plan_code', code: 'invalid_request' });
   }
@@ -225,10 +226,18 @@ router.post('/companies', async (req, res) => {
   const connection = await db.getConnection();
 
   try {
-    const [[plan]] = await connection.query(
+    let [[plan]] = await connection.query(
       'SELECT id, trial_days FROM subscription_plans WHERE code = ? AND is_active = 1 LIMIT 1',
       [planCode]
     );
+    if (!plan && !planGiven) {
+      // before migration 20261211_new_pricing_plans.sql the entry plan is still `starter`
+      planCode = 'starter';
+      [[plan]] = await connection.query(
+        'SELECT id, trial_days FROM subscription_plans WHERE code = ? AND is_active = 1 LIMIT 1',
+        [planCode]
+      );
+    }
     if (!plan) {
       return res.status(404).json({ error: 'Plan not found', code: 'plan_not_found' });
     }

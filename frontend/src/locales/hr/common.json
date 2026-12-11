@@ -391,7 +391,9 @@
       "invalid_location_type": "Tip lokacije mora biti stambena zgrada ili firma.",
       "postal_code_too_long": "Poštanski broj je predug (najviše 20 znakova).",
       "city_too_long": "Naziv grada je predug (najviše 100 znakova).",
-      "location_type_unavailable": "Tip lokacije, poštanski broj i grad još nisu dostupni na ovom poslužitelju. Pokušajte ponovno kasnije."
+      "location_type_unavailable": "Tip lokacije, poštanski broj i grad još nisu dostupni na ovom poslužitelju. Pokušajte ponovno kasnije.",
+      "feature_not_in_plan": "Ova funkcija nije uključena u Vaš paket. Nadogradite paket za korištenje.",
+      "plan_contact_required": "Ovaj paket se dogovara pojedinačno. Molimo kontaktirajte nas."
     },
     "elevatorLimitReached": "Dosegnut je limit dizala i eskalatora ({{used}}/{{limit}}). Nadogradite paket za dodavanje novih."
   },

@@ -8,6 +8,7 @@ const {
   getAccessState,
 } = require('../utils/subscriptions');
 const { getElevatorUsage } = require('../utils/elevatorLimits');
+const { getFeatureMap, FEATURE_MIN_PLAN, featuresOfPlan, isSelfServePlan } = require('../utils/planFeatures');
 const stripeBilling = require('../utils/stripe-billing');
 const { isStripeConfigured, getStripeConfig } = stripeBilling;
 // Called through the module object (not destructured) so tests can swap in a mocked Stripe client (no network, no secrets).
@@ -69,6 +70,9 @@ router.get('/current', async (req, res) => {
         can_add_elevator: elevators.unlimited || elevators.remaining > 0,
       },
       access: getAccessState(summary.subscription),
+      // plan feature flags of this company (all true during the trial); feature_min_plan = cheapest plan that has it
+      features: getFeatureMap(summary.subscription),
+      feature_min_plan: FEATURE_MIN_PLAN,
     });
   } catch (err) {
     console.error('Greška pri dohvaćanju pretplate:', err);
@@ -90,11 +94,26 @@ router.get('/plans', async (req, res) => {
     }
 
     // The Stripe price id itself is not sent; the UI only needs to know whether online checkout works for the plan.
+    // Yearly price ids (column stripe_price_id_yearly, migration 20261211) live in a separate query: the column may not exist yet.
+    let yearlyIds = new Map();
+    try {
+      const [yr] = await db.query('SELECT id, stripe_price_id_yearly FROM subscription_plans WHERE is_active = 1');
+      yearlyIds = new Map(yr.map((r) => [r.id, r.stripe_price_id_yearly]));
+    } catch (err) {
+      if (err.code !== 'ER_BAD_FIELD_ERROR') throw err;
+    }
     const stripeReady = isStripeConfigured();
-    return res.json(rows.map(({ stripe_price_id: stripePriceId, ...plan }) => ({
-      ...plan,
-      checkout_available: Boolean(stripePriceId) && stripeReady,
-    })));
+    return res.json(rows.map(({ stripe_price_id: stripePriceId, ...plan }) => {
+      const selfServe = isSelfServePlan(plan.code);
+      return {
+        ...plan,
+        self_serve: selfServe, // false (enterprise) = "Contact us", price_cents is informational ("from")
+        yearly_price_cents: selfServe && plan.price_cents !== null ? Number(plan.price_cents) * 10 : null, // yearly = 10 monthly instalments
+        features: featuresOfPlan(plan.code),
+        checkout_available: selfServe && Boolean(stripePriceId) && stripeReady,
+        checkout_yearly_available: selfServe && Boolean(yearlyIds.get(plan.id)) && stripeReady,
+      };
+    }));
   } catch (err) {
     console.error('Greška pri dohvaćanju planova:', err);
     return res.status(500).json({ error: 'Database error' });
@@ -107,6 +126,7 @@ router.post('/checkout-session', requireVerifiedEmail, async (req, res) => {
   const planCode = String(req.body?.plan_code || '').trim();
   const successPath = String(req.body?.success_path || '/dashboard/settings#billing').trim();
   const cancelPath = String(req.body?.cancel_path || '/dashboard/settings#billing').trim();
+  const interval = req.body?.interval === 'year' ? 'year' : 'month'; // yearly = 10 monthly instalments (own Stripe price)
 
   if (!userId) {
     return res.status(401).json({ error: 'Not authenticated', code: 'not_authenticated' });
@@ -140,6 +160,20 @@ router.post('/checkout-session', requireVerifiedEmail, async (req, res) => {
 
     if (!plan) {
       return res.status(404).json({ error: 'Plan not found', code: 'plan_not_found' });
+    }
+
+    if (!isSelfServePlan(plan.code)) {
+      return res.status(409).json({ error: 'This plan is by agreement; contact us', code: 'plan_contact_required' });
+    }
+
+    if (interval === 'year') {
+      try {
+        const [[yr]] = await db.query('SELECT stripe_price_id_yearly FROM subscription_plans WHERE id = ? LIMIT 1', [plan.id]);
+        plan.stripe_price_id = yr?.stripe_price_id_yearly || null;
+      } catch (err) {
+        if (err.code !== 'ER_BAD_FIELD_ERROR') throw err;
+        plan.stripe_price_id = null;
+      }
     }
 
     if (!plan.stripe_price_id) {
@@ -201,6 +235,7 @@ router.post('/checkout-session', requireVerifiedEmail, async (req, res) => {
       metadata: {
         company_id: String(companyId),
         plan_code: plan.code,
+        interval,
       },
       client_reference_id: String(companyId),
       allow_promotion_codes: true,
@@ -213,6 +248,7 @@ router.post('/checkout-session', requireVerifiedEmail, async (req, res) => {
       metadata: {
         plan_code: plan.code,
         stripe_checkout_session_id: checkoutSession.id,
+        interval,
       },
     });
 
@@ -311,6 +347,10 @@ router.post('/activate-plan', requireVerifiedEmail, async (req, res) => {
       return res.status(404).json({ error: 'Plan not found', code: 'plan_not_found' });
     }
 
+    if (!isSelfServePlan(plan.code) && req.session?.global_role !== 'superadmin') {
+      return res.status(409).json({ error: 'This plan is by agreement; contact us', code: 'plan_contact_required' });
+    }
+
     if (plan.stripe_price_id && isStripeConfigured()) {
       return res.status(409).json({
         error: 'Plan requires Stripe checkout session',
@@ -339,7 +379,7 @@ router.post('/activate-plan', requireVerifiedEmail, async (req, res) => {
            current_period_start = NOW(),
            current_period_end = DATE_ADD(NOW(), INTERVAL 1 MONTH),
            trial_ends_at = CASE
-             WHEN ? = 'starter' THEN DATE_ADD(NOW(), INTERVAL ? DAY)
+             WHEN ? IN ('start', 'starter') THEN DATE_ADD(NOW(), INTERVAL ? DAY)
              ELSE trial_ends_at
            END,
            updated_at = NOW()

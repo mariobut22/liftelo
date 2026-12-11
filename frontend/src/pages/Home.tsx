@@ -23,6 +23,7 @@ import DraftsCard from '../components/home/DraftsCard'
 import AwaitingClientCard from '../components/signature/AwaitingClientCard'
 import GetStartedCard from '../components/import/GetStartedCard'
 import SignupWelcomeCard from '../components/onboarding/SignupWelcomeCard'
+import FeatureGate from '../components/billing/FeatureGate'
 
 const MAX_ITEMS = 5
 
@@ -330,8 +331,8 @@ function Home() {
       <MyLocationsSummary />
 
       <RmsDeadlinesCard />
-      <WarrantiesCard />
-      <ElevatorRecordsCard />
+      <FeatureGate feature="warranties" mode="hide"><WarrantiesCard /></FeatureGate>
+      <FeatureGate feature="logbook" mode="hide"><ElevatorRecordsCard /></FeatureGate>
 
       <FindingsHomeCard />
 
