@@ -3,6 +3,11 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-12 – Pravni subjekt promijenjen: TECHNIQUE d.o.o. (umjesto AS GROUP ADRIA d.o.o.)
+- **Tko:** glavna sesija · Mario: pružatelj usluge je od sada **TECHNIQUE d.o.o., Kvaternikova 62, 51000 Rijeka, OIB 20798334450**.
+- **Promijenjeno:** sve javne pravne stranice u `website/` (Privatnost, Uvjeti, DPA, Podizvršitelji; HR+EN; verzija 1.2, stupa na snagu 12. 12. 2026.) te `docs/infrastructure.md`, `decisions.md`, `release-checklist.md`, `business/email-provider.md`. Povijesni unosi changeloga ostaju.
+- **Mario radi kasnije:** Stripe račun prebaciti na TECHNIQUE; Brevo i Google (Branding/podaci tvrtke) ažurirati po potrebi. Impresum (kad se bude objavljivao) mora imati podatke TECHNIQUE d.o.o. (MBS, sud, kapital, direktor).
+
 ## 2026-12-11 – Web i brošura: novi cjenik (Start 39 / Standard 89 / Premium 179 / Enterprise od 299 €)
 - **Tko:** web-designer · **Što:** stari planovi (Starter 149 / Pro 299 / Corporate 649) zamijenjeni konačnim cjenikom (bez PDV-a, neograničen broj korisnika i pregledavatelja, 14 dana probno bez kartice, godišnje = 10 rata, bez popusta). `website/index.html` (4 kartice, HR+EN, `.g4` u `site.css`, Enterprise = mailto), `website/uvjeti.html` i `terms.html` (tablica u točki 4, točka 3, napomena o godišnjem plaćanju, verzija 1.1 / 11. 12. 2026.), `website/PREVIEW.md`, `docs/marketing/brochure/brochure-hr.html` + `copy-hr.md`, PDF brošure regeneriran (`google-chrome --headless --no-pdf-header-footer --print-to-pdf=liftelo-brosura-hr.pdf brochure-hr.html`).
 - **Registracija (isti commit):** gumbi "Registriraj se – 14 dana besplatno" / "Sign up – 14 days free" (zaglavlje i planovi kratko "Registriraj se"/"Sign up", uz link Prijava/Log in u zaglavlju od 640 px) vode na app.liftelo.app/register; labele u `website/site.js` (`CTA`). Uklonjeni svi ostaci "rani pristup / javna prijava nije otvorena" (data-early, mailto fallback, FAQ sada kaže da), README i PREVIEW usklađeni.

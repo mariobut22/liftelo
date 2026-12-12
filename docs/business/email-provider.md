@@ -40,7 +40,7 @@ Izračuni za SES i Postmark su moji (cijena po 1k × obujam), ne cijene s pricin
 - SES: https://aws.amazon.com/ses/pricing/ , https://aws.amazon.com/about-aws/whats-new/2026/07/amazon-ses-pricing-plans/ , https://dev.to/mr_manushukla/amazon-ses-pricing-plans-in-2026-essentials-vs-pro-vs-enterprise-and-when-a-la-carte-still-wins-1ohg
 
 ## Koraci za Maria (Brevo)
-1. Registracija na brevo.com s poslovnim mailom; popuniti podatke tvrtke (AS GROUP ADRIA) i prihvatiti DPA (Account > Legal/GDPR).
+1. Registracija na brevo.com s poslovnim mailom; popuniti podatke tvrtke (TECHNIQUE d.o.o.) i prihvatiti DPA (Account > Legal/GDPR).
 2. SMTP & API > SMTP: generirati SMTP ključ (`SMTP_PASS`); `SMTP_USER` = login koji Brevo prikaže (obično e-mail računa/ID). Host `smtp-relay.brevo.com` (provjeriti u računu).
 3. Senders, Domains > dodati domenu `liftelo.app`, pa u DNS-u (Cloudways/registrar) dodati zapise koje Brevo prikaže: Brevo code (TXT), DKIM (TXT ili CNAME), SPF (TXT, spojiti s postojećim SPF-om ako ga domena već ima; smije biti samo JEDAN SPF zapis), DMARC (TXT `_dmarc`, počni s `v=DMARC1; p=none; rua=mailto:<adresa za izvještaje>`, kasnije `quarantine`). Pričekati verifikaciju (do par sati).
 4. Provjera: slanje test maila na vlastiti Gmail/Outlook i pregled "Show original" (SPF/DKIM/DMARC = pass); mail-tester.com.
