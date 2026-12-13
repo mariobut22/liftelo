@@ -1,0 +1,36 @@
+{
+  "availableFrom": "Available from the {{plan}} plan.",
+  "dataKept": "Your existing data is kept.",
+  "seePlans": "See plans",
+  "askAdmin": "Ask your company administrator to upgrade the plan.",
+  "planNames": {
+    "start": "Start",
+    "standard": "Standard",
+    "premium": "Premium",
+    "enterprise": "Enterprise"
+  },
+  "features": {
+    "logbook": "Service logbook",
+    "warranties": "Warranties",
+    "recurring_orders": "Recurring work orders and calendar",
+    "push": "Push notifications",
+    "share_link": "Share link for the building manager"
+  },
+  "summary": {
+    "start": "Core: RMS, interventions, work orders, faults, signatures, PDF with your logo, offline app, Excel import, RMS deadlines and yearly overview, search.",
+    "standard": "Everything in Start, plus service logbook, warranties, recurring work orders with calendar and push notifications.",
+    "premium": "Everything in Standard, plus the share link for the building manager with your logo. Audit log screen, detailed roles, priority support and beta access are planned.",
+    "enterprise": "Everything in Premium. More branches, API and export, onboarding and direct contact are agreed individually."
+  },
+  "unlimitedUsers": "Unlimited users and viewers",
+  "fromPrice": "from {{value}} € / month",
+  "byAgreement": "By agreement",
+  "contactUs": "Contact us",
+  "contactBody": "Enterprise is agreed individually. Write to us and we will prepare an offer.",
+  "billingMonthly": "Monthly",
+  "billingYearly": "Yearly (10 months)",
+  "yearPrice": "{{value}} € / year",
+  "yearlyHint": "Yearly payment = 10 monthly instalments.",
+  "vatNote": "Prices are per month, excluding VAT.",
+  "includes": "Includes"
+}

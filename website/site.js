@@ -3,28 +3,14 @@
   'use strict';
 
   /* ==========================================================================================================
-   * CTA CONTROL BLOCK  -  every "primary CTA" button on the page (header, hero, plans, final band) reads this.
-   *
-   *   Fallback:        mode = 'early_access'  ->  "Request early access" = mailto: CONTACT_EMAIL
-   *   When sign-up opens, change ONE line:   var CTA_MODE = 'signup';   ->  "Start 14 days free" -> /register
-   *
-   * CONTACT_EMAIL is a placeholder (info@liftelo.app): Mario must confirm it.
+   * CTA CONTROL BLOCK  -  every "primary CTA" button (header, hero, plans, final band) reads this.
+   * Sign-up is open: all buttons go to app.liftelo.app/register. Optional data-cta-short = short label
+   * (header, plan cards).
    * ========================================================================================================== */
-  var CONTACT_EMAIL = 'info@liftelo.app';
-  var CTA_MODE = 'signup'; // public sign-up is open (early_access = mailto fallback)
   var CTA = {
-    early_access: {
-      label: { hr: 'Zatražite rani pristup', en: 'Request early access' },
-      href: function (l) {
-        var s = l === 'en' ? 'Early access to Liftelo' : 'Rani pristup Liftelu';
-        var b = l === 'en' ? 'Hello,\n\nwe would like early access to Liftelo.\n\nCompany:\nNumber of technicians:\n' : 'Dobar dan,\n\nzanima nas rani pristup Liftelu.\n\nTvrtka:\nBroj servisera:\n';
-        return 'mailto:' + CONTACT_EMAIL + '?subject=' + encodeURIComponent(s) + '&body=' + encodeURIComponent(b);
-      }
-    },
-    signup: {
-      label: { hr: 'Započnite 14 dana besplatno', en: 'Start 14 days free' },
-      href: function () { return 'https://app.liftelo.app/register'; }
-    }
+    label: { hr: 'Registriraj se – 14 dana besplatno', en: 'Sign up – 14 days free' },
+    short: { hr: 'Registriraj se', en: 'Sign up' },
+    href: 'https://app.liftelo.app/register'
   };
   /* ========================================================================================================== */
 
@@ -73,14 +59,11 @@
     setMeta('meta[property="og:locale:alternate"]', 'content', m.alt);
     setMeta('meta[property="og:image:alt"]', 'content', m.title);
     // canonical stays https://liftelo.app/ (one page, two languages); hreflang alternates are static in the HTML
-    var c = CTA[CTA_MODE];
     each(d.querySelectorAll('a[data-cta]'), function (a) {
-      a.setAttribute('href', c.href(l));
+      a.setAttribute('href', CTA.href);
       var lab = a.querySelector('[data-cta-label]');
-      if (lab) lab.textContent = c.label[l];
+      if (lab) lab.textContent = (lab.hasAttribute('data-cta-short') ? CTA.short : CTA.label)[l];
     });
-    each(d.querySelectorAll('a[data-mail]'), function (a) { a.setAttribute('href', CTA.early_access.href(l)); a.textContent = CONTACT_EMAIL; });
-    each(d.querySelectorAll('[data-early]'), function (el) { el.hidden = CTA_MODE !== 'early_access'; });
     if (save) { try { localStorage.setItem(STORE_KEY, l); } catch (e) { /* storage blocked: fine */ } }
   }
 

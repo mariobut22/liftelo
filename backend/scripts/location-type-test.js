@@ -112,7 +112,7 @@ async function main() {
   const adminB = await mkUser('adminB', B, 'admin');
   for (const companyId of [A, B]) {
     await q(`INSERT INTO company_subscriptions (company_id, plan_id, status, trial_ends_at, current_period_end)
-             SELECT ?, id, 'active', NULL, DATE_ADD(NOW(), INTERVAL 30 DAY) FROM subscription_plans WHERE code = 'corporate' LIMIT 1`, [companyId]).catch(() => {});
+             SELECT ?, id, 'active', NULL, DATE_ADD(NOW(), INTERVAL 30 DAY) FROM subscription_plans WHERE code = 'enterprise' LIMIT 1`, [companyId]).catch(() => {});
   }
   // data that exists BEFORE the migration
   const oldLoc = (await q('INSERT INTO locations (name, address, company_id) VALUES (?, ?, ?)', [`Old ${tag}`, 'Stara ulica 1, 51000 Rijeka', A])).insertId;
@@ -333,7 +333,7 @@ async function main() {
   check('production bundle contains the whole migration and every line is SQL or a "--" comment',
     bundle.includes(migration.trim()) && bundle.split('\n').every((l) => l.trim() === '' || l.trim().startsWith('--') || /^[A-Za-z(')]|^\s+[A-Za-z(')]/.test(l)));
   const wf = fs.readFileSync(path.join(REPO, '.github', 'workflows', 'production-migrate.yml'), 'utf8');
-  check('workflow option release_2026_12f + SQL_FILE mapping + EXPECTED_PRICES condition', /- release_2026_12f/.test(wf) && /inputs\.sql == 'release_2026_12f' && 'docs\/production-migrations-2026-12f\.sql'/.test(wf) && /inputs\.sql == 'release_2026_12f'\) && '14900,29900,64900'/.test(wf));
+  check('workflow option release_2026_12f + SQL_FILE mapping + EXPECTED_PRICES condition', /- release_2026_12f/.test(wf) && /inputs\.sql == 'release_2026_12f' && 'docs\/production-migrations-2026-12f\.sql'/.test(wf) && /EXPECTED_PRICES:.*inputs\.sql == 'release_2026_12f'.*'14900,29900,64900'/.test(wf)); // (later bundles are appended to the same condition)
   check('release checklist has the section', /IZDANJE 2026-12f/.test(fs.readFileSync(path.join(REPO, 'docs', 'release-checklist.md'), 'utf8')));
 
   console.log(`\n${passed} passed, ${failed} failed`);

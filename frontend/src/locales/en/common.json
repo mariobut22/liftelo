@@ -391,7 +391,9 @@
       "invalid_location_type": "The location type must be residential building or company.",
       "postal_code_too_long": "The postal code is too long (maximum 20 characters).",
       "city_too_long": "The city name is too long (maximum 100 characters).",
-      "location_type_unavailable": "Location type, postal code and city are not available yet on this server. Please try again later."
+      "location_type_unavailable": "Location type, postal code and city are not available yet on this server. Please try again later.",
+      "feature_not_in_plan": "This feature is not included in your plan. Upgrade the plan to use it.",
+      "plan_contact_required": "This plan is agreed individually. Please contact us."
     },
     "elevatorLimitReached": "Limit of elevators and escalators reached ({{used}}/{{limit}}). Upgrade your plan to add more."
   },

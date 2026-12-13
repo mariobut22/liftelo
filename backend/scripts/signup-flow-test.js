@@ -92,9 +92,9 @@ async function main() {
   const q = async (sql, params = []) => (await db.query(sql, params))[0];
   const email = (name) => `${name}-${tag}@signup.test`;
 
-  // starter gets a (fake) Stripe price id for the checkout tests; the others stay without one
-  await q("UPDATE subscription_plans SET stripe_price_id = ? WHERE code = 'starter'", [`price_test_${tag}`]);
-  await q("UPDATE subscription_plans SET stripe_price_id = NULL WHERE code <> 'starter'");
+  // start gets a (fake) Stripe price id for the checkout tests; the others stay without one
+  await q("UPDATE subscription_plans SET stripe_price_id = ? WHERE code = 'start'", [`price_test_${tag}`]);
+  await q("UPDATE subscription_plans SET stripe_price_id = NULL WHERE code <> 'start'");
 
   const signupRouter = require(path.join(BACKEND, 'routes', 'signup'));
   const verifyRouter = require(path.join(BACKEND, 'routes', 'email-verification'));
@@ -142,7 +142,7 @@ async function main() {
   const subA = await subOf(coA);
   check('company + admin membership created', !!coA && (await q('SELECT role FROM user_companies WHERE user_id = ? AND company_id = ?', [userA.id, coA]))[0]?.role === 'admin');
   const days = (new Date(subA.trial_ends_at).getTime() - Date.now()) / 86400000;
-  check('starter trial of ~14 days', subA.status === 'trial' && days > 13.5 && days < 14.5, String(days));
+  check('start trial of ~14 days', subA.status === 'trial' && days > 13.5 && days < 14.5, String(days));
   check('email_verified_at untouched (NULL) while the switch is off', userA.email_verified_at === null);
   check('no verification token and no e-mail queued while off', (await q('SELECT id FROM email_verifications WHERE user_id = ?', [userA.id])).length === 0
     && (await q("SELECT id FROM email_outbox WHERE to_email = ? AND type = 'verify_email'", [email('a')])).length === 0);
@@ -248,8 +248,8 @@ async function main() {
   const blocked = [
     ['invite', await api('POST', `/api/companies/${coB}/invite`, { cookie: b.cookie, json: { email: email('inv1'), role: 'technician' } })],
     ['create user', await api('POST', '/api/users', { cookie: b.cookie, json: { username: `u${tag}`, full_name: 'X Y', role: 'technician' } })],
-    ['checkout', await api('POST', '/api/billing/checkout-session', { cookie: b.cookie, json: { plan_code: 'starter' } })],
-    ['activate plan', await api('POST', '/api/billing/activate-plan', { cookie: b.cookie, json: { plan_code: 'starter' } })]
+    ['checkout', await api('POST', '/api/billing/checkout-session', { cookie: b.cookie, json: { plan_code: 'start' } })],
+    ['activate plan', await api('POST', '/api/billing/activate-plan', { cookie: b.cookie, json: { plan_code: 'start' } })]
   ];
   for (const [name, r] of blocked) check(`${name} -> 403 email_not_verified while unverified`, r.status === 403 && r.body.code === 'email_not_verified', `${r.status} ${JSON.stringify(r.body)}`);
   check('reading + normal work are NOT blocked (locations list, create location)', (await api('GET', '/api/locations', { cookie: b.cookie })).status === 200);
@@ -355,24 +355,26 @@ async function main() {
   const dEnds = new Date((await subOf(coD)).trial_ends_at).getTime();
 
   const plans = await api('GET', '/api/billing/plans', { cookie: dReg.cookie });
-  const starter = plans.body.find((p) => p.code === 'starter');
-  const dbPrices = (await q("SELECT price_cents FROM subscription_plans WHERE code IN ('starter','pro','corporate') ORDER BY price_cents ASC, id ASC")).map((r) => r.price_cents);
-  check('plans: starter / pro / corporate prices come from the DB, ascending (whatever the current price migration set)',
-    ['starter', 'pro', 'corporate'].every((c) => plans.body.some((p) => p.code === c)) && JSON.stringify(plans.body.map((p) => p.price_cents).filter((x) => dbPrices.includes(x)).slice(0, 3)) === JSON.stringify(dbPrices.slice(0, 3)), plans.body.map((p) => p.price_cents).join(','));
+  const starter = plans.body.find((p) => p.code === 'start');
+  const dbPrices = (await q("SELECT price_cents FROM subscription_plans WHERE is_active = 1 ORDER BY price_cents ASC, id ASC")).map((r) => r.price_cents);
+  check('plans: only the 4 active plans start / standard / premium / enterprise, prices from the DB ascending, enterprise not self-serve',
+    JSON.stringify(plans.body.map((p) => p.code)) === JSON.stringify(['start', 'standard', 'premium', 'enterprise'])
+    && JSON.stringify(plans.body.map((p) => p.price_cents)) === JSON.stringify(dbPrices) && plans.body.find((p) => p.code === 'enterprise').self_serve === false,
+    plans.body.map((p) => p.price_cents).join(','));
   check('plans: checkout_available true only for a plan WITH a price id, price ids are never exposed',
-    starter.checkout_available === true && plans.body.filter((p) => p.code !== 'starter').every((p) => p.checkout_available === false)
+    starter.checkout_available === true && plans.body.filter((p) => p.code !== 'start').every((p) => p.checkout_available === false)
     && !JSON.stringify(plans.body).includes('price_test_') && !plans.body.some((p) => 'stripe_price_id' in p));
   delete process.env.STRIPE_SECRET_KEY;
   check('plans: no Stripe key -> checkout_available false everywhere (friendly state in the UI)', (await api('GET', '/api/billing/plans', { cookie: dReg.cookie })).body.every((p) => p.checkout_available === false));
-  const noKey = await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'starter' } });
+  const noKey = await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'start' } });
   check('checkout without Stripe key -> 503 billing_unavailable (friendly, no crash)', noKey.status === 503 && noKey.body.code === 'billing_unavailable');
   process.env.STRIPE_SECRET_KEY = 'sk_test_mock_only';
 
-  check('technician cannot start a checkout (403)', (await api('POST', '/api/billing/checkout-session', { cookie: techCookie, json: { plan_code: 'starter' } })).status === 403);
-  check('plan without price id -> 400 billing_plan_not_available', (await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'pro' } })).body.code === 'billing_plan_not_available');
+  check('technician cannot start a checkout (403)', (await api('POST', '/api/billing/checkout-session', { cookie: techCookie, json: { plan_code: 'start' } })).status === 403);
+  check('plan without price id -> 400 billing_plan_not_available', (await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'standard' } })).body.code === 'billing_plan_not_available');
   check('unknown plan -> 404 plan_not_found', (await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'nope' } })).body.code === 'plan_not_found');
 
-  const ck1 = await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'starter' } });
+  const ck1 = await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'start' } });
   const s1 = calls.sessions[0];
   check('running trial: 200 + url', ck1.status === 200 && ck1.body.url === 'https://checkout.mock/1', JSON.stringify(ck1.body));
   check('running trial: trial_end = existing trial end, NO trial_period_days (no fresh trial)',
@@ -383,7 +385,7 @@ async function main() {
   check('customer id is stored for the company only', (await subOf(coD)).stripe_customer_id === 'cus_mock_1' && (await subOf(coA)).stripe_customer_id === null);
 
   await q("UPDATE company_subscriptions SET trial_ends_at = DATE_ADD(NOW(), INTERVAL 10 HOUR) WHERE company_id = ?", [coD]);
-  await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'starter' } });
+  await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'start' } });
   const s2 = calls.sessions[1];
   check('< 48 h left: trial_end moved to now + 48 h (Stripe minimum), second checkout reuses the customer',
     s2.subscription_data.trial_end * 1000 >= Date.now() + 47.9 * 3600000 && calls.customers.length === 1 && s2.customer === 'cus_mock_1');
@@ -393,27 +395,27 @@ async function main() {
   check('expired trial: account is locked (read-only) but billing stays reachable', lockedState.body.access.locked === true && lockedState.body.access.reason === 'trial_expired');
   check('expired trial: writes are 402 subscription_locked', (await api('POST', '/api/locations', { cookie: dReg.cookie, json: { name: 'x', address: 'y' } })).status === 402);
   check('expired trial: data export still allowed', (await api('GET', '/api/company/export/check', { cookie: dReg.cookie })).status === 200);
-  await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'starter' } });
+  await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'start' } });
   const s3 = calls.sessions[2];
   check('expired trial: NO trial at all (charged immediately)', s3 && !('subscription_data' in s3) && !JSON.stringify(s3).includes('trial'), JSON.stringify(s3));
 
   await q("UPDATE company_subscriptions SET status = 'canceled' WHERE company_id = ?", [coD]);
-  await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'starter' } });
+  await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'start' } });
   check('canceled company re-subscribing: no trial', calls.sessions[3] && !('subscription_data' in calls.sessions[3]));
 
   await q("UPDATE company_subscriptions SET status = 'active', stripe_subscription_id = 'sub_mock_1' WHERE company_id = ?", [coD]);
   const sessionsBefore = calls.sessions.length;
-  const dup2 = await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'starter' } });
+  const dup2 = await api('POST', '/api/billing/checkout-session', { cookie: dReg.cookie, json: { plan_code: 'start' } });
   check('live Stripe subscription -> 409 already_subscribed, no second session', dup2.status === 409 && dup2.body.code === 'already_subscribed' && calls.sessions.length === sessionsBefore);
 
   // isolation: company A is on trial; its checkout must not be influenced by D
-  const aCk = await api('POST', '/api/billing/checkout-session', { cookie: a.cookie, json: { plan_code: 'starter' } });
+  const aCk = await api('POST', '/api/billing/checkout-session', { cookie: a.cookie, json: { plan_code: 'start' } });
   const sA = calls.sessions[calls.sessions.length - 1];
   check('another company: own trial end and own customer (no cross-tenant data)', aCk.status === 200
     && sA.subscription_data.trial_end === Math.ceil(new Date(subA.trial_ends_at).getTime() / 1000) && sA.metadata.company_id === String(coA));
-  check('anonymous checkout -> 401', (await api('POST', '/api/billing/checkout-session', { json: { plan_code: 'starter' } })).status === 401);
+  check('anonymous checkout -> 401', (await api('POST', '/api/billing/checkout-session', { json: { plan_code: 'start' } })).status === 401);
   check('webhook-less paths untouched: activate-plan without payment is still 409 payment_required',
-    (await api('POST', '/api/billing/activate-plan', { cookie: a.cookie, json: { plan_code: 'pro' } })).status === 409);
+    (await api('POST', '/api/billing/activate-plan', { cookie: a.cookie, json: { plan_code: 'standard' } })).status === 409);
 
   // ------------------------------------------------------------------ 9. superadmin visibility
   console.log('# 9. superadmin signup counts');

@@ -88,30 +88,45 @@ I još: uvoz zgrada i dizala iz Excela, kalendar i ponavljajući radni nalozi, H
 ## STRANICA 4 – Paketi, probno razdoblje i kontakt
 
 **Naslov:**
-Jednostavni paketi. Prema veličini tima i broju dizala.
+Jednostavni paketi. Prema broju dizala.
 
 **Podnaslov:**
-Cijene su mjesečne i izražene **bez PDV-a**. Svaki paket počinje probnim razdobljem od 14 dana.
+Cijene su mjesečne i izražene **bez PDV-a**. Svaki paket počinje probnim razdobljem od 14 dana, bez kartice.
 
-### Starter
-**149 € mjesečno, bez PDV-a**
-- Do 50 dizala
-- 1 administrator
-- 2 servisera
+### Start
+**39 € mjesečno, bez PDV-a**
+- Do 100 dizala
+- Jezgra: RMS, intervencije, radni nalozi, kvarovi
+- Potpisi i PDF s logom firme
+- Offline i PWA
+- Uvoz iz Excela
 
-### Pro
-**299 € mjesečno, bez PDV-a**
-- Do 200 dizala
-- 2 administratora
-- 5 servisera
+### Standard
+**89 € mjesečno, bez PDV-a**
+- Do 250 dizala
+- Sve iz Start
+- Servisna knjižica dizala
+- Jamstva
+- Ponavljajući nalozi i kalendar
+- Push obavijesti
 
-### Corporate
-**649 € mjesečno, bez PDV-a**
-- Neograničeno dizala
-- Neograničeno administratora
-- Neograničeno servisera
+### Premium
+**179 € mjesečno, bez PDV-a**
+- Do 600 dizala
+- Sve iz Standard
+- Javna stranica za upravitelja s logom firme
+- Prioritetna podrška
+- Rani pristup novim funkcijama
 
-**U svakom paketu neograničeno:** lokacije, RMS servisi, intervencije, radni nalozi, projekti, vozila i PDF izvještaji. Pregledavatelji (samo čitanje) ne ulaze u limit.
+### Enterprise
+**od 299 € mjesečno, bez PDV-a, po dogovoru**
+- 600+ dizala
+- Sve iz Premium
+- Više poslovnica
+- API i izvoz
+- Besplatno uvođenje s uvozom podataka
+
+**U svakom paketu neograničeno:** lokacije, RMS servisi, intervencije, radni nalozi, projekti, vozila i PDF izvještaji. Broj korisnika i pregledavatelja nije ograničen. Godišnje plaćanje = 10 mjesečnih rata.
 
 **Probno razdoblje:**
 14 dana. Isprobajte Liftelo sa svojim timom. Bez plaćenog paketa nakon probnog razdoblja aplikacija postaje samo za pregled; podaci ostaju dostupni za pregled i izvoz.
@@ -130,10 +145,10 @@ Web: liftelo.app
 
 ## Za potvrdu Maria
 
-1. **Cijene u brošuri (bez PDV-a):** Starter 149 €, Pro 299 €, Corporate 649 € mjesečno; limiti 1+2 / 2+5 / neograničeno, dizala 50 / 200 / neograničeno. Iz `pricing.md` (2026-12-01). Treba li navesti i iznos s PDV-om (npr. Starter 186,25 €)? Zasad ne.
+1. **Cijene u brošuri (bez PDV-a):** Start 39 €, Standard 89 €, Premium 179 €, Enterprise od 299 € mjesečno (do 100 / 250 / 600 / 600+ dizala; neograničen broj korisnika). Iz `pricing.md` (konačni cjenik, 2026-12-11). Treba li navesti i iznos s PDV-om? Zasad ne.
 2. **Kontakt:** `info@liftelo.app` je placeholder. Potvrdite pravu adresu (mora odgovarati `CONTACT_EMAIL` na sajtu). Telefon nije naveden.
 3. **CTA tekst:** "Započnite 14 dana besplatno" (isti kao na sajtu).
 4. **Probno razdoblje 14 dana:** u brošuri stoji kao dio paketa, ali vrijedi tek kad se prijava otvori. Namjerno nisam napisao "kartica nije potrebna" kao na sajtu jer to nisam mogao provjeriti u dokumentima (Stripe cijene još nisu upisane).
-5. **Nađena nepodudarnost:** `website/PREVIEW.md` još navodi stare cijene 79/179/399 €. `website/index.html` ima ispravne 149/299/649 €. Treba ispraviti PREVIEW.md.
+5. **PREVIEW.md:** cijene usklađene s novim cjenikom (2026-12-11).
 6. **Tvrdnje koje stoje na dokumentima:** QR skeniranje, rad bez signala (šalje se kad je aplikacija otvorena), kvarovi do zatvaranja, crno-bijeli PDF s hashom i zaključavanjem nakon potpisa, HR/EN PDF, servisna knjižica s rokovima i PDF-om, obavijest 30 dana prije isteka zapisa. Nema certifikata, usklađenosti, brojki ušteda, referenci ni imena kupaca.
 7. **Dizajneru:** snimke moraju biti iz prave aplikacije s izmišljenim podacima; jedna snimka (PDF izvještaj) se generira iz aplikacije, ne s sajta.

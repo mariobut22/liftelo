@@ -391,6 +391,7 @@ const billingRouter = require('./routes/billing');
 const billingWebhookRouter = require('./routes/billing-webhook');
 const { ensureCompanySubscription, checkRoleCapacity, roleLimitErrorBody, getAccessState } = require('./utils/subscriptions');
 const { isMultiCompanyEnabled } = require('./utils/features');
+const { requireFeature } = require('./utils/planFeatures');
 const { getPrimaryMembership } = require('./utils/membership');
 const { touchLastSeen, loadAuthState } = require('./utils/userSessions');
 const { startEmailWorker } = require('./utils/email-worker');
@@ -515,7 +516,8 @@ app.use('/api/company-users', requireCompanyContext, requireSubscriptionAccess, 
 app.use('/api/users', requireCompanyContext, requireSubscriptionAccess, usersRouter);
 // Public read-only page of one location behind a secret link: NO session, NO company context (derived from the link row).
 app.use('/api/public/share', require('./routes/public-share'));
-app.use('/api/locations/:id/share-link', requireCompanyContext, requireSubscriptionAccess, require('./routes/share-links'));
+// share link management needs the plan feature; revoking (DELETE) stays possible after a downgrade
+app.use('/api/locations/:id/share-link', requireCompanyContext, requireSubscriptionAccess, requireFeature('share_link', { except: (req) => req.method === 'DELETE' }), require('./routes/share-links'));
 app.use('/api/location-assignments', requireCompanyContext, requireSubscriptionAccess, require('./routes/location-assignments'));
 app.use('/api/locations', requireCompanyContext, requireSubscriptionAccess, locationsRouter);
 app.use('/api/import', requireCompanyContext, requireSubscriptionAccess, require('./routes/import'));
@@ -523,10 +525,10 @@ app.use('/api/rms', requireCompanyContext, requireSubscriptionAccess, rmsRouter)
 app.use('/api/rms-visits', requireCompanyContext, requireSubscriptionAccess, rmsVisitsRouter);
 app.use('/api/interventions', requireCompanyContext, requireSubscriptionAccess, interventionsRouter);
 app.use('/api/findings', requireCompanyContext, requireSubscriptionAccess, require('./routes/findings'));
-app.use('/api/warranties', requireCompanyContext, requireSubscriptionAccess, require('./routes/warranties'));
+app.use('/api/warranties', requireCompanyContext, requireSubscriptionAccess, requireFeature('warranties'), require('./routes/warranties'));
 app.use('/api/stats', requireCompanyContext, requireSubscriptionAccess, statsRouter);
 app.use('/api/home', requireCompanyContext, requireSubscriptionAccess, homeRouter);
-app.use('/api/elevator-records', requireCompanyContext, requireSubscriptionAccess, require('./routes/elevator-records'));
+app.use('/api/elevator-records', requireCompanyContext, requireSubscriptionAccess, requireFeature('logbook'), require('./routes/elevator-records'));
 // logbook (GET only) before the elevators router: /api/elevators/:id/logbook[/pdf]
 app.use('/api/elevators', requireCompanyContext, requireSubscriptionAccess, require('./routes/elevator-logbook'));
 app.use('/api/elevators', requireCompanyContext, requireSubscriptionAccess, elevatorsRouter);
@@ -539,8 +541,8 @@ app.use('/api/signup', signupRouter);
 app.use('/api/email-verification', require('./routes/email-verification'));
 app.use('/api/legal', require('./routes/legal'));
 app.use('/api/work-orders', requireCompanyContext, requireSubscriptionAccess, workOrdersRouter);
-app.use('/api/work-order-recurrences', requireCompanyContext, requireSubscriptionAccess, require('./routes/work-order-recurrences'));
-app.use('/api/calendar', requireCompanyContext, requireSubscriptionAccess, require('./routes/calendar'));
+app.use('/api/work-order-recurrences', requireCompanyContext, requireSubscriptionAccess, requireFeature('recurring_orders'), require('./routes/work-order-recurrences'));
+app.use('/api/calendar', requireCompanyContext, requireSubscriptionAccess, requireFeature('recurring_orders'), require('./routes/calendar'));
 app.use('/api/export', requireCompanyContext, requireSubscriptionAccess, exportRouter);
 app.use('/api/vehicles', requireCompanyContext, requireSubscriptionAccess, vehiclesRouter);
 app.use('/api/rms-overview', requireCompanyContext, requireSubscriptionAccess, rmsOverviewRouter);

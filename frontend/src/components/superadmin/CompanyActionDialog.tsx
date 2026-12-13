@@ -45,6 +45,7 @@ export default function CompanyActionDialog({ company, action, onClose, onDone }
 
 function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> & { action: CompanyAction }) {
   const { t } = useTranslation('superadmin')
+  const { t: tPlans } = useTranslation('plans')
   const sub = company.subscription
   const [reason, setReason] = useState('')
   const [password, setPassword] = useState('')
@@ -209,9 +210,16 @@ function DialogBody({ company, action, onClose, onDone }: Omit<Props, 'action'> 
                 <label htmlFor="sa-plan" className={LABEL_CLASS}>{t('companyDetail.fields.plan')}</label>
                 <select id="sa-plan" className={SELECT_CLASS} value={planCode} onChange={(e) => setPlanCode(e.target.value)}>
                   {company.plans.map((plan) => (
-                    <option key={plan.code} value={plan.code}>{plan.name}</option>
+                    <option key={plan.code} value={plan.code}>
+                      {plan.name}{plan.price_cents != null ? ` · ${(plan.price_cents / 100).toFixed(0)} €` : ''}{plan.elevator_limit != null ? ` · ${plan.elevator_limit}` : ' · ∞'}
+                    </option>
                   ))}
                 </select>
+                {(() => {
+                  const chosen = company.plans.find((plan) => plan.code === planCode)
+                  const list = (chosen?.features ?? []).map((feature) => tPlans(`features.${feature}`, { defaultValue: feature })).join(', ')
+                  return list ? <p className="text-xs text-zinc-500" data-testid="sa-plan-features">{tPlans('includes')}: {list}</p> : null
+                })()}
               </div>
               <div className="space-y-1.5">
                 <label htmlFor="sa-status" className={LABEL_CLASS}>{t('companyDetail.fields.statusAfter')}</label>

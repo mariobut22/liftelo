@@ -6,6 +6,7 @@ import { locationTypeLabel } from '../../../lib/locationAddress'
 import { rmsFrequencyLabel } from '../../../lib/rmsFrequency'
 import ShareLinkCard from '../ShareLinkCard'
 import type { LocationAssignee } from '../../../types/location'
+import FeatureGate from '../../billing/FeatureGate'
 import AssigneeSection from './AssigneeSection'
 import { InfoRow, Section } from './ProfileParts'
 
@@ -63,7 +64,7 @@ function InfoPanel({ location, locationId, isAdmin, onEdit }: { location: Locati
           <InfoRow label={t('common:labels.comment')}>{location.notes || '—'}</InfoRow>
         </dl>
       </Section>
-      {isAdmin ? <ShareLinkCard locationId={locationId} /> : null}
+      {isAdmin ? <FeatureGate feature="share_link" mode="compact"><ShareLinkCard locationId={locationId} /></FeatureGate> : null}
     </div>
   )
 }

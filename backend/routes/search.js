@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const { isCompanyAdmin } = require('../utils/membership');
+const { companyHasFeature } = require('../utils/planFeatures');
 const { hasWarrantiesTable, todayYmd, SELECT_SQL, serialize } = require('../utils/warranties');
 const { hasElevatorRecordsTable, SELECT_SQL: RECORD_SELECT_SQL, serialize: serializeRecord } = require('../utils/elevatorRecords');
 
@@ -98,7 +99,9 @@ router.get('/', async (req, res) => {
 
     // Warranties (title / supplier / document no.; same read rules as everyone: all roles; voided ones are hidden)
     let warranties = [];
-    if (await hasWarrantiesTable()) {
+    // plan gate: warranties / logbook records are Standard+ (no results otherwise; data is kept)
+    const [hasWarrantyFeature, hasLogbookFeature] = await Promise.all([companyHasFeature(companyId, 'warranties'), companyHasFeature(companyId, 'logbook')]);
+    if (hasWarrantyFeature && await hasWarrantiesTable()) {
       const today = todayYmd();
       const [warrantyRows] = await db.query(
         `${SELECT_SQL}
@@ -117,7 +120,7 @@ router.get('/', async (req, res) => {
 
     // Elevator records of the service logbook (title / identifier / inspector / document no.; all roles; removed ones are hidden)
     let records = [];
-    if (await hasElevatorRecordsTable()) {
+    if (hasLogbookFeature && await hasElevatorRecordsTable()) {
       const today = todayYmd();
       const [recordRows] = await db.query(
         `${RECORD_SELECT_SQL}

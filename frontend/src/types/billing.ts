@@ -13,6 +13,13 @@ export type BillingPlan = {
   stripe_price_id?: string | null
   /** from GET /api/billing/plans: online checkout works for this plan (price id set and Stripe configured) */
   checkout_available?: boolean
+  /** a yearly Stripe price exists (yearly = 10 monthly instalments) */
+  checkout_yearly_available?: boolean
+  /** false = by agreement (Enterprise): "Contact us", price_cents is only informational ("from") */
+  self_serve?: boolean
+  yearly_price_cents?: number | null
+  /** feature keys included in the plan */
+  features?: string[]
 }
 
 export type CompanySubscription = {
@@ -33,6 +40,9 @@ export type CompanySubscription = {
 
 export type BillingCurrent = {
   company_id: number
+  /** plan features of the company (all true during the trial) and the cheapest plan that has each */
+  features?: Record<string, boolean>
+  feature_min_plan?: Record<string, string>
   access?: { locked: boolean; reason: 'trial_expired' | 'subscription_inactive' | null }
   subscription: CompanySubscription | null
   usage: {

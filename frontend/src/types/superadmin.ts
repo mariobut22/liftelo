@@ -129,6 +129,8 @@ export interface SuperadminPlanOption {
   technician_limit: number | null
   elevator_limit?: number | null
   trial_days: number
+  /** feature keys included in the plan (utils/planFeatures.js) */
+  features?: string[]
 }
 
 export interface SuperadminCompanyDetail extends SuperadminCompanyRow {

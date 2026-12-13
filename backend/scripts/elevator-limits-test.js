@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * Elevator limit per plan (starter 50 / pro 200 / corporate unlimited) against a THROWAWAY MySQL/MariaDB.
+ * Elevator limit per plan (legacy rows starter 50 / pro 200 / corporate unlimited are used as fixtures; the active plans are start 100 / standard 250 / premium 600 / enterprise unlimited, see plans-test.js) against a THROWAWAY MySQL/MariaDB.
  * Same setup/refusal rules as superadmin-actions-test.js (database "tt" / "*_test" on localhost, FRESH database, all migrations
  * applied incl. 20261202_plan_elevator_limit.sql). Mounts the real routers (locations, import, billing, superadmin) in a tiny
  * express app with a fake session (headers x-uid / x-company).
@@ -207,9 +207,9 @@ const PW = 'Sup3rSecret!pw';
   check('billing/current corporate unlimited', r.body.usage.elevator_unlimited === true && r.body.usage.elevator_limit === null && r.body.usage.can_add_elevator === true);
   r = await call('GET', '/api/billing/plans', { uid: 201, company: 101 });
   const pl = Object.fromEntries((r.body || []).map((p) => [p.code, p.elevator_limit]));
-  check('billing/plans lists elevator_limit per plan', pl.starter === 50 && pl.pro === 200 && pl.corporate === null, JSON.stringify(pl));
+  check('billing/plans lists elevator_limit per plan', pl.start === 100 && pl.standard === 250 && pl.premium === 600 && pl.enterprise === null && pl.starter === undefined, JSON.stringify(pl)); // active plans only (legacy rows are inactive)
   r = await call('GET', '/api/superadmin/companies/104', { uid: 206 });
-  check('superadmin detail shows elevator_usage + plan limits', r.status === 200 && r.body.elevator_usage.used === 50 && r.body.elevator_usage.limit === 50 && r.body.plans.find((p) => p.code === 'pro').elevator_limit === 200, JSON.stringify(r.body?.elevator_usage));
+  check('superadmin detail shows elevator_usage + plan limits', r.status === 200 && r.body.elevator_usage.used === 50 && r.body.elevator_usage.limit === 50 && r.body.plans.find((p) => p.code === 'standard').elevator_limit === 250, JSON.stringify(r.body?.elevator_usage));
 
   // ---- 8. tenant isolation ----
   r = await add(201, 101, locB, 'X1');

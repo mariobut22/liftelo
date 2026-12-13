@@ -3,7 +3,7 @@
 Jednostranični statički sajt za `liftelo.app` (HR + EN): bez frameworka, builda, backenda, kolačića i vanjskih zahtjeva.
 
 - `index.html` (sadržaj; HR u markupu, EN u atributima `data-en`, `data-en-alt`, `data-en-aria`), `site.css`, `site.js` (prekidač jezika, mailto CTA, strelice galerije), `favicon.svg`, `fonts/` (Inter), `img/` (5 WebP snimki ekrana po jeziku + `og.jpg`), `robots.txt`, `sitemap.xml`.
-- **CTA (jedno mjesto):** blok "CTA CONTROL BLOCK" na vrhu `site.js`. Svi primarni gumbi (zaglavlje, hero, planovi, završni pojas) čitaju ga. Sada `CTA_MODE = 'signup'` = "Započnite 14 dana besplatno" -> app.liftelo.app/register (stari "Zatražite rani pristup" -> `mailto:` na `CONTACT_EMAIL` (placeholder `info@liftelo.app`, Mario potvrđuje). Kad se otvori javna prijava: promijeni JEDNU liniju u `var CTA_MODE = 'signup';` -> "Započnite 14 dana besplatno" -> https://app.liftelo.app/register (bilješke o "javna prijava još nije otvorena" i mail-link se tada sami skrivaju).
+- **CTA (jedno mjesto):** blok "CTA CONTROL BLOCK" na vrhu `site.js`. Svi primarni gumbi (zaglavlje, hero, planovi, završni pojas) vode na https://app.liftelo.app/register: "Registriraj se – 14 dana besplatno" / "Sign up – 14 days free" (kratko "Registriraj se" / "Sign up" u zaglavlju i karticama planova, atribut `data-cta-short`). Javna prijava je otvorena; nema moda "rani pristup".
 - **Cijene** u `index.html` (sekcija Planovi) moraju odgovarati `docs/business/pricing.md`.
 - Lokalni pregled: `cd website && python3 -m http.server 8080` (vidi `PREVIEW.md`).
 

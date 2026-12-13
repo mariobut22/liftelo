@@ -21,6 +21,7 @@ import FaultsPanel from '../components/locations/profile/FaultsPanel'
 import HistoryPanel from '../components/locations/profile/HistoryPanel'
 import InfoPanel from '../components/locations/profile/InfoPanel'
 import WarrantiesPanel from '../components/warranties/WarrantiesPanel'
+import FeatureGate from '../components/billing/FeatureGate'
 import { ElevatorFormDialog, EditLocationDialog } from '../components/locations/profile/ProfileDialogs'
 import { RmsStatusBadge } from '../components/locations/profile/ProfileParts'
 import {
@@ -380,6 +381,7 @@ function LocationDetailPage() {
         ) : null}
         {activeTab === 'faults' ? <FaultsPanel locationId={locationId} elevators={elevatorList} faults={faults} /> : null}
         {activeTab === 'warranties' ? (
+          <FeatureGate feature="warranties">
           <WarrantiesPanel
             locationId={locationId}
             elevators={elevatorList}
@@ -388,6 +390,7 @@ function LocationDetailPage() {
             isAdmin={isAdmin}
             highlightId={highlightWarrantyId}
           />
+          </FeatureGate>
         ) : null}
         {activeTab === 'history' ? (
           <HistoryPanel monthlyRows={monthlyRows} rmsList={sortedRms} interventions={interventions ?? []} onPhotos={setPhotosForIntervention} />

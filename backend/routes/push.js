@@ -1,6 +1,8 @@
 const express = require('express');
 const db = require('../db');
 const { isPushEnabled, getPublicKey, pushToUsers, endpointHash } = require('../utils/push');
+const { companyHasFeature, notInPlanBody } = require('../utils/planFeatures');
+const { ensureCompanySubscription } = require('../utils/subscriptions');
 const { translate } = require('../utils/i18n/translate');
 const { getRecipientLanguage } = require('../utils/i18n/getResolvedLanguage');
 
@@ -28,10 +30,30 @@ const isEndpoint = (value) => {
 const isKey = (value) => typeof value === 'string' && value.length > 0 && value.length <= 255 && BASE64URL.test(value);
 
 // { enabled, public_key }: the UI hides the whole feature when enabled is false
-router.get('/config', (req, res) => {
+// plan_locked: the server has push, but the company plan does not include it (UI shows "Available from <plan>")
+router.get('/config', async (req, res) => {
   const enabled = isPushEnabled();
-  res.json({ enabled, public_key: enabled ? getPublicKey() : null });
+  try {
+    const allowed = await companyHasFeature(req.companyId, 'push');
+    return res.json({ enabled: enabled && allowed, public_key: enabled && allowed ? getPublicKey() : null, plan_locked: enabled && !allowed, required_plan: allowed ? null : 'standard' });
+  } catch (err) {
+    console.error('Push config failed:', err.code || err.message);
+    return res.status(500).json({ error: 'Database error' });
+  }
 });
+
+// subscribe / test need the plan feature (unsubscribe stays possible)
+const requirePushInPlan = async (req, res, next) => {
+  try {
+    const subscription = await ensureCompanySubscription(req.companyId);
+    if (await companyHasFeature(req.companyId, 'push')) return next();
+    return res.status(403).json(notInPlanBody('push', subscription));
+  } catch (err) {
+    console.error('Push plan check failed:', err.code || err.message);
+    return res.status(500).json({ error: 'Database error' });
+  }
+};
+router.use(['/subscribe', '/test'], (req, res, next) => (req.method === 'POST' ? requirePushInPlan(req, res, next) : next()));
 
 router.post('/subscribe', async (req, res) => {
   const userId = req.session?.user_id;

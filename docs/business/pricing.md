@@ -1,8 +1,8 @@
 # Liftelo – cijene i planovi
 
-Izvor: tablica `subscription_plans` (staging). Odluke o cijenama donosi Mario; agent `business` samo predlaže. Zadnje ažuriranje: 2026-12-01 (nove cijene).
+Izvor: tablica `subscription_plans`. Odluke o cijenama donosi Mario; agent `business` samo predlaže. Zadnje ažuriranje: 2026-12-11 (novi cjenik IMPLEMENTIRAN u aplikaciji, vidi odjeljak "KONAČNI cjenik"; tablica odmah ispod je STARI cjenik 149/299/649, povijesni).
 
-| Plan | Šifra | Cijena (EUR / mjesec, **bez PDV-a**) | Admini | Serviseri | Dizala | Trial |
+| Plan (STARI, do 2026-12-11) | Šifra | Cijena (EUR / mjesec, **bez PDV-a**) | Admini | Serviseri | Dizala | Trial |
 |---|---|---|---|---|---|---|
 | Starter | `starter` | 149 | 1 | 2 | do 50 | 14 dana |
 | Pro | `pro` | 299 | 2 | 5 | do 200 | 14 dana |
@@ -18,7 +18,7 @@ Izvor: tablica `subscription_plans` (staging). Odluke o cijenama donosi Mario; a
 - Povijesno (2026-11-02, Mario, varijanta C): varijanta C "agresivno": 79 / 179 / 399 € i trial 14 dana (obrazloženje i usporedba u `pricing-analysis.md`). Po osobi kad je paket pun: Starter ~26 €, Pro ~26 €, Corporate ~27 € na 15 ljudi. Ranije istog dana: 29 / 59 / 119 € i trial 7 dana.
 - Povijesno: prije 2026-11-02 Starter je bio besplatan s 3 mjesta, a Pro 29 € s 10 mjesta (trial 14 dana).
 
-## KONAČNI cjenik (odluka Marija 2026-12-09; još NIJE implementirano u aplikaciji)
+## KONAČNI cjenik (odluka Marija 2026-12-09; IMPLEMENTIRANO u aplikaciji 2026-12-11, migracija `20261211_new_pricing_plans.sql`)
 Povod: razgovor s firmom od 121 dizala (600 EUR previše, "do 50 dizala" nerealan; jedan serviser pokriva ~80-110 dizala), pregled konkurencije (UPLIO 49/149/299 USD, ostali bez javne cijene), lead liste (`leads-*.md`). Mario: "presjeći" - cijene se NE mijenjaju dok ne bude 10 pravih kupaca koji plaćaju; tada se pregledaju na temelju podataka. Povijest prijedloga: `pricing-proposal-2026-12.md`.
 
 | Paket | Dizala | EUR/mj (bez PDV-a) |
@@ -36,4 +36,4 @@ Svi paketi: neograničeni korisnici i pregledavatelji, 14 dana probno bez kartic
 - **Premium (+):** javna stranica za upravitelja zgrade (share link) s logom firme, revizijski dnevnik (ekran "povijest radnji" za admina; zapis u pozadini već postoji) i detaljnije uloge (planirano, nije izgrađeno), prioritetna podrška, rani pristup novim funkcijama (beta) i utjecaj na prioritete. Buduće funkcije samo u višim paketima: mjesečni izvještaj upravitelju, analitika kvarova, rezervni dijelovi.
 - **Enterprise (+):** više poslovnica, API i izvoz, besplatno uvođenje s uvozom podataka, izravan kontakt.
 - **Izbačeno/odgođeno:** vlastiti PDF predložak, Slack obavijesti za klijente (danas samo Marijin interni Slack s hardkodiranim webhookovima, rizik tajni u kodu), vlastita domena. White-label (brend + domena na našoj platformi) je ideja za budućnost, tek kad se pojavi platežna firma; strogo standardan paket, bez posebnih funkcija. Model "jednokratna prodaja + posebne izmjene" odbačen.
-- **Implementacija (kasnije):** feature flagovi po planu + limit dizala po planu (`elevator_limit`); novi plan-kodovi i migracija `subscription_plans` + Stripe price ID-ovi (env); web i brošura tek nakon implementacije. Trenutni plan-limiti u tablici gore (starter/pro/corporate) ostaju na snazi dok se to ne napravi.
+- **Implementacija (2026-12-11, gotovo):** plan-kodovi `start`, `standard`, `premium`, `enterprise` (migracija `20261211_new_pricing_plans.sql`, produkcijski paket `docs/production-migrations-2026-12i.sql`, workflow opcija `release_2026_12i`); limit dizala 100 / 250 / 600 / neograničeno (`elevator_limit`); korisnici i pregledavatelji neograničeni (`admin_limit`/`technician_limit` NULL); feature flagovi po paketu u kodu (`backend/utils/planFeatures.js`, `docs/infrastructure.md` §35): servisna knjižica, jamstva, ponavljajući nalozi + kalendar i push od Standarda, share link od Premiuma; trial = sve funkcije; Enterprise nije self-serve ("Kontaktirajte nas", `price_cents` 29900 samo informativno); godišnje plaćanje = 10 x mjesečno (zasebni Stripe price ID `stripe_price_id_yearly`). Stari planovi starter/pro/corporate su neaktivni, pretplate premještene starter->start, pro->standard, corporate->enterprise. **Još nije izgrađeno:** ekran revizijskog dnevnika, detaljne uloge, prioritetna podrška, beta pristup, mjesečni izvještaj upravitelju, analitika kvarova, rezervni dijelovi (Premium, samo opis); Stripe proizvodi/cijene još nisu kreirani (koraci: infrastructure §12). Web i brošura prate cijene ručno (drugi agent).

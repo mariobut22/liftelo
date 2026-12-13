@@ -5,6 +5,7 @@
 // `today=YYYY-MM-DD` is honoured only when NODE_ENV === 'test'.
 const express = require('express');
 const router = express.Router();
+const { requireFeature } = require('../utils/planFeatures');
 const { getCompanyRole } = require('../utils/membership');
 const { todayYmd, parseYmd } = require('../utils/warranties');
 const { loadLogbook } = require('../utils/elevatorLogbook');
@@ -18,7 +19,7 @@ const toId = (value) => {
 const todayFor = (req) => (process.env.NODE_ENV === 'test' && parseYmd(String(req.query.today || '')) ? String(req.query.today) : todayYmd());
 const notFound = (res) => res.status(404).json({ error: 'Elevator not found', code: 'elevator_not_found' });
 
-router.get('/:id/logbook', async (req, res) => {
+router.get('/:id/logbook', requireFeature('logbook'), async (req, res) => {
   const companyId = req.companyId;
   const id = toId(req.params.id);
   if (!companyId) return res.status(400).json({ error: 'Company context required', code: 'invalid_request' });
@@ -38,7 +39,7 @@ router.get('/:id/logbook', async (req, res) => {
   }
 });
 
-router.get('/:id/logbook/pdf{/:name}', async (req, res) => {
+router.get('/:id/logbook/pdf{/:name}', requireFeature('logbook'), async (req, res) => {
   const companyId = req.companyId;
   const id = toId(req.params.id);
   if (!companyId) return res.status(400).json({ error: 'Company context required', code: 'invalid_request' });

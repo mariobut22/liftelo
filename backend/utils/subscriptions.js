@@ -72,15 +72,18 @@ const ensureCompanySubscription = async (companyId) => {
     return existing;
   }
 
+  // New companies start a trial on the entry plan: `start` (since 2026-12-11); before migration 20261211_new_pricing_plans.sql
+  // the legacy `starter` plan is used. During the trial ALL features are available (utils/planFeatures.js).
   const [[starterPlan]] = await db.query(
     `SELECT id, trial_days
      FROM subscription_plans
-     WHERE code = 'starter'
+     WHERE code IN ('start', 'starter')
+     ORDER BY (code = 'start') DESC, id ASC
      LIMIT 1`
   );
 
   if (!starterPlan) {
-    throw new Error('Starter plan is missing');
+    throw new Error('Start plan is missing');
   }
 
   const trialDays = Number(starterPlan.trial_days) > 0 ? Number(starterPlan.trial_days) : 14;

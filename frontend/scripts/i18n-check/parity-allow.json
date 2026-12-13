@@ -1,6 +1,10 @@
 {
   "_comment": "Identical en/hr values that are legitimately the same in both languages. Each entry needs a reason.",
   "identical": [
+    { "value": "Start", "reason": "Plan name (brand term, same in both languages)" },
+    { "value": "Standard", "reason": "Plan name (brand term, same in both languages)" },
+    { "value": "Premium", "reason": "Plan name (brand term, same in both languages)" },
+    { "value": "Enterprise", "reason": "Plan name (brand term, same in both languages)" },
     { "value": "Liftelo", "reason": "Brand name" },
     { "value": "Excel", "reason": "Product name (welcome questionnaire option)" },
     { "value": "Google", "reason": "Brand name (welcome questionnaire option)" },

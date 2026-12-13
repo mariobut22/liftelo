@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Elevator limit per subscription plan (decision 2026-12-01: starter 50, pro 200, corporate unlimited).
+ * Elevator limit per subscription plan (since 2026-12-11: start 100, standard 250, premium 600, enterprise unlimited; earlier starter 50, pro 200, corporate unlimited).
  *   effective limit = company_subscriptions.elevator_limit_override ?? subscription_plans.elevator_limit; NULL = unlimited.
  * Only live units count (elevators and escalators; they are hard-deleted, so every row of the company is live). Grandfathering: a company that is
  * already over its limit keeps its elevators, it simply cannot add more (remaining = 0). Nothing is ever deleted or locked here.

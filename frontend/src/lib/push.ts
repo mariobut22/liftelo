@@ -7,7 +7,7 @@ import { isIos, isStandalone } from './pwa'
  * The service worker (sw/sw.js) shows the notification and opens the link on tap.
  */
 
-export type PushConfig = { enabled: boolean; public_key: string | null }
+export type PushConfig = { enabled: boolean; public_key: string | null; plan_locked?: boolean; required_plan?: string | null }
 
 export type PushSupport = 'supported' | 'unsupported' | 'ios_needs_install'
 

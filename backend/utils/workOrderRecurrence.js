@@ -9,6 +9,7 @@
 // Generated work orders are NORMAL work orders (status open, issued today, due = occurrence date) + the usual assignment
 // notification (createNotification, same mechanism as POST /api/work-orders).
 const db = require('../db');
+const { companyHasFeature } = require('./planFeatures');
 const { createNotification } = require('./createNotification');
 
 const FREQUENCIES = { monthly: 1, quarterly: 3, semiannual: 6, yearly: 12 };
@@ -165,6 +166,7 @@ async function ensureRecurringWorkOrders(companyId, now = new Date()) {
   let conn;
   try {
     if (!(await hasRecurrenceTables())) return 0;
+    if (!(await companyHasFeature(companyId, 'recurring_orders'))) return 0; // plan gate: templates are kept, nothing is generated
     const today = todayYmd(now);
     const from = addDays(today, -CATCH_UP_DAYS);
     const to = addDays(today, LEAD_DAYS);
