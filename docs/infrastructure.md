@@ -81,7 +81,7 @@ Backend (`backend/.env`, učitava se i `.env.production` preko `.env`; `.env*` n
 - Jezgra: `SESSION_SECRET` (obavezno), `SESSION_MAX_AGE_DAYS` (opcionalno, zadano 90), `PORT`, `NODE_ENV`, `APP_URL`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
 - Email: `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `EMAIL_WORKER_ENABLED`
 - OAuth: `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI`, `APPLE_OAUTH_CLIENT_ID`, `APPLE_OAUTH_CLIENT_SECRET`, `APPLE_OAUTH_REDIRECT_URI`, `OAUTH_ALLOWED_APP_ORIGINS`
-- Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`
+- Stripe: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (produkcija: GitHub secrets `PROD_ENV_STRIPE_SECRET_KEY` / `PROD_ENV_STRIPE_WEBHOOK_SECRET` + workflow `production-env`, od 2026-12-13)
 - Javna registracija (od 2026-11-29, §22): `REQUIRE_EMAIL_VERIFICATION` (SAMO `true`/`1` uključuje; zadano ISKLJUČENO), `SIGNUP_MAX_PER_IP_PER_HOUR` (zadano 5), `SIGNUP_MAX_ATTEMPTS_PER_IP_PER_HOUR` (30), `SIGNUP_MAX_PER_10_MIN_GLOBAL` (40); uz `APP_URL` (link u e-mailu) i `SMTP_*` + `EMAIL_WORKER_ENABLED`
 - Feature flag: `MULTI_COMPANY_ENABLED` (`true` = uključi višefirmski rad; zadano isključeno)
 - Web Push (opcionalno; bez sva tri je push ISKLJUČEN i UI skriven): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (`mailto:...` ili `https://...`). Ključeve generira `node backend/scripts/generate-vapid-keys.js` (ispis u konzolu, ništa se ne sprema); na staging idu kao GitHub secrets `STAGING_ENV_VAPID_PUBLIC_KEY`, `STAGING_ENV_VAPID_PRIVATE_KEY`, `STAGING_ENV_VAPID_SUBJECT` + workflow `staging-env`. Promjena para poništava sve postojeće pretplate.

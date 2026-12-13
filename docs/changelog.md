@@ -3,6 +3,10 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-13 – production-env: dopuštene varijable STRIPE_SECRET_KEY i STRIPE_WEBHOOK_SECRET
+- **Tko:** glavna sesija · Mario ima novi Stripe račun (TECHNIQUE d.o.o.). Allow-lista workflowa `production-env` proširena imenima `STRIPE_SECRET_KEY` i `STRIPE_WEBHOOK_SECRET` (GitHub secrets `PROD_ENV_STRIPE_SECRET_KEY`, `PROD_ENV_STRIPE_WEBHOOK_SECRET`). Vrijednosti nikad u chat/git.
+- **Koraci (Mario):** upisati oba secreta, pokrenuti `production-env` (confirm `UPISI NA PRODUKCIJU`); ID-evi cijena (`price_...`, nisu tajni) idu meni, upisujem ih u `subscription_plans.stripe_price_id` / `stripe_price_id_yearly`.
+
 ## 2026-12-12 – Pravni subjekt promijenjen: TECHNIQUE d.o.o. (umjesto AS GROUP ADRIA d.o.o.)
 - **Tko:** glavna sesija · Mario: pružatelj usluge je od sada **TECHNIQUE d.o.o., Kvaternikova 62, 51000 Rijeka, OIB 20798334450**.
 - **Promijenjeno:** sve javne pravne stranice u `website/` (Privatnost, Uvjeti, DPA, Podizvršitelji; HR+EN; verzija 1.2, stupa na snagu 12. 12. 2026.) te `docs/infrastructure.md`, `decisions.md`, `release-checklist.md`, `business/email-provider.md`. Povijesni unosi changeloga ostaju.
