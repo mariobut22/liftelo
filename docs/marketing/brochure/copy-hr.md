@@ -91,7 +91,7 @@ I još: uvoz zgrada i dizala iz Excela, kalendar i ponavljajući radni nalozi, H
 Jednostavni paketi. Prema broju dizala.
 
 **Podnaslov:**
-Cijene su mjesečne i izražene **bez PDV-a**. **Beta: besplatno za sve** – cijene vrijede nakon bete, a tijekom bete ništa se ne naplaćuje.
+Cijene su mjesečne i izražene **bez PDV-a**. 
 
 ### Start
 **39 € mjesečno, bez PDV-a**
@@ -128,11 +128,11 @@ Cijene su mjesečne i izražene **bez PDV-a**. **Beta: besplatno za sve** – ci
 
 **U svakom paketu neograničeno:** lokacije, RMS servisi, intervencije, radni nalozi, projekti, vozila i PDF izvještaji. Broj korisnika i pregledavatelja nije ograničen. Godišnje plaćanje = 10 mjesečnih rata.
 
-**Beta (uz svaki paket oznaka "Beta: besplatno"):**
-Beta verzija: besplatno, bez kartice. Koristite sve funkcije sa svojim timom. Naplata počinje tek nakon najave najmanje 30 dana unaprijed, i tek kad sami odaberete plaćeni paket. Podatke možete izvesti u svakom trenutku.
+**Sitna napomena u podnožju (nije istaknuta):**
+Tijekom uvodnog beta razdoblja Liftelo je besplatan; naplata počinje tek nakon najave najmanje 30 dana unaprijed. Bez kartice, bez obveze.
 
 **Poziv na akciju (gumb):**
-Registriraj se – besplatno u beti
+Registriraj se
 
 **Pojašnjenje uz gumb:**
 Registracija na app.liftelo.app, bez kartice i bez obveze. Pitanja? Pišite nam.
@@ -147,8 +147,8 @@ Web: liftelo.app
 
 1. **Cijene u brošuri (bez PDV-a):** Start 39 €, Standard 89 €, Premium 179 €, Enterprise od 299 € mjesečno (do 100 / 250 / 600 / 600+ dizala; neograničen broj korisnika). Iz `pricing.md` (konačni cjenik, 2026-12-11). Treba li navesti i iznos s PDV-om? Zasad ne.
 2. **Kontakt:** `info@liftelo.app` je placeholder. Potvrdite pravu adresu (mora odgovarati `CONTACT_EMAIL` na sajtu). Telefon nije naveden.
-3. **CTA tekst:** "Registriraj se – besplatno u beti" (isti kao na sajtu).
-4. **Beta (odluka 2026-12-19):** cijene su vidljive, ali tijekom bete je sve besplatno i bez kartice; naplata tek nakon najave 30 dana unaprijed. Brošura ne navodi firmu ni OIB (pravni subjekt još ne postoji).
+3. **CTA tekst:** "Registriraj se" (isti kao na sajtu).
+4. **Beta (odluka 2026-12-19, ublaženo):** beta nije istaknuta, samo sitna napomena uz cijene; cijene su redovni cjenik. Brošura ne navodi firmu ni OIB (pravni subjekt još ne postoji).
 5. **PREVIEW.md:** cijene usklađene s novim cjenikom (2026-12-11).
 6. **Tvrdnje koje stoje na dokumentima:** QR skeniranje, rad bez signala (šalje se kad je aplikacija otvorena), kvarovi do zatvaranja, crno-bijeli PDF s hashom i zaključavanjem nakon potpisa, HR/EN PDF, servisna knjižica s rokovima i PDF-om, obavijest 30 dana prije isteka zapisa. Nema certifikata, usklađenosti, brojki ušteda, referenci ni imena kupaca.
 7. **Dizajneru:** snimke moraju biti iz prave aplikacije s izmišljenim podacima; jedna snimka (PDF izvještaj) se generira iz aplikacije, ne s sajta.
