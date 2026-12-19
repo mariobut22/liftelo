@@ -424,11 +424,5 @@
     "unit": "Unit",
     "units": "Units",
     "elevatorsAndEscalators": "Elevators and escalators"
-  },
-  "beta": {
-    "badge": "Beta",
-    "badgeTitle": "Liftelo is in beta: everything is free",
-    "banner": "Liftelo is in beta: you can use all features for free. Billing starts only after an announcement at least 30 days in advance.",
-    "dismiss": "Close"
   }
 }

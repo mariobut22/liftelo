@@ -224,10 +224,7 @@ function Settings() {
         </div>
 
         {betaOn ? (
-          <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-4" data-testid="beta-billing-notice">
-            <p className="text-sm font-semibold text-emerald-900">{t('settings:billing.betaFreeTitle')}</p>
-            <p className="mt-1 text-sm text-emerald-800">{t('settings:billing.betaFreeBody')}</p>
-          </div>
+          <p className="mb-4 text-xs text-zinc-500" data-testid="beta-billing-notice">{t('settings:billing.betaFreeBody')}</p>
         ) : null}
 
         {billing?.access?.locked && !betaOn ? (
@@ -401,10 +398,7 @@ function Settings() {
                           {t('plans:contactUs')}
                         </a>
                       ) : betaOn ? (
-                        <p
-                          data-testid={`plan-beta-free-${plan.code}`}
-                          className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-center text-sm font-medium text-emerald-800"
-                        >
+                        <p data-testid={`plan-beta-free-${plan.code}`} className="py-2 text-center text-sm text-zinc-500">
                           {t('settings:billing.betaFreeShort')}
                         </p>
                       ) : (

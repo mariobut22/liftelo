@@ -39,8 +39,6 @@ import {
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu'
 import { Avatar } from '../components/ui/avatar'
-import BetaBadge from '../components/beta/BetaBadge'
-import BetaBanner from '../components/beta/BetaBanner'
 import useBetaMode from '../hooks/useBetaMode'
 import { LogoLockupLight, LogoMarkDark, LogoMarkLight } from '../components/Logo'
 import NotificationBell from '../components/notifications/NotificationBell'
@@ -523,7 +521,7 @@ function AppLayout() {
       >
         <div className="flex items-center justify-between">
           <Link to={homePath} data-testid="logo-home-link" aria-label={t('nav:items.home')} className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400">
-            {collapsed ? <LogoMarkLight className="h-9 w-9 scale-[1.4]" /> : <><LogoLockupLight className="h-9 w-auto" /><BetaBadge /></>}
+            {collapsed ? <LogoMarkLight className="h-9 w-9 scale-[1.4]" /> : <><LogoLockupLight className="h-9 w-auto" /></>}
           </Link>
           <button
             type="button"
@@ -552,7 +550,7 @@ function AppLayout() {
             <div className="flex items-center justify-between">
               <Link to={homePath} onClick={() => setMobileNavOpen(false)} data-testid="logo-home-link-drawer" aria-label={t('nav:items.home')} className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400">
                 <LogoLockupLight className="h-9 w-auto" />
-                <BetaBadge />
+                
               </Link>
               <button
                 type="button"
@@ -589,7 +587,6 @@ function AppLayout() {
             >
               <LogoMarkDark className="h-8 w-8" />
             </Link>
-            <BetaBadge className="lg:hidden" />
             <div className="hidden min-w-0 sm:block">
               <p className="hidden text-xs font-medium uppercase tracking-wide text-zinc-400 sm:block">{t('nav:header.dashboard')}</p>
               <p className="truncate text-sm font-semibold text-zinc-900">{breadcrumb}</p>
@@ -763,7 +760,6 @@ function AppLayout() {
 
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 pb-24 transition-opacity sm:p-8 sm:pb-8 duration-200 ease-out min-w-0">
           <EmailVerificationBanner />
-          <BetaBanner />
           {billingBanner ? (
             <div className={`mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm ${billingBanner.className}`}>
               <span>{billingBanner.text}</span>

@@ -94,6 +94,6 @@
     "body": "Your free trial has started and runs until {{date}}. No card needed. Start by adding your locations and elevators below.",
     "bodyNoDate": "Your free trial has started. No card needed. Start by adding your locations and elevators below.",
     "dismiss": "Got it",
-    "bodyBeta": "Liftelo is in beta, so everything is free to use. Start by adding your locations and elevators below."
+    "bodyBeta": "Start by adding your locations and elevators below."
   }
 }

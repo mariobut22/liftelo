@@ -424,11 +424,5 @@
     "unit": "Uređaj",
     "units": "Uređaji",
     "elevatorsAndEscalators": "Dizala i eskalatori"
-  },
-  "beta": {
-    "badge": "Beta",
-    "badgeTitle": "Liftelo je u beta verziji: sve je besplatno",
-    "banner": "Liftelo je u beta verziji: sve funkcije koristite besplatno. Naplata počinje tek nakon najave najmanje 30 dana unaprijed.",
-    "dismiss": "Zatvori"
   }
 }
