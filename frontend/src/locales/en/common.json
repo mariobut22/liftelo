@@ -424,5 +424,11 @@
     "unit": "Unit",
     "units": "Units",
     "elevatorsAndEscalators": "Elevators and escalators"
+  },
+  "beta": {
+    "badge": "Beta",
+    "title": "Liftelo is in beta",
+    "text": "Liftelo is currently in beta. All plans are unlocked and you can use them freely. Billing starts only after an announcement at least 30 days in advance, according to the published price list.",
+    "pricingLink": "View price list"
   }
 }
