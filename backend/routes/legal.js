@@ -1,6 +1,7 @@
 const express = require('express');
 const { getAcceptanceStatus, getRawAcceptanceStatus, recordAcceptances, isAcceptanceEnabled, LEGAL_DOCUMENTS } = require('../utils/legal');
 const { logAudit } = require('../utils/auditLog');
+const { isBetaMode } = require('../utils/features');
 
 // Mounted WITHOUT requireSubscriptionAccess (a locked workspace must still be able to accept) and without a company
 // context (any signed-in user, also a superadmin without a company). Enforcement is in the UI; the server only records.
@@ -33,7 +34,7 @@ router.get('/config', (req, res) => {
     return res.status(429).json({ error: 'Too many requests', code: 'too_many_attempts' });
   }
   res.set('Cache-Control', 'public, max-age=60');
-  return res.json({ acceptance_enabled: isAcceptanceEnabled() });
+  return res.json({ acceptance_enabled: isAcceptanceEnabled(), beta: isBetaMode() });
 });
 
 // What the signed-in user still has to accept

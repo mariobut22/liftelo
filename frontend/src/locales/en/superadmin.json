@@ -36,7 +36,8 @@
       "pastDue": "Past due",
       "canceled": "Canceled",
       "suspended": "Suspended",
-      "none": "No subscription"
+      "none": "No subscription",
+      "beta": "Beta"
     },
     "trialEnds": "Trial ends {{date}}",
     "periodRenews": "Renews {{date}}",
@@ -429,7 +430,8 @@
       "conversionTitle": "Trial to paid conversion",
       "conversionNone": "No trials ended in the last 90 days, so there is nothing to measure yet.",
       "conversionDetail": "{{converted}} of {{cohort}} trials that ended in the last 90 days are now paying.",
-      "conversionNote": "Approximate: derived only from the current subscription state, because payment history per company is not stored."
+      "conversionNote": "Approximate: derived only from the current subscription state, because payment history per company is not stored.",
+      "betaNote": "Beta: nobody is charged. MRR and ARR are shown as 0 and trial expiry is not tracked until the beta ends (BETA_MODE=false)."
     },
     "health": {
       "checkedAt": "Checked {{time}}",

@@ -8,6 +8,8 @@
  * end date; deleting a template keeps generated work orders; company B is never touched.
  */
 'use strict';
+
+process.env.BETA_MODE = process.env.BETA_MODE || 'false'; // these tests assert the regular billing rules (trial expiry, locking, plan gating); beta-mode-test.js covers BETA_MODE=true
 const lib = require('./lib/wo-test-lib')('recur', 3872);
 const { api, check, db } = lib;
 const rec = require('../utils/workOrderRecurrence');

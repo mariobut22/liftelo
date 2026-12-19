@@ -10,6 +10,7 @@
  */
 const db = require('../db');
 const { ensureCompanySubscription } = require('./subscriptions');
+const { isBetaMode, BETA_MIN_ELEVATOR_LIMIT } = require('./features');
 
 const toLimit = (v) => (v === null || v === undefined ? null : Number(v));
 
@@ -39,7 +40,10 @@ const readLimit = async (companyId, conn = db) => {
     );
     if (!row) return { limit: null, override: false, plan_name: null };
     const hasOverride = row.override_limit !== null && row.override_limit !== undefined;
-    return { limit: toLimit(hasOverride ? row.override_limit : row.plan_limit), plan_limit: toLimit(row.plan_limit), override: hasOverride, plan_name: row.plan_name };
+    let limit = toLimit(hasOverride ? row.override_limit : row.plan_limit);
+    // BETA_MODE: at least the Premium limit (an override wins; unlimited stays unlimited)
+    if (isBetaMode() && !hasOverride && limit !== null) limit = Math.max(limit, BETA_MIN_ELEVATOR_LIMIT);
+    return { limit, plan_limit: toLimit(row.plan_limit), override: hasOverride, plan_name: row.plan_name };
   } catch (err) {
     if (err.code === 'ER_BAD_FIELD_ERROR') return { limit: null, override: false, plan_name: null }; // migration not applied yet
     throw err;

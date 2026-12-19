@@ -1,8 +1,9 @@
 # Liftelo – status projekta
 
-Ažurira Project Lead na kraju svake radne sesije. Zadnje ažuriranje: 2026-12-11 (novi cjenik u aplikaciji).
+Ažurira Project Lead na kraju svake radne sesije. Zadnje ažuriranje: 2026-12-19 (BETA_MODE u aplikaciji).
 
 ## Nerješeno (otvoreni zadaci)
+- (2026-12-19) **BETA_MODE u aplikaciji (develop, čeka staging test; bez migracije).** Sve besplatno, nitko se ne zaključava, sve funkcije otključane, limit dizala >= 600, checkout 409 `beta_free`; "Beta" oznaka + baner; cijene vidljive u Postavke > Pretplata. Kraj bete = koraci u `docs/infrastructure.md` §36 (najava 30 dana, svježi trial postojećim firmama, `PROD_ENV_BETA_MODE=false`). Mario: GitHub secret `PROD_ENV_BETA_MODE` NIJE potreban dok je beta (zadano uključeno).
 - (2026-12-16) **STRIPE (TECHNIQUE d.o.o.) u tijeku.** Novi cjenik (Start 39 / Standard 89 / Premium 179 / Enterprise od 299) i migracija 12i su NA PRODUKCIJI (2026-12-13). Mario ima novi Stripe račun. Još: (1) GitHub secrets `PROD_ENV_STRIPE_SECRET_KEY` (sk_live_) i `PROD_ENV_STRIPE_WEBHOOK_SECRET` (whsec_) + workflow `production-env` (PR #32 spojen); (2) webhook na `https://app.liftelo.app/api/billing/webhook` + Customer portal; (3) Mario šalje `price_...` ID-eve (mjesečne, opc. godišnje) pa ih Claude upisuje u `subscription_plans`; (4) probna naplata. Pravni subjekt je TECHNIQUE d.o.o. (OIB 20798334450).
 - (2026-12-11) **Upitnik pri registraciji i "Izbriši KOMPLETNO" RADE na produkciji (Mario potvrdio).** Opaska: Slack dnevna statistika javlja `403 invalid_token` (zaseban problem, nije riješen).
 - (2026-12-10) **Pravne stranice objavljene na liftelo.app (develop → website-deploy).** Za dovršiti: (1) Mario očita IaaS/regiju u Cloudwaysu pa upisati u Privatnost/DPA/Podizvršitelje; (2) odvjetnik pregleda popis izbora u `docs/changelog.md` (11 god. računi, 12 mj. IP, odgovornost, sud Rijeka); (3) Impresum (MBS, sud, kapital, direktor) i Sigurnost (nakon PR #7); (4) uključiti `LEGAL_ACCEPTANCE_ENABLED` + `LEGAL_VERSIONS` tek kad Mario odluči; (5) Uvjeti: ažurirati cijene kad novi cjenik uđe u aplikaciju.

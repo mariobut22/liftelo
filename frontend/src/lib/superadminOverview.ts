@@ -49,11 +49,11 @@ export const limitState = (used: number, limit: number | null): LimitState => {
   return 'ok'
 }
 
-export const getAlerts = (company: SuperadminCompanyRow, now: number): AlertKey[] => {
+export const getAlerts = (company: SuperadminCompanyRow, now: number, beta = false): AlertKey[] => {
   const alerts: AlertKey[] = []
   const status = getOverviewStatus(company)
   const trialDays = status === 'trial' ? daysUntil(company.subscription?.trial_ends_at, now) : null
-  if (trialDays !== null && trialDays >= 0 && trialDays <= TRIAL_WARNING_DAYS) alerts.push('trialEnding')
+  if (!beta && trialDays !== null && trialDays >= 0 && trialDays <= TRIAL_WARNING_DAYS) alerts.push('trialEnding')
   if (status === 'trial_expired') alerts.push('expired')
   if (status === 'past_due' || status === 'canceled' || status === 'suspended') alerts.push('billing')
   // only usage ABOVE a limit is an alert; being exactly at the limit is just a neutral hint (see UsageLine)

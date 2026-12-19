@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next'
 import { Input } from '../components/ui/input'
 import { ActivityCell, PlanBadge, StatusCell, UsageCell } from '../components/superadmin/CompanyCells'
 import { useOverviewStatusLabel } from '../hooks/useOverviewStatusLabel'
+import useBetaMode from '../hooks/useBetaMode'
 import { useFormat } from '../lib/format'
 import { cn } from '../lib/utils'
 import {
@@ -58,6 +59,7 @@ function KpiCard({ icon: Icon, label, value, loading }: { icon: LucideIcon; labe
 
 function SuperadminDashboard() {
   const { t } = useTranslation()
+  const { beta } = useBetaMode()
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const tabParam = searchParams.get('tab')
@@ -166,7 +168,7 @@ function SuperadminDashboard() {
     return [currentYear - 1, currentYear, currentYear + 1]
   }, [])
 
-  const alertsByCompany = useMemo(() => new Map(companies.map((company) => [company.id, getAlerts(company, now)])), [companies, now])
+  const alertsByCompany = useMemo(() => new Map(companies.map((company) => [company.id, getAlerts(company, now, beta)])), [companies, now, beta])
   const alertCounts = useMemo(() => {
     const counts: Record<AlertKey, number> = { trialEnding: 0, expired: 0, billing: 0, overLimit: 0, inactive: 0 }
     for (const list of alertsByCompany.values()) for (const key of list) counts[key] += 1

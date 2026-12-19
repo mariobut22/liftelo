@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../ui/button'
 import { Card } from '../ui/card'
 import useBillingCurrent from '../../hooks/queries/useBillingCurrent'
+import useBetaMode from '../../hooks/useBetaMode'
 import useAuthStore from '../../store/authStore'
 import { getLocale } from '../../i18n'
 
@@ -24,6 +25,7 @@ const readFlag = () => {
 function SignupWelcomeCard() {
   const { t } = useTranslation('dashboard')
   const billing = useBillingCurrent().data
+  const { beta } = useBetaMode()
   const name = useAuthStore((state) => state.user?.full_name || state.user?.email || '')
   const [visible, setVisible] = useState(readFlag)
 
@@ -45,7 +47,9 @@ function SignupWelcomeCard() {
         <div className="min-w-0 space-y-1">
           <p className="text-base font-semibold text-emerald-900">{t('signupWelcome.title', { name })}</p>
           <p className="text-sm text-emerald-800">
-            {trialEnds
+            {beta
+              ? t('signupWelcome.bodyBeta')
+              : trialEnds
               ? t('signupWelcome.body', { date: new Date(trialEnds).toLocaleDateString(getLocale()) })
               : t('signupWelcome.bodyNoDate')}
           </p>

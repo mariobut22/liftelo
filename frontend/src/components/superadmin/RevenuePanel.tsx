@@ -26,6 +26,11 @@ function RevenueContent({ data }: { data: SuperadminRevenue }) {
 
   return (
     <div className="space-y-4 sm:space-y-6">
+      {data.beta ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900" data-testid="revenue-beta-note">
+          {t('monitoring.revenue.betaNote')}
+        </div>
+      ) : null}
       <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4">
         <Stat label={t('monitoring.revenue.mrr')} value={money(s.mrr_cents)} tone="good" />
         <Stat label={t('monitoring.revenue.arr')} value={money(s.arr_cents)} />

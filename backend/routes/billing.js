@@ -10,6 +10,7 @@ const {
 const { getElevatorUsage } = require('../utils/elevatorLimits');
 const { getFeatureMap, FEATURE_MIN_PLAN, featuresOfPlan, isSelfServePlan } = require('../utils/planFeatures');
 const stripeBilling = require('../utils/stripe-billing');
+const { isBetaMode } = require('../utils/features');
 const { isStripeConfigured, getStripeConfig } = stripeBilling;
 // Called through the module object (not destructured) so tests can swap in a mocked Stripe client (no network, no secrets).
 const getStripeClient = () => stripeBilling.getStripeClient();
@@ -42,6 +43,12 @@ const isAdminForCompany = async (userId, companyId, globalRole) => {
   return membership?.role === 'admin';
 };
 
+// BETA_MODE: everything is free, nobody can start a paid plan (the Stripe code below stays untouched for the end of the beta).
+const rejectInBeta = (req, res, next) => {
+  if (!isBetaMode()) return next();
+  return res.status(409).json({ error: 'Beta: everything is free', code: 'beta_free' });
+};
+
 router.get('/current', async (req, res) => {
   const userId = req.session?.user_id;
   const companyId = req.companyId;
@@ -60,6 +67,7 @@ router.get('/current', async (req, res) => {
 
     return res.json({
       company_id: companyId,
+      beta: isBetaMode(), // free beta: UI shows "Beta" instead of trial/subscribe messages
       subscription: summary.subscription,
       usage: {
         ...buildUsage(summary),
@@ -110,8 +118,8 @@ router.get('/plans', async (req, res) => {
         self_serve: selfServe, // false (enterprise) = "Contact us", price_cents is informational ("from")
         yearly_price_cents: selfServe && plan.price_cents !== null ? Number(plan.price_cents) * 10 : null, // yearly = 10 monthly instalments
         features: featuresOfPlan(plan.code),
-        checkout_available: selfServe && Boolean(stripePriceId) && stripeReady,
-        checkout_yearly_available: selfServe && Boolean(yearlyIds.get(plan.id)) && stripeReady,
+        checkout_available: !isBetaMode() && selfServe && Boolean(stripePriceId) && stripeReady,
+        checkout_yearly_available: !isBetaMode() && selfServe && Boolean(yearlyIds.get(plan.id)) && stripeReady,
       };
     }));
   } catch (err) {
@@ -120,7 +128,7 @@ router.get('/plans', async (req, res) => {
   }
 });
 
-router.post('/checkout-session', requireVerifiedEmail, async (req, res) => {
+router.post('/checkout-session', rejectInBeta, requireVerifiedEmail, async (req, res) => {
   const userId = req.session?.user_id;
   const companyId = req.companyId;
   const planCode = String(req.body?.plan_code || '').trim();
@@ -314,7 +322,7 @@ router.post('/portal-session', async (req, res) => {
   }
 });
 
-router.post('/activate-plan', requireVerifiedEmail, async (req, res) => {
+router.post('/activate-plan', rejectInBeta, requireVerifiedEmail, async (req, res) => {
   const userId = req.session?.user_id;
   const companyId = req.companyId;
   const planCode = String(req.body?.plan_code || '').trim();

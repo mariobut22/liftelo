@@ -3,6 +3,7 @@ const path = require('path');
 const { execFile } = require('child_process');
 const db = require('../db');
 const { getAccessState } = require('./subscriptions');
+const { isBetaMode } = require('./features');
 
 // Superadmin "nadzor" (phase 3): revenue, system health, audit log viewer, growth.
 // Everything here is read-only, cross-tenant by design (only reachable from routes/superadmin.js behind requireSuperadmin),
@@ -122,9 +123,17 @@ async function getRevenue() {
     }
   }
 
+  // BETA_MODE: nobody pays, so no revenue is shown (also not for rows someone activated by hand) and trial expiry is meaningless.
+  const beta = isBetaMode();
+  if (beta) {
+    summary.mrr_cents = 0; summary.mrr_stripe_cents = 0; summary.mrr_manual_cents = 0; summary.paying_companies = 0;
+    for (const e of byPlan.values()) { e.mrr_cents = 0; e.paying = 0; }
+    upcoming.length = 0; converted = 0;
+  }
   upcoming.sort((a, b) => String(a.trial_ends_at).localeCompare(String(b.trial_ends_at)));
   return {
     currency: 'EUR',
+    beta,
     summary: {
       ...summary,
       arr_cents: summary.mrr_cents * 12,

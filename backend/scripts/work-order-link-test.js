@@ -7,6 +7,8 @@
  * foreign-company finding = 404, finding of another location = 400, nothing written; finding history is only ever appended to.
  */
 'use strict';
+
+process.env.BETA_MODE = process.env.BETA_MODE || 'false'; // these tests assert the regular billing rules (trial expiry, locking, plan gating); beta-mode-test.js covers BETA_MODE=true
 const lib = require('./lib/wo-test-lib')('wolink', 3871);
 const { api, check, db } = lib;
 

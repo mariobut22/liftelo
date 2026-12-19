@@ -1,4 +1,5 @@
 const db = require('../db');
+const { isBetaMode } = require('./features');
 
 const normalizeSubscription = (row) => {
   if (!row) return null;
@@ -124,6 +125,10 @@ const BLOCKED_STATUSES = ['past_due', 'suspended', 'canceled'];
 
 const getAccessState = (subscription) => {
   if (!subscription) return { locked: false, reason: null };
+  // BETA_MODE: nobody is locked for billing reasons (expired trial, unpaid, canceled); only a superadmin suspension locks.
+  if (isBetaMode()) {
+    return subscription.status === 'suspended' ? { locked: true, reason: 'subscription_inactive' } : { locked: false, reason: null };
+  }
   if (BLOCKED_STATUSES.includes(subscription.status)) {
     return { locked: true, reason: 'subscription_inactive' };
   }
@@ -133,6 +138,10 @@ const getAccessState = (subscription) => {
   }
   return { locked: false, reason: null };
 };
+
+// Is the whole workspace read-only (see getAccessState)? Used by background work that must not run for a locked company
+// (push, notifications, generated work orders, public share page). Never throws on a missing subscription row: ensureCompanySubscription creates it.
+const isCompanyLocked = async (companyId) => getAccessState(await ensureCompanySubscription(companyId)).locked;
 
 // Roles that count against plan limits. Viewers are unlimited and never counted.
 const LIMITED_ROLES = ['admin', 'technician'];
@@ -234,6 +243,7 @@ module.exports = {
   checkRoleCapacity,
   roleLimitErrorBody,
   getAccessState,
+  isCompanyLocked,
   getRoleLimits,
   normalizeSubscription,
 };

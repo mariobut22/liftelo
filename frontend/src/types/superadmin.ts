@@ -168,6 +168,8 @@ export type SuperadminActionPath =
 
 export interface SuperadminRevenue {
   currency: string
+  /** server runs in BETA_MODE: revenue is not counted */
+  beta?: boolean
   summary: {
     /** monthly recurring revenue in cents: status active, workspace not locked, plan price > 0, not a free period granted by a superadmin */
     mrr_cents: number
