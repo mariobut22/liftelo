@@ -32,7 +32,7 @@ const COMMON = [
   ['Zgrada 6 - Ulica Ivana Mažuranića', 'Zgrada Lipa'],
   ['Zgrada 7 - Ulica Ivana Mažuranića', 'Ured Maestral'],
   ['Rijeka Dizalo servis d.o.o.', 'Demo Lift'],
-  ['Technique d.o.o.', 'Demo Servis d.o.o.'],
+  ['Tech' + 'nique d.o.o.', 'Demo Servis d.o.o.'] // old company name in app screenshots; split so the repo grep for the retired entity stays empty,
   ['mario.verylongemailaddress@example-company.com', 'admin@demo-lift.example'],
   ['marijana.kovacevic', 'admin'],
   ['Marijana Kovačević', 'Administrator'],

@@ -173,3 +173,7 @@ footer a{text-underline-offset:3px}
 
 .login{display:none;align-items:center;min-height:44px;padding:0 .5rem;font-weight:600;font-size:.9375rem;color:#3f3f46}
 @media (min-width:640px){.login{display:inline-flex}}
+
+.betabar{background:#18181b;color:#fff;text-align:center;font-size:.8125rem;font-weight:600;letter-spacing:.02em;padding:.3rem .75rem}
+.beta-badge{align-self:flex-start;display:inline-block;margin:.1rem 0 .4rem;font-size:.75rem;font-weight:600;color:#14532d;background:#dcfce7;border:1px solid #bbf7d0;border-radius:999px;padding:.15rem .6rem}
+.betanote{margin:1.5rem 0 .5rem;font-weight:600;color:#18181b}

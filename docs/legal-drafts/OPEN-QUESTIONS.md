@@ -1,5 +1,7 @@
 # Otvorena pitanja za Maria (pravne stranice)
 
+> **2026-12-19:** pravnog subjekta za sada nema (beta). `TVRTKA`, `OBLIK`, `ADRESA`, `OIB`, `MBS`, `SUD_REGISTAR`, `KAPITAL`, `DIREKTOR`, `PDV_ID` NISU popunjeni i ostaju otvoreni do osnivanja obrta/firme; javne stranice u `website/` (v1.3) koriste "Liftelo (beta verzija)" i info@liftelo.app. Redak `TVRTKA` ispod: AS GROUP ADRIA i TECHNIQUE d.o.o. se više ne koriste.
+
 Svako žuto polje `[[KLJUČ: opis]]` u `docs/legal-drafts/site/*.html` je podatak koji ne znamo i nismo ga izmišljali. Odgovori idu u stranice (zamijeniti `<mark class="ph">…</mark>`). Ima 34 različita polja (150 pojavljivanja u 14 stranica). Odgovore na pravna pitanja daje odvjetnik.
 
 | Polje | Pitanje | Gdje se koristi |
