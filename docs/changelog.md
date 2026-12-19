@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-19 – Aplikacija: beta diskretna (bez oznake i banera)
+- **Tko:** coder · Mario: beta se ne ističe, izgleda kao proizvod u punom pogonu. Uklonjeni su oznaka "Beta" uz logo, baner o najavi naplate i "Beta: besplatno" na Registeru/dobrodošlici (neutralni tekstovi); u Postavkama > Pretplata cjenik je redovan uz jednu sitnu napomenu o besplatnom uvodnom razdoblju i najavi naplate 30 dana unaprijed, a umjesto gumba za plaćanje piše "Trenutno besplatno". `BETA_MODE` ponašanje je nepromijenjeno (besplatno, bez zaključavanja, sve funkcije, limit >= 600, `beta_free` na checkoutu). Superadmin i dalje vidi status "Beta". Commit `0be387d`.
+
 ## 2026-12-19 – Beta ublažena: web i brošura izgledaju kao puni pogon
 - **Tko:** web-designer · Mario: beta se ne ističe. Uklonjeni traka "BETA", značke na karticama, naslov "Cijene nakon bete" i "besplatno u beti" u CTA-ovima (`website/index.html`, `site.js`, `site.css`, brošura + PDF regeneriran). Cijene su redovni cjenik; ispod kartica jedna sitna napomena o besplatnom uvodnom beta razdoblju i najavi naplate 30 dana unaprijed. FAQ "Što je beta?" / "Što kad beta završi?" ostaju pri dnu. Pravne stranice (klauzula o beti) nisu diran.
 
