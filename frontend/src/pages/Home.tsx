@@ -22,6 +22,7 @@ import TodayCard from '../components/home/TodayCard'
 import DraftsCard from '../components/home/DraftsCard'
 import AwaitingClientCard from '../components/signature/AwaitingClientCard'
 import GetStartedCard from '../components/import/GetStartedCard'
+import BetaNotice from '../components/beta/BetaNotice'
 import SignupWelcomeCard from '../components/onboarding/SignupWelcomeCard'
 import FeatureGate from '../components/billing/FeatureGate'
 
@@ -310,6 +311,7 @@ function Home() {
         </div>
       </div>
 
+      <BetaNotice />
       <SignupWelcomeCard />
       <GetStartedCard />
 

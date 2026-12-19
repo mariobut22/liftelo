@@ -39,6 +39,7 @@ import {
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu'
 import { Avatar } from '../components/ui/avatar'
+import BetaBadge from '../components/beta/BetaBadge'
 import useBetaMode from '../hooks/useBetaMode'
 import { LogoLockupLight, LogoMarkDark, LogoMarkLight } from '../components/Logo'
 import NotificationBell from '../components/notifications/NotificationBell'
@@ -521,8 +522,9 @@ function AppLayout() {
       >
         <div className="flex items-center justify-between">
           <Link to={homePath} data-testid="logo-home-link" aria-label={t('nav:items.home')} className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400">
-            {collapsed ? <LogoMarkLight className="h-9 w-9 scale-[1.4]" /> : <><LogoLockupLight className="h-9 w-auto" /></>}
+            {collapsed ? <LogoMarkLight className="h-9 w-9 scale-[1.4]" /> : <LogoLockupLight className="h-9 w-auto" />}
           </Link>
+          {collapsed ? null : <BetaBadge className="mr-auto -ml-6" />}
           <button
             type="button"
             onClick={() => setCollapsed((prev) => !prev)}
@@ -587,6 +589,7 @@ function AppLayout() {
             >
               <LogoMarkDark className="h-8 w-8" />
             </Link>
+            <BetaBadge className="lg:hidden !text-zinc-500" />
             <div className="hidden min-w-0 sm:block">
               <p className="hidden text-xs font-medium uppercase tracking-wide text-zinc-400 sm:block">{t('nav:header.dashboard')}</p>
               <p className="truncate text-sm font-semibold text-zinc-900">{breadcrumb}</p>
