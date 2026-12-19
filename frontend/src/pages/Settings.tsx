@@ -24,6 +24,7 @@ import useUpdateEmailSettings from '../hooks/mutations/useUpdateEmailSettings'
 import useSendTestEmail from '../hooks/mutations/useSendTestEmail'
 import useBillingCurrent from '../hooks/queries/useBillingCurrent'
 import useBillingPlans from '../hooks/queries/useBillingPlans'
+import useBetaMode from '../hooks/useBetaMode'
 import CompanyEditModal from '../components/company/CompanyEditModal'
 import DataExportCard from '../components/company/DataExportCard'
 import LockedAccountCard from '../components/billing/LockedAccountCard'
@@ -69,6 +70,8 @@ function Settings() {
   const updateEmail = useUpdateEmailSettings()
   const sendTest = useSendTestEmail()
   const billing = billingQuery.data ?? null
+  const betaHook = useBetaMode()
+  const betaOn = billing?.beta === true || (billing?.beta === undefined && betaHook.beta) // free beta: nothing to buy, prices are informational
   const billingPlans = billingPlansQuery.data ?? []
   const billingLoading = billingQuery.isLoading || billingPlansQuery.isLoading
   const subscription = billing?.subscription ?? null
@@ -220,7 +223,11 @@ function Settings() {
           </div>
         </div>
 
-        {billing?.access?.locked ? (
+        {betaOn ? (
+          <p className="mb-4 text-xs text-zinc-500" data-testid="beta-billing-notice">{t('settings:billing.betaFreeBody')}</p>
+        ) : null}
+
+        {billing?.access?.locked && !betaOn ? (
           <LockedAccountCard
             reason={billing.access.reason}
             onSubscribe={() => document.getElementById('billing-plans')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
@@ -263,12 +270,12 @@ function Settings() {
             </div>
             <div className="rounded-lg border border-zinc-200 p-4">
               <p className="text-xs uppercase tracking-wide text-zinc-400">{t('common:labels.status')}</p>
-              <p className="mt-1 text-sm font-semibold text-zinc-900">{billing.subscription?.status ? statusLabel(t, billing.subscription.status) : '—'}</p>
+              <p className="mt-1 text-sm font-semibold text-zinc-900">{betaOn ? t('settings:billing.betaStatus') : billing.subscription?.status ? statusLabel(t, billing.subscription.status) : '—'}</p>
             </div>
             <div className="rounded-lg border border-zinc-200 p-4">
-              <p className="text-xs uppercase tracking-wide text-zinc-400">{t('settings:settings.trialEnds')}</p>
-              <p className="mt-1 text-sm font-semibold text-zinc-900">{formatDate(billing.subscription?.trial_ends_at)}</p>
-              {trialDaysLeft !== null ? (
+              <p className="text-xs uppercase tracking-wide text-zinc-400">{betaOn ? t('settings:billing.betaPriceLabel') : t('settings:settings.trialEnds')}</p>
+              <p className="mt-1 text-sm font-semibold text-zinc-900">{betaOn ? t('settings:billing.betaFreeShort') : formatDate(billing.subscription?.trial_ends_at)}</p>
+              {!betaOn && trialDaysLeft !== null ? (
                 <p className="mt-1 text-xs text-zinc-500" data-testid="trial-days-left">
                   {trialDaysLeft > 0 ? t('settings:billing.trialDaysLeft', { count: trialDaysLeft }) : t('settings:billing.trialEnded')}
                 </p>
@@ -292,7 +299,8 @@ function Settings() {
 
         {billing ? (
           <div className="mt-6 space-y-3">
-            <p className="text-xs uppercase tracking-wide text-zinc-400">{t('settings:settings.planManagement')}</p>
+            <p className="text-xs uppercase tracking-wide text-zinc-400">{betaOn ? t('settings:billing.betaPlansTitle') : t('settings:settings.planManagement')}</p>
+            {betaOn ? null : (
             <div className="flex flex-wrap gap-2">
               <Button
                 variant="outline"
@@ -312,6 +320,7 @@ function Settings() {
                 {billingActionPending === 'portal' ? t('settings:settings.opening') : t('settings:settings.manageBilling')}
               </Button>
             </div>
+            )}
             {billingPlans.some((plan) => plan.checkout_yearly_available) ? (
               <div className="flex flex-wrap items-center gap-2" data-testid="billing-interval">
                 {(['month', 'year'] as const).map((value) => (
@@ -330,9 +339,9 @@ function Settings() {
                 const isCurrent = isCurrentPlan && subscription?.status === 'active'
                 const contactOnly = plan.self_serve === false // Enterprise: by agreement, never checkout
                 const yearly = billingInterval === 'year' && plan.checkout_yearly_available === true
-                const isStripePlan = !contactOnly && (yearly ? plan.checkout_yearly_available === true : plan.checkout_available === true)
+                const isStripePlan = !betaOn && !contactOnly && (yearly ? plan.checkout_yearly_available === true : plan.checkout_available === true)
                 // a paid plan without a Stripe price cannot be bought yet; the server refuses it too (409 payment_required), only a superadmin may set it
-                const isUnavailable = !contactOnly && !isStripePlan && plan.price_cents > 0 && !isSuperadmin
+                const isUnavailable = !betaOn && !contactOnly && !isStripePlan && plan.price_cents > 0 && !isSuperadmin
                 const subscribeBlocked = hasLiveSubscription && isStripePlan
                 return (
                   <div
@@ -388,6 +397,10 @@ function Settings() {
                         >
                           {t('plans:contactUs')}
                         </a>
+                      ) : betaOn ? (
+                        <p data-testid={`plan-beta-free-${plan.code}`} className="py-2 text-center text-sm text-zinc-500">
+                          {t('settings:billing.betaFreeShort')}
+                        </p>
                       ) : (
                       <Button
                         size="sm"
@@ -448,6 +461,7 @@ function Settings() {
               })}
             </div>
 
+            {betaOn ? null : (
             <div className="mt-2 flex flex-wrap gap-2">
               {billing.subscription?.cancel_at_period_end ? (
                 <Button
@@ -489,6 +503,7 @@ function Settings() {
                 </Button>
               )}
             </div>
+            )}
           </div>
         ) : null}
 

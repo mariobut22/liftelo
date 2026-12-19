@@ -8,7 +8,7 @@
    * (header, plan cards).
    * ========================================================================================================== */
   var CTA = {
-    label: { hr: 'Registriraj se – 14 dana besplatno', en: 'Sign up – 14 days free' },
+    label: { hr: 'Registriraj se', en: 'Sign up' },
     short: { hr: 'Registriraj se', en: 'Sign up' },
     href: 'https://app.liftelo.app/register'
   };

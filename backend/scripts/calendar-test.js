@@ -7,6 +7,8 @@
  * occurrences (technician: only his own template; generated ones are NOT duplicated as "recurrences"), lazy generation on the call.
  */
 'use strict';
+
+process.env.BETA_MODE = process.env.BETA_MODE || 'false'; // these tests assert the regular billing rules (trial expiry, locking, plan gating); beta-mode-test.js covers BETA_MODE=true
 const lib = require('./lib/wo-test-lib')('cal', 3873);
 const { api, check } = lib;
 

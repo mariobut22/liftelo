@@ -414,7 +414,7 @@ export function companyExportUrl() {
   return buildApiUrl('/api/company/export')
 }
 
-export type LegalConfig = { acceptance_enabled: boolean }
+export type LegalConfig = { acceptance_enabled: boolean; beta?: boolean }
 
 /** Public (no login): is the mandatory Terms/Privacy acceptance switched on? Short timeout; callers treat failure as "off". */
 export async function getLegalConfig(timeoutMs = 3000): Promise<LegalConfig> {

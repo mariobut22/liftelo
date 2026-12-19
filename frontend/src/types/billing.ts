@@ -40,6 +40,8 @@ export type CompanySubscription = {
 
 export type BillingCurrent = {
   company_id: number
+  /** server runs in BETA_MODE: everything free, no trial expiry, nothing to buy */
+  beta?: boolean
   /** plan features of the company (all true during the trial) and the cheapest plan that has each */
   features?: Record<string, boolean>
   feature_min_plan?: Record<string, string>

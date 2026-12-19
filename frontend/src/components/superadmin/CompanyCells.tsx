@@ -14,6 +14,7 @@ import {
 } from '../../lib/superadminOverview'
 import type { SuperadminCompanyRow } from '../../types/superadmin'
 import { cn } from '../../lib/utils'
+import useBetaMode from '../../hooks/useBetaMode'
 
 const STATUS_STYLE: Record<OverviewStatus, string> = {
   trial: 'bg-sky-100 text-sky-700',
@@ -50,8 +51,10 @@ export function StatusCell({ company, now }: { company: SuperadminCompanyRow; no
   const { t } = useTranslation('superadmin')
   const { formatDate } = useFormat()
   const statusLabel = useOverviewStatusLabel()
+  const { beta } = useBetaMode()
   const status = getOverviewStatus(company)
-  const end = getRelevantEnd(company)
+  // BETA_MODE: trial dates mean nothing (nobody's trial expires)
+  const end = beta && status === 'trial' ? null : getRelevantEnd(company)
   const days = daysUntil(end, now)
   const sub = company.subscription
 

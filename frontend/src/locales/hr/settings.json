@@ -191,6 +191,11 @@
     "elevatorsFull": "Dosegnut je limit dizala i eskalatora. Nadogradite paket za dodavanje novih.",
     "elevatorsOver": "Imate više dizala i eskalatora nego što Vaš paket uključuje. Sva ostaju, ali ne možete dodavati nova dok ne nadogradite paket.",
     "planElevatorsUpTo": "Do {{count}} dizala i eskalatora",
-    "planElevatorsUnlimited": "Neograničen broj dizala i eskalatora"
+    "planElevatorsUnlimited": "Neograničen broj dizala i eskalatora",
+    "betaStatus": "Aktivno",
+    "betaPriceLabel": "Naplata",
+    "betaFreeShort": "Trenutno besplatno",
+    "betaFreeBody": "Tijekom uvodnog beta razdoblja Liftelo je besplatan; naplata počinje tek nakon najave najmanje 30 dana unaprijed.",
+    "betaPlansTitle": "Paketi i cijene"
   }
 }

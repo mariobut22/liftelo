@@ -12,6 +12,7 @@ const { createRateLimiter } = require('../utils/publicRateLimit');
 const { hasFindingsTables, DERIVED_SELECT } = require('../utils/findings');
 const { hasItemElevatorId, itemElevatorJoin, itemLabelSql, itemIdSql: itemIdSqlOrNull, groupRowsByElevator } = require('../utils/elevatorLink');
 const { companyHasFeature } = require('../utils/planFeatures');
+const { isCompanyLocked } = require('../utils/subscriptions');
 const { hasUnitTypeColumn, unitTypeSql } = require('../utils/unitType');
 
 const router = express.Router();
@@ -85,6 +86,7 @@ router.get('/:token', async (req, res) => {
     const locationId = link.location_id;
     // plan gate: the link only works while the plan includes share links (downgrade = the page goes dark, the link row stays)
     if (!(await companyHasFeature(companyId, 'share_link'))) return miss();
+    if (await isCompanyLocked(companyId)) return miss(); // view-only workspace: the public page goes dark too
 
     const [[location]] = await db.query(
       'SELECT name, address, rms_frequency FROM locations WHERE id = ? AND company_id = ? LIMIT 1',

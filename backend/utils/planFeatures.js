@@ -16,6 +16,7 @@
  *     so the app also works in the window between deploy and migration; an unknown plan code gets ALL features (never lock by accident).
  */
 const { ensureCompanySubscription } = require('./subscriptions');
+const { isBetaMode } = require('./features');
 
 const FEATURES = ['logbook', 'warranties', 'recurring_orders', 'push', 'share_link'];
 
@@ -49,7 +50,8 @@ const planIncludes = (planCode, feature) => {
 const getFeatureMap = (subscription) => {
   const out = {};
   const trial = subscription?.status === 'trial';
-  for (const f of FEATURES) out[f] = !subscription || trial || planIncludes(subscription?.plan?.code, f);
+  const beta = isBetaMode(); // BETA_MODE: every feature for every company (as Premium)
+  for (const f of FEATURES) out[f] = beta || !subscription || trial || planIncludes(subscription?.plan?.code, f);
   return out;
 };
 

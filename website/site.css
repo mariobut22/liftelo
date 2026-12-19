@@ -173,3 +173,5 @@ footer a{text-underline-offset:3px}
 
 .login{display:none;align-items:center;min-height:44px;padding:0 .5rem;font-weight:600;font-size:.9375rem;color:#3f3f46}
 @media (min-width:640px){.login{display:inline-flex}}
+
+.betanote{margin:1.25rem 0 .5rem;font-size:.8125rem;color:#71717a}

@@ -18,6 +18,8 @@
  */
 'use strict';
 
+process.env.BETA_MODE = process.env.BETA_MODE || 'false'; // these tests assert the regular billing rules (trial expiry, locking, plan gating); beta-mode-test.js covers BETA_MODE=true
+
 const fs = require('fs');
 const os = require('os');
 const path = require('path');

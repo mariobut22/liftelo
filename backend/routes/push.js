@@ -2,7 +2,7 @@ const express = require('express');
 const db = require('../db');
 const { isPushEnabled, getPublicKey, pushToUsers, endpointHash } = require('../utils/push');
 const { companyHasFeature, notInPlanBody } = require('../utils/planFeatures');
-const { ensureCompanySubscription } = require('../utils/subscriptions');
+const { ensureCompanySubscription, getAccessState } = require('../utils/subscriptions');
 const { translate } = require('../utils/i18n/translate');
 const { getRecipientLanguage } = require('../utils/i18n/getResolvedLanguage');
 
@@ -46,6 +46,7 @@ router.get('/config', async (req, res) => {
 const requirePushInPlan = async (req, res, next) => {
   try {
     const subscription = await ensureCompanySubscription(req.companyId);
+    if (getAccessState(subscription).locked) return res.status(402).json({ error: 'Subscription required', code: 'subscription_locked' }); // view-only workspace
     if (await companyHasFeature(req.companyId, 'push')) return next();
     return res.status(403).json(notInPlanBody('push', subscription));
   } catch (err) {

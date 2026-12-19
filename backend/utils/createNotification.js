@@ -5,6 +5,7 @@ const { notificationTemplate } = require('./emailTemplates/notificationTemplate'
 const { getRecipientLanguage } = require('./i18n/getResolvedLanguage');
 const { translate } = require('./i18n/translate');
 const { pushToUsers } = require('./push');
+const { isCompanyLocked } = require('./subscriptions');
 
 /**
  * Creates an in-app notification (and the matching email) in the RECIPIENT's language:
@@ -31,6 +32,9 @@ async function createNotification({ userId, type, title, message, titleKey, mess
      LIMIT 1`,
     [userId]
   );
+
+  // locked (view-only) workspace: no in-app notification, no push, no e-mail
+  if (row?.company_id && await isCompanyLocked(row.company_id)) return;
 
   const language = await getRecipientLanguage({
     userId,

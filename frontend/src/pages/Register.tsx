@@ -10,6 +10,7 @@ import { Trans, useTranslation } from 'react-i18next'
 import { normalizeLanguage } from '../i18n'
 import LegalConsent from '../components/legal/LegalConsent'
 import { useLegalAcceptanceEnabled } from '../hooks/useLegalConfig'
+import useBetaMode from '../hooks/useBetaMode'
 import { legalUrl } from '../config/legal'
 import { WELCOME_FLAG } from '../components/onboarding/SignupWelcomeCard'
 
@@ -46,6 +47,7 @@ function Register() {
   const [showPassword, setShowPassword] = useState(false)
   const [honeypot, setHoneypot] = useState('')
   const [acceptTerms, setAcceptTerms] = useState(false)
+  const { beta } = useBetaMode()
   const { enabled: termsEnabled, ready: termsReady } = useLegalAcceptanceEnabled()
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -110,9 +112,9 @@ function Register() {
         <div className="mb-6 text-center">
           <div className="text-2xl font-semibold text-slate-900">Liftelo</div>
           <p className="mt-3 text-lg font-semibold text-slate-900" data-testid="register-value-line">
-            {t('auth:register.valueLine')}
+            {t(beta ? 'auth:register.valueLineBeta' : 'auth:register.valueLine')}
           </p>
-          <p className="mt-1 text-sm text-slate-500">{t('auth:register.valueSub')}</p>
+          <p className="mt-1 text-sm text-slate-500">{t(beta ? 'auth:register.valueSubBeta' : 'auth:register.valueSub')}</p>
         </div>
 
         {oauthProvider ? (
@@ -273,7 +275,7 @@ function Register() {
             {submitting ? t('auth:register.registering') : t('auth:common.register')}
           </button>
 
-          <p className="text-center text-xs text-slate-500">{t('auth:register.trustLine')}</p>
+          <p className="text-center text-xs text-slate-500">{t(beta ? 'auth:register.trustLineBeta' : 'auth:register.trustLine')}</p>
 
           <div className="text-center text-sm text-slate-600">
             {t('auth:register.alreadyHaveAccount')}{' '}

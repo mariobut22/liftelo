@@ -36,7 +36,8 @@
       "pastDue": "Dospjelo",
       "canceled": "Otkazano",
       "suspended": "Suspendirano",
-      "none": "Bez pretplate"
+      "none": "Bez pretplate",
+      "beta": "Beta"
     },
     "trialEnds": "Probno završava {{date}}",
     "periodRenews": "Obnova {{date}}",
@@ -437,7 +438,8 @@
       "conversionTitle": "Konverzija probno u plaćeno",
       "conversionNone": "Nijedno probno razdoblje nije završilo u zadnjih 90 dana, pa još nema što mjeriti.",
       "conversionDetail": "{{converted}} od {{cohort}} probnih razdoblja koja su završila u zadnjih 90 dana sada plaća.",
-      "conversionNote": "Približno: računa se samo iz trenutnog stanja pretplata jer se povijest plaćanja po tvrtki ne sprema."
+      "conversionNote": "Približno: računa se samo iz trenutnog stanja pretplata jer se povijest plaćanja po tvrtki ne sprema.",
+      "betaNote": "Beta: nitko ne plaća. MRR i ARR prikazani su kao 0, a istek probe se ne prati dok beta ne završi (BETA_MODE=false)."
     },
     "health": {
       "checkedAt": "Provjereno {{time}}",

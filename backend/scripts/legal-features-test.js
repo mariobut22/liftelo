@@ -14,6 +14,8 @@
  */
 'use strict';
 
+process.env.BETA_MODE = process.env.BETA_MODE || 'false'; // these tests assert the regular billing rules (trial expiry, locking, plan gating); beta-mode-test.js covers BETA_MODE=true
+
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -153,7 +155,7 @@ async function main() {
   const acceptances = (userId) => q('SELECT document, version, method, company_id, accepted_at FROM legal_acceptances WHERE user_id = ? ORDER BY id', [userId]);
 
   r = await api('GET', '/api/legal/config');
-  check('ON: public config needs no session and says acceptance_enabled:true', r.status === 200 && r.body.acceptance_enabled === true && Object.keys(r.body).length === 1, JSON.stringify(r.body));
+  check('ON: public config needs no session and says acceptance_enabled:true', r.status === 200 && r.body.acceptance_enabled === true && Object.keys(r.body).sort().join() === 'acceptance_enabled,beta', JSON.stringify(r.body));
   check('public config is cacheable (Cache-Control max-age)', /max-age=\d+/.test(r.headers.get('cache-control') || ''), r.headers.get('cache-control'));
 
   r = await api('GET', '/api/legal/status');

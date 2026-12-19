@@ -93,6 +93,7 @@
     "title": "Welcome to Liftelo, {{name}}!",
     "body": "Your free trial has started and runs until {{date}}. No card needed. Start by adding your locations and elevators below.",
     "bodyNoDate": "Your free trial has started. No card needed. Start by adding your locations and elevators below.",
-    "dismiss": "Got it"
+    "dismiss": "Got it",
+    "bodyBeta": "Start by adding your locations and elevators below."
   }
 }

@@ -15,6 +15,8 @@
  */
 'use strict';
 
+process.env.BETA_MODE = process.env.BETA_MODE || 'false'; // these tests assert the regular billing rules (trial expiry, locking, plan gating); beta-mode-test.js covers BETA_MODE=true
+
 const cfg = {
   host: process.env.TENANT_TEST_DB_HOST || '127.0.0.1',
   port: process.env.TENANT_TEST_DB_PORT || '3306',

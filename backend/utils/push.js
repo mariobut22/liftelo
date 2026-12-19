@@ -64,8 +64,9 @@ async function pushToUsers(userIds, notification) {
     if (!subs.length) return result;
     // plan gate: companies whose plan has no push (Start) get no pushes even with old subscriptions (the in-app notification stays)
     const { companyHasFeature } = require('./planFeatures');
+    const { isCompanyLocked } = require('./subscriptions');
     const allowedByCompany = new Map();
-    for (const companyId of new Set(subs.map((s) => s.company_id))) allowedByCompany.set(companyId, await companyHasFeature(companyId, 'push'));
+    for (const companyId of new Set(subs.map((s) => s.company_id))) allowedByCompany.set(companyId, (await companyHasFeature(companyId, 'push')) && !(await isCompanyLocked(companyId))); // locked (view-only) workspace: no pushes
     for (let i = subs.length - 1; i >= 0; i -= 1) if (!allowedByCompany.get(subs[i].company_id)) subs.splice(i, 1);
     if (!subs.length) return result;
 

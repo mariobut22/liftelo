@@ -100,6 +100,7 @@
     "title": "Dobrodošli u Liftelo, {{name}}!",
     "body": "Vaše besplatno probno razdoblje je počelo i traje do {{date}}. Kartica nije potrebna. Počnite dodavanjem lokacija i dizala ispod.",
     "bodyNoDate": "Vaše besplatno probno razdoblje je počelo. Kartica nije potrebna. Počnite dodavanjem lokacija i dizala ispod.",
-    "dismiss": "Razumijem"
+    "dismiss": "Razumijem",
+    "bodyBeta": "Započnite dodavanjem lokacija i dizala u nastavku."
   }
 }

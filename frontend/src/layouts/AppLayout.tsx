@@ -39,6 +39,7 @@ import {
   DropdownMenuTrigger,
 } from '../components/ui/dropdown-menu'
 import { Avatar } from '../components/ui/avatar'
+import useBetaMode from '../hooks/useBetaMode'
 import { LogoLockupLight, LogoMarkDark, LogoMarkLight } from '../components/Logo'
 import NotificationBell from '../components/notifications/NotificationBell'
 import { switchCompany } from '../services/api'
@@ -427,6 +428,7 @@ function AppLayout() {
     }
   }, [collapsed])
 
+  const betaMode = useBetaMode().beta || billingState?.beta === true
   const billingBanner = useMemo(() => {
     if (runtimeReadOnlyMessage) {
       return {
@@ -455,7 +457,7 @@ function AppLayout() {
       }
     }
 
-    if (status === 'trial' && billingState.subscription.trial_ends_at) {
+    if (!betaMode && status === 'trial' && billingState.subscription.trial_ends_at) {
       const trialEnd = new Date(billingState.subscription.trial_ends_at)
       const daysLeft = Math.ceil((trialEnd.getTime() - Date.now()) / (24 * 60 * 60 * 1000))
       if (Number.isFinite(daysLeft) && daysLeft <= 5) {
@@ -467,7 +469,7 @@ function AppLayout() {
     }
 
     return null
-  }, [billingState, runtimeReadOnlyMessage, t])
+  }, [billingState, runtimeReadOnlyMessage, t, betaMode])
 
   useEffect(() => {
     return onPaymentRequired(({ kind, message }) => {
@@ -519,7 +521,7 @@ function AppLayout() {
       >
         <div className="flex items-center justify-between">
           <Link to={homePath} data-testid="logo-home-link" aria-label={t('nav:items.home')} className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400">
-            {collapsed ? <LogoMarkLight className="h-9 w-9 scale-[1.4]" /> : <LogoLockupLight className="h-9 w-auto" />}
+            {collapsed ? <LogoMarkLight className="h-9 w-9 scale-[1.4]" /> : <><LogoLockupLight className="h-9 w-auto" /></>}
           </Link>
           <button
             type="button"
@@ -548,6 +550,7 @@ function AppLayout() {
             <div className="flex items-center justify-between">
               <Link to={homePath} onClick={() => setMobileNavOpen(false)} data-testid="logo-home-link-drawer" aria-label={t('nav:items.home')} className="flex items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400">
                 <LogoLockupLight className="h-9 w-auto" />
+                
               </Link>
               <button
                 type="button"

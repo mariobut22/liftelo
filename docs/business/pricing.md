@@ -2,6 +2,8 @@
 
 Izvor: tablica `subscription_plans`. Odluke o cijenama donosi Mario; agent `business` samo predlaže. Zadnje ažuriranje: 2026-12-11 (novi cjenik IMPLEMENTIRAN u aplikaciji, vidi odjeljak "KONAČNI cjenik"; tablica odmah ispod je STARI cjenik 149/299/649, povijesni).
 
+> **BETA (2026-12-19, odluka Marija):** cijene ispod su cjenik NAKON bete; tijekom bete su sve funkcije i limit dizala (najmanje 600) besplatni svima, nitko se ne naplaćuje ni zaključava (`BETA_MODE`, `docs/infrastructure.md` §36). Naplata počinje tek nakon najave najmanje 30 dana unaprijed.
+
 | Plan (STARI, do 2026-12-11) | Šifra | Cijena (EUR / mjesec, **bez PDV-a**) | Admini | Serviseri | Dizala | Trial |
 |---|---|---|---|---|---|---|
 | Starter | `starter` | 149 | 1 | 2 | do 50 | 14 dana |

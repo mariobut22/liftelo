@@ -28,3 +28,7 @@ Stranice su u `docs/legal-drafts/site/` (14 HTML datoteka, HR + EN). **Namjerno 
 8. Poveznice u aplikaciju (registracija: kvačica + zapis verzije) je zasebna zadaća za codera (`docs/business/research-legal.md` §5).
 
 Napomena: u dokumentima su apsolutne poveznice oblika `/privatnost.html`; ako se kasnije uvedu "lijepi" URL-ovi bez `.html`, treba ih zamijeniti i u canonical/hreflang/og:url.
+
+
+## Stanje 2026-12-19 (beta)
+Javne pravne stranice u `website/` već su objavljene u verziji 1.3 bez pravnog subjekta (pružatelj: "Liftelo (beta verzija)", kontakt info@liftelo.app, napomena u uvodu). Polja TVRTKA / OIB / ADRESA nisu popunjena i neće biti dok Mario ne osnuje obrt ili firmu; tada ažurirati sve stranice (nova verzija), obavijestiti korisnike i najaviti kraj bete najmanje 30 dana unaprijed.

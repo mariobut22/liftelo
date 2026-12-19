@@ -186,6 +186,11 @@
     "elevatorsFull": "Limit of elevators and escalators reached. Upgrade your plan to add more.",
     "elevatorsOver": "You have more elevators and escalators than your plan includes. They all stay, but you cannot add new ones until you upgrade.",
     "planElevatorsUpTo": "Up to {{count}} elevators and escalators",
-    "planElevatorsUnlimited": "Unlimited elevators and escalators"
+    "planElevatorsUnlimited": "Unlimited elevators and escalators",
+    "betaStatus": "Active",
+    "betaPriceLabel": "Billing",
+    "betaFreeShort": "Currently free",
+    "betaFreeBody": "During the introductory beta period Liftelo is free of charge; billing starts only after an announcement at least 30 days in advance.",
+    "betaPlansTitle": "Plans and prices"
   }
 }
