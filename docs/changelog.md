@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-19 – Popravak: stari CSV izvoz `/api/export/:type` rušio backend
+- **Tko:** glavna sesija · `GET /api/export/rms|interventions` koristio je callback na promise pool-u i nepostojeći stupac `interventions.elevator_id` pa je rušio proces (nepuhvaćen odbijeni promise). Sada `async` + `try/catch`, intervencije preko `location_id`, upiti i dalje po `company_id`. Frontend ga ne koristi (izvoz firme je `/api/company/export`).
+
 ## 2026-12-19 – BETA_MODE: aplikacija je besplatna beta (sklopka, bez migracije)
 - **Tko:** coder · **Odluka Marija:** Liftelo je beta, nitko ne plaća ni se zaključava; cijene ostaju vidljive; naplata tek nakon najave najmanje 30 dana (`docs/decisions.md` 2026-12-19). Sav Stripe/plan/gating kod je netaknut i čeka kraj bete.
 - **Sklopka:** backend env `BETA_MODE`, ZADANO UKLJUČENO (nepostavljeno = beta); samo `false` ili `0` isključuje. `isBetaMode()` u `backend/utils/features.js`, čita se pri svakom zahtjevu (kao `LEGAL_ACCEPTANCE_ENABLED`). Produkcija: `BETA_MODE` dodan u allow-listu workflowa `production-env` (GitHub secret `PROD_ENV_BETA_MODE`); staging: `STAGING_ENV_BETA_MODE` (staging-env prima sve `STAGING_ENV_*`).

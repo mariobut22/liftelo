@@ -345,33 +345,36 @@ router.get('/monthly-report.pdf', ensureAdmin, async (req, res) => {
   }
 });
 
-router.get('/:type', (req, res) => {
+router.get('/:type', async (req, res) => {
   const type = req.params.type;
   const companyId = req.companyId ?? null;
 
   if (!companyId) {
     return res.sendStatus(404);
   }
+  // Legacy CSV export. (Was callback-style on the promise pool and referenced a non-existent interventions.elevator_id,
+  // which crashed the process; now awaited, tenant-scoped and wrapped in try/catch.)
   const sql = type === 'rms'
     ? `SELECT v.id, v.visit_date AS date, l.address, u.username AS technician
        FROM rms_visits v
-       JOIN locations l ON v.location_id = l.id
+       JOIN locations l ON v.location_id = l.id AND l.company_id = v.company_id
        LEFT JOIN users u ON v.user_id = u.id
        WHERE v.company_id = ?`
-    : `SELECT i.id, i.date, l.address, e.label, i.technician, i.status
+    : `SELECT i.id, i.date, l.address, i.technician, i.status
        FROM interventions i
-       JOIN elevators e ON i.elevator_id = e.id
-       JOIN locations l ON e.location_id = l.id
+       JOIN locations l ON i.location_id = l.id AND l.company_id = i.company_id
        WHERE i.company_id = ?`;
 
-  db.query(sql, [companyId], (err, rows) => {
-    if (err) return res.sendStatus(500);
-    const parser = new Parser();
-    const csv = parser.parse(rows);
+  try {
+    const [rows] = await db.query(sql, [companyId]);
+    const csv = rows.length ? new Parser().parse(rows) : '';
     res.header('Content-Type', 'text/csv');
-    res.attachment(`${type}.csv`);
-    res.send(csv);
-  });
+    res.attachment(`${type === 'rms' ? 'rms' : 'interventions'}.csv`);
+    return res.send(csv);
+  } catch (err) {
+    console.error('[EXPORT CSV ERROR]', err.message);
+    return res.sendStatus(500);
+  }
 });
 
 module.exports = router;
