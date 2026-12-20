@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-20 – Web: uklonjena interna napomena za nacrt s Podizvršitelja
+- **Tko:** glavna sesija · na javnim stranicama `podizvrsitelji.html` i `subprocessors.html` ostala je interna napomena ("Napomena za nacrt / Draft note ... pravnik i vlasnik ... interni popis otvorenih pitanja"). Uklonjena. Provjereno da u `website/*.html` nema drugih oznaka nacrta/TODO/`[[`.
+
 ## 2026-12-19 – Aplikacija: beta diskretna (bez oznake i banera)
 - **Tko:** coder · Mario: beta se ne ističe, izgleda kao proizvod u punom pogonu. Uklonjeni su oznaka "Beta" uz logo, baner o najavi naplate i "Beta: besplatno" na Registeru/dobrodošlici (neutralni tekstovi); u Postavkama > Pretplata cjenik je redovan uz jednu sitnu napomenu o besplatnom uvodnom razdoblju i najavi naplate 30 dana unaprijed, a umjesto gumba za plaćanje piše "Trenutno besplatno". `BETA_MODE` ponašanje je nepromijenjeno (besplatno, bez zaključavanja, sve funkcije, limit >= 600, `beta_free` na checkoutu). Superadmin i dalje vidi status "Beta". Commit `0be387d`.
 
