@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-20 – Web: ažurirane izjave u Privatnosti i Uvjetima prema stvarnom stanju
+- **Tko:** glavna sesija · Privatnost (HR+EN) više ne kaže da su alati za izvoz podataka firme i anonimizaciju "u izradi": opisuje što postoji (admin: izvoz ZIP i anonimizacija korisnika; svaki korisnik: izvoz svojih podataka; ostalo na info@liftelo.app). Iz Uvjeta (HR+EN) uklonjena zagrada "način izdavanja računa hrvatskim kupcima: u pripremi". DPA ostaje s napomenom da je online prihvaćanje u planu (točno: `LEGAL_ACCEPTANCE_ENABLED` još isključen).
+
 ## 2026-12-20 – Web: uklonjena interna napomena za nacrt s Podizvršitelja
 - **Tko:** glavna sesija · na javnim stranicama `podizvrsitelji.html` i `subprocessors.html` ostala je interna napomena ("Napomena za nacrt / Draft note ... pravnik i vlasnik ... interni popis otvorenih pitanja"). Uklonjena. Provjereno da u `website/*.html` nema drugih oznaka nacrta/TODO/`[[`.
 
