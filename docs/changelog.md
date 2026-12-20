@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-20 – Web: jasniji hero i FAQ (5 sekundi do razumijevanja)
+- **Tko:** web-designer · `website/index.html`, `site.js`, `site.css` (HR+EN). Hero: rečenica "Aplikacija za servisere dizala: skenirate QR naljepnicu... PDF izvještaj je gotov", red "Za koga je" (od 1 do neograničeno dizala, bez IT-a), sitni red "Besplatno tijekom bete, bez kartice", strip "Naljepnica → Servis → Potpis → PDF" i tri stvarna ekrana aplikacije (skeniranje, servis, potpis) s koracima. Stručni izrazi objašnjeni (RMS = redoviti mjesečni servis, "kontrolni hash" -> oznaka za provjeru). Plan Standard ima oznaku "Najpopularniji". Zadnji CTA "Isprobaj besplatno" + link "Pošaljite upit" (mailto). FAQ: prvo "Što trebam da krenem?", novi "Gdje su moji podaci?" (bez države/provajdera) i "Mogu li otići sa svojim podacima?", pitanja o beti na kraju. Cijene, planovi i pravne stranice nisu mijenjani. Deploy automatski (`website-deploy.yml`).
+
 ## 2026-12-20 – Uvjeti: rečenica o transparentnosti cijena (prethodna cijena pri sniženju)
 - **Tko:** glavna sesija · Mario traži rečenicu o "sidrenim" cijenama (EU pravila o prikazu sniženja, Direktiva Omnibus / čl. 6a Direktive o označavanju cijena). Dodano u Uvjete točka 5 (HR+EN): cijene su redovne, bez prividnih popusta; pri sniženju se navodi prethodna (najniža u 30 dana) cijena; promjena cijena najava 30 dana unaprijed i ne vrijedi za plaćeno razdoblje. Pravilo formalno štiti potrošače (B2C), a Liftelo je samo B2B; rečenica je dobrovoljna transparentnost. Pravnik neka potvrdi tekst.
 
