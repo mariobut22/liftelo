@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-20 – Uvjeti: rečenica o transparentnosti cijena (prethodna cijena pri sniženju)
+- **Tko:** glavna sesija · Mario traži rečenicu o "sidrenim" cijenama (EU pravila o prikazu sniženja, Direktiva Omnibus / čl. 6a Direktive o označavanju cijena). Dodano u Uvjete točka 5 (HR+EN): cijene su redovne, bez prividnih popusta; pri sniženju se navodi prethodna (najniža u 30 dana) cijena; promjena cijena najava 30 dana unaprijed i ne vrijedi za plaćeno razdoblje. Pravilo formalno štiti potrošače (B2C), a Liftelo je samo B2B; rečenica je dobrovoljna transparentnost. Pravnik neka potvrdi tekst.
+
 ## 2026-12-20 – Web: ažurirane izjave u Privatnosti i Uvjetima prema stvarnom stanju
 - **Tko:** glavna sesija · Privatnost (HR+EN) više ne kaže da su alati za izvoz podataka firme i anonimizaciju "u izradi": opisuje što postoji (admin: izvoz ZIP i anonimizacija korisnika; svaki korisnik: izvoz svojih podataka; ostalo na info@liftelo.app). Iz Uvjeta (HR+EN) uklonjena zagrada "način izdavanja računa hrvatskim kupcima: u pripremi". DPA ostaje s napomenom da je online prihvaćanje u planu (točno: `LEGAL_ACCEPTANCE_ENABLED` još isključen).
 
