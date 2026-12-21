@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-21 – Web: dorada hera (veći ekrani, diskretan redak) i puni logo
+- **Tko:** web-designer · `website/index.html`, `site.css`. Podebljani tamni blok "Za firme..." zamijenjen laganim sivim retkom ispod podnaslova ("Od 1 do neograničeno dizala. Bez IT-a, krećete isti dan." / EN). Tri ekrana aplikacije jako povećana: desktop ispod teksta u punoj širini (~280 px po ekranu umjesto ~160), mobitel scroll-snap niz unutar kontejnera (bez horizontalnog skrola stranice). Izvorni screenshotovi 560x1152 dovoljni su za prikaz. Puni logo (ikona + "Liftelo") sad je uvijek u headeru (i na 390 px) te veći u footeru. Cijene, pravne stranice i ostale sekcije nisu mijenjane. Deploy automatski (`website-deploy.yml`).
+
 ## 2026-12-20 – Web: jasniji hero i FAQ (5 sekundi do razumijevanja)
 - **Tko:** web-designer · `website/index.html`, `site.js`, `site.css` (HR+EN). Hero: rečenica "Aplikacija za servisere dizala: skenirate QR naljepnicu... PDF izvještaj je gotov", red "Za koga je" (od 1 do neograničeno dizala, bez IT-a), sitni red "Besplatno tijekom bete, bez kartice", strip "Naljepnica → Servis → Potpis → PDF" i tri stvarna ekrana aplikacije (skeniranje, servis, potpis) s koracima. Stručni izrazi objašnjeni (RMS = redoviti mjesečni servis, "kontrolni hash" -> oznaka za provjeru). Plan Standard ima oznaku "Najpopularniji". Zadnji CTA "Isprobaj besplatno" + link "Pošaljite upit" (mailto). FAQ: prvo "Što trebam da krenem?", novi "Gdje su moji podaci?" (bez države/provajdera) i "Mogu li otići sa svojim podacima?", pitanja o beti na kraju. Cijene, planovi i pravne stranice nisu mijenjani. Deploy automatski (`website-deploy.yml`).
 
