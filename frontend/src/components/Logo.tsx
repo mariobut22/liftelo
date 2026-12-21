@@ -23,7 +23,12 @@ export function LogoMarkDark({ className = 'h-8 w-8' }: LogoProps) {
   )
 }
 
-/** Full lockup (mark + wordmark), dark, for light backgrounds (login/register cards). */
+/** Full lockup (mark + wordmark), dark on light backgrounds, white in dark mode (login/register cards). */
 export function LogoLockupDark({ className = 'h-10 w-auto' }: LogoProps) {
-  return <img src="/logo/liftelo-lockup.svg" alt="Liftelo" className={className} draggable={false} />
+  return (
+    <>
+      <img src="/logo/liftelo-lockup.svg" alt="Liftelo" className={`${className} dark:hidden`} draggable={false} />
+      <img src="/logo/liftelo-lockup-white.svg" alt="" aria-hidden="true" className={`${className} hidden dark:block`} draggable={false} />
+    </>
+  )
 }

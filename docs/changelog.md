@@ -4,6 +4,7 @@ Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je 
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
 ## 2026-12-21 – Login i registracija: puni logo
+- **Dorada:** u dark modu logo je bijeli (`liftelo-lockup-white.svg`), u light modu crni; `LogoLockupDark` prebacuje po `dark:` klasi.
 - **Tko:** Claude · `frontend/src/components/Logo.tsx` (novi `LogoLockupDark`), `pages/Login.tsx`, `pages/Register.tsx`. Umjesto teksta "Liftelo" na karticama prijave i registracije prikazuje se puni logo (ikona + wordmark, `/logo/liftelo-lockup.svg`). Samo vizualno, bez promjene logike. Testirati na staging.liftelo.app/login i /register.
 
 ## 2026-12-21 – Web: dorada hera (veći ekrani, diskretan redak) i puni logo
