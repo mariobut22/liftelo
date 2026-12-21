@@ -3,6 +3,24 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-21 – Login i registracija: puni logo
+- **Tko:** Claude · `frontend/src/components/Logo.tsx` (novi `LogoLockupDark`), `pages/Login.tsx`, `pages/Register.tsx`. Umjesto teksta "Liftelo" na karticama prijave i registracije prikazuje se puni logo (ikona + wordmark, `/logo/liftelo-lockup.svg`). Samo vizualno, bez promjene logike. Testirati na staging.liftelo.app/login i /register.
+
+## 2026-12-21 – Web: dorada hera (veći ekrani, diskretan redak) i puni logo
+- **Tko:** web-designer · `website/index.html`, `site.css`. Podebljani tamni blok "Za firme..." zamijenjen laganim sivim retkom ispod podnaslova ("Od 1 do neograničeno dizala. Bez IT-a, krećete isti dan." / EN). Tri ekrana aplikacije jako povećana: desktop ispod teksta u punoj širini (~280 px po ekranu umjesto ~160), mobitel scroll-snap niz unutar kontejnera (bez horizontalnog skrola stranice). Izvorni screenshotovi 560x1152 dovoljni su za prikaz. Puni logo (ikona + "Liftelo") sad je uvijek u headeru (i na 390 px) te veći u footeru. Cijene, pravne stranice i ostale sekcije nisu mijenjane. Deploy automatski (`website-deploy.yml`).
+
+## 2026-12-20 – Web: jasniji hero i FAQ (5 sekundi do razumijevanja)
+- **Tko:** web-designer · `website/index.html`, `site.js`, `site.css` (HR+EN). Hero: rečenica "Aplikacija za servisere dizala: skenirate QR naljepnicu... PDF izvještaj je gotov", red "Za koga je" (od 1 do neograničeno dizala, bez IT-a), sitni red "Besplatno tijekom bete, bez kartice", strip "Naljepnica → Servis → Potpis → PDF" i tri stvarna ekrana aplikacije (skeniranje, servis, potpis) s koracima. Stručni izrazi objašnjeni (RMS = redoviti mjesečni servis, "kontrolni hash" -> oznaka za provjeru). Plan Standard ima oznaku "Najpopularniji". Zadnji CTA "Isprobaj besplatno" + link "Pošaljite upit" (mailto). FAQ: prvo "Što trebam da krenem?", novi "Gdje su moji podaci?" (bez države/provajdera) i "Mogu li otići sa svojim podacima?", pitanja o beti na kraju. Cijene, planovi i pravne stranice nisu mijenjani. Deploy automatski (`website-deploy.yml`).
+
+## 2026-12-20 – Uvjeti: rečenica o transparentnosti cijena (prethodna cijena pri sniženju)
+- **Tko:** glavna sesija · Mario traži rečenicu o "sidrenim" cijenama (EU pravila o prikazu sniženja, Direktiva Omnibus / čl. 6a Direktive o označavanju cijena). Dodano u Uvjete točka 5 (HR+EN): cijene su redovne, bez prividnih popusta; pri sniženju se navodi prethodna (najniža u 30 dana) cijena; promjena cijena najava 30 dana unaprijed i ne vrijedi za plaćeno razdoblje. Pravilo formalno štiti potrošače (B2C), a Liftelo je samo B2B; rečenica je dobrovoljna transparentnost. Pravnik neka potvrdi tekst.
+
+## 2026-12-20 – Web: ažurirane izjave u Privatnosti i Uvjetima prema stvarnom stanju
+- **Tko:** glavna sesija · Privatnost (HR+EN) više ne kaže da su alati za izvoz podataka firme i anonimizaciju "u izradi": opisuje što postoji (admin: izvoz ZIP i anonimizacija korisnika; svaki korisnik: izvoz svojih podataka; ostalo na info@liftelo.app). Iz Uvjeta (HR+EN) uklonjena zagrada "način izdavanja računa hrvatskim kupcima: u pripremi". DPA ostaje s napomenom da je online prihvaćanje u planu (točno: `LEGAL_ACCEPTANCE_ENABLED` još isključen).
+
+## 2026-12-20 – Web: uklonjena interna napomena za nacrt s Podizvršitelja
+- **Tko:** glavna sesija · na javnim stranicama `podizvrsitelji.html` i `subprocessors.html` ostala je interna napomena ("Napomena za nacrt / Draft note ... pravnik i vlasnik ... interni popis otvorenih pitanja"). Uklonjena. Provjereno da u `website/*.html` nema drugih oznaka nacrta/TODO/`[[`.
+
 ## 2026-12-19 – Aplikacija: beta diskretna (bez oznake i banera)
 - **Tko:** coder · Mario: beta se ne ističe, izgleda kao proizvod u punom pogonu. Uklonjeni su oznaka "Beta" uz logo, baner o najavi naplate i "Beta: besplatno" na Registeru/dobrodošlici (neutralni tekstovi); u Postavkama > Pretplata cjenik je redovan uz jednu sitnu napomenu o besplatnom uvodnom razdoblju i najavi naplate 30 dana unaprijed, a umjesto gumba za plaćanje piše "Trenutno besplatno". `BETA_MODE` ponašanje je nepromijenjeno (besplatno, bez zaključavanja, sve funkcije, limit >= 600, `beta_free` na checkoutu). Superadmin i dalje vidi status "Beta". Commit `0be387d`.
 

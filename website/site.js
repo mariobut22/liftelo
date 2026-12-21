@@ -17,8 +17,8 @@
   var STORE_KEY = 'liftelo_site_lang'; // remembers the chosen language in this browser only (localStorage, no cookie)
   var d = document, root = d.documentElement;
   var META = {
-    hr: { title: 'Liftelo – aplikacija za održavanje dizala', desc: 'Liftelo je aplikacija za firme koje održavaju dizala: RMS servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom na jednom mjestu – s mobitela, bez papira.', ogd: 'RMS servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom na jednom mjestu – s mobitela, bez papira.', locale: 'hr_HR', alt: 'en_US' },
-    en: { title: 'Liftelo – elevator maintenance app', desc: 'Liftelo is an app for companies that maintain elevators: RMS service visits, interventions, work orders, faults and signed PDF reports in one place, from your phone, without paper.', ogd: 'RMS service visits, interventions, work orders, faults and signed PDF reports in one place, from your phone, without paper.', locale: 'en_US', alt: 'hr_HR' }
+    hr: { title: 'Liftelo – aplikacija za održavanje dizala', desc: 'Liftelo je aplikacija za firme koje održavaju dizala: redoviti servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom na jednom mjestu – s mobitela, bez papira.', ogd: 'Redoviti servisi, intervencije, radni nalozi, kvarovi i PDF izvještaji s potpisom na jednom mjestu – s mobitela, bez papira.', locale: 'hr_HR', alt: 'en_US' },
+    en: { title: 'Liftelo – elevator maintenance app', desc: 'Liftelo is an app for companies that maintain elevators: regular service visits, interventions, work orders, faults and signed PDF reports in one place, from your phone, without paper.', ogd: 'regular service visits, interventions, work orders, faults and signed PDF reports in one place, from your phone, without paper.', locale: 'en_US', alt: 'hr_HR' }
   };
 
   function setMeta(sel, attr, val) { var el = d.querySelector(sel); if (el) el.setAttribute(attr, val); }

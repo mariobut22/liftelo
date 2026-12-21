@@ -1,3 +1,4 @@
+import { LogoLockupDark } from '../components/Logo'
 import { useMemo, useState } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -110,7 +111,7 @@ function Register() {
       </div>
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-lg sm:p-8">
         <div className="mb-6 text-center">
-          <div className="text-2xl font-semibold text-slate-900">Liftelo</div>
+          <LogoLockupDark className="mx-auto h-11 w-auto" />
           <p className="mt-3 text-lg font-semibold text-slate-900" data-testid="register-value-line">
             {t(beta ? 'auth:register.valueLineBeta' : 'auth:register.valueLine')}
           </p>

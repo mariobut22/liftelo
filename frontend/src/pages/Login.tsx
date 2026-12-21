@@ -1,3 +1,4 @@
+import { LogoLockupDark } from '../components/Logo'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
@@ -100,7 +101,7 @@ function Login() {
       </div>
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-lg">
         <div className="mb-8 text-center">
-          <div className="text-2xl font-semibold text-slate-900">Liftelo</div>
+          <LogoLockupDark className="mx-auto h-11 w-auto" />
           <p className="mt-2 text-sm text-slate-500">{t('auth:login.signAccount')}</p>
         </div>
 
