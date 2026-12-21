@@ -3,6 +3,9 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-21 – Login i registracija: puni logo
+- **Tko:** Claude · `frontend/src/components/Logo.tsx` (novi `LogoLockupDark`), `pages/Login.tsx`, `pages/Register.tsx`. Umjesto teksta "Liftelo" na karticama prijave i registracije prikazuje se puni logo (ikona + wordmark, `/logo/liftelo-lockup.svg`). Samo vizualno, bez promjene logike. Testirati na staging.liftelo.app/login i /register.
+
 ## 2026-12-21 – Web: dorada hera (veći ekrani, diskretan redak) i puni logo
 - **Tko:** web-designer · `website/index.html`, `site.css`. Podebljani tamni blok "Za firme..." zamijenjen laganim sivim retkom ispod podnaslova ("Od 1 do neograničeno dizala. Bez IT-a, krećete isti dan." / EN). Tri ekrana aplikacije jako povećana: desktop ispod teksta u punoj širini (~280 px po ekranu umjesto ~160), mobitel scroll-snap niz unutar kontejnera (bez horizontalnog skrola stranice). Izvorni screenshotovi 560x1152 dovoljni su za prikaz. Puni logo (ikona + "Liftelo") sad je uvijek u headeru (i na 390 px) te veći u footeru. Cijene, pravne stranice i ostale sekcije nisu mijenjane. Deploy automatski (`website-deploy.yml`).
 
