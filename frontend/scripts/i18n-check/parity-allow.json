@@ -1,6 +1,7 @@
 {
   "_comment": "Identical en/hr values that are legitimately the same in both languages. Each entry needs a reason.",
   "identical": [
+    { "key": "superadmin:testMail", "reason": "Literal button label \"NO REPLY TEST MAIL\" required in both languages" },
     { "value": "Start", "reason": "Plan name (brand term, same in both languages)" },
     { "value": "Standard", "reason": "Plan name (brand term, same in both languages)" },
     { "value": "Premium", "reason": "Plan name (brand term, same in both languages)" },

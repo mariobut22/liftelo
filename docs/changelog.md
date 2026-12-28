@@ -3,6 +3,13 @@
 Najnovije na vrhu. Format unosa: **datum – naslov** · tko (agent) · što je novo/promijenjeno · kako se koristi · commit/PR.
 Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servisa dodaje unos u istom commitu.
 
+## 2026-12-28 – Superadmin: gumb "NO REPLY TEST MAIL"
+- **Tko:** coder
+- **Novo:** gumb na vrhu superadmin dashboarda (ispod naslova, desno) šalje testni e-mail ODMAH (bez outbox workera) preko istog SMTP-a i istog `SMTP_FROM` kao registracije/pozivnice, na e-mail adresu prijavljenog superadmina (čita se iz `users`, ništa hardkodirano). Endpoint `POST /api/superadmin/test-mail`, samo superadmin (403 inače), limit 1 slanje/30 s po superadminu (429 `test_mail_rate_limited`, u memoriji), audit `superadmin_test_mail` (maskirana adresa, from, messageId ili greška). Odgovor: `{ok, from, to (maskirano, npr. m***@gmail.com), messageId}` ili `{ok:false, code: smtp_not_configured|send_failed, error, from}` (HTTP 200; greška bez lozinki). Mail je HR+EN u Liftelo predlošku (`baseTemplate`) s uputom za "Prikaži original" (SPF/DKIM/DMARC).
+- **Kako se koristi:** staging.liftelo.app > prijava kao superadmin > klik "NO REPLY TEST MAIL" > toast "Poslano na ... s ..." ili stvarna SMTP greška. Test: `node backend/scripts/superadmin-test-mail-test.js` (mock, bez baze/SMTP-a). Bez migracija.
+- **Kod:** `backend/utils/superadminTestMail.js`, `routes/superadmin.js`, `utils/mailer.js` (`isSmtpConfigured`, `getSmtpFrom`), `frontend/src/pages/SuperadminDashboard.tsx`, `services/api.ts` (`sendSuperadminTestMail`), locale `superadmin.json`/`common.json` (en+hr).
+- **Commit:** (ovaj commit)
+
 ## 2026-12-21 – Login i registracija: puni logo
 - **Dorada:** u dark modu logo je bijeli (`liftelo-lockup-white.svg`), u light modu crni; `LogoLockupDark` prebacuje po `dark:` klasi.
 - **Tko:** Claude · `frontend/src/components/Logo.tsx` (novi `LogoLockupDark`), `pages/Login.tsx`, `pages/Register.tsx`. Umjesto teksta "Liftelo" na karticama prijave i registracije prikazuje se puni logo (ikona + wordmark, `/logo/liftelo-lockup.svg`). Samo vizualno, bez promjene logike. Testirati na staging.liftelo.app/login i /register.

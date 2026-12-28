@@ -8,6 +8,10 @@
     "adminPassword": "Admin password",
     "creating": "Creating..."
   },
+  "testMail": "NO REPLY TEST MAIL",
+  "testMailSending": "Sending...",
+  "testMailSent": "Sent to {{to}} from {{from}}",
+  "testMailFailed": "Sending failed: {{error}}",
   "createCompany": "Create company",
   "superadminDashboard": {
     "unableLoadCompanies": "Unable to load companies",
