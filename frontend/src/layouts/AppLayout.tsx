@@ -49,7 +49,6 @@ import ThemeMenuItems from '../components/ThemeMenuItems'
 import { onPaymentRequired, type PaymentRequiredKind } from '../services/billingEvents'
 import { MULTI_COMPANY_ENABLED } from '../config/features'
 import AccessDialog from '../components/billing/AccessDialog'
-import LegalAcceptanceDialog from '../components/legal/LegalAcceptanceDialog'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import OfflineBanner from '../components/offline/OfflineBanner'
@@ -740,8 +739,6 @@ function AppLayout() {
 
         <OfflineBanner />
         <InstallHint variant="banner" />
-
-        <LegalAcceptanceDialog />
 
         {accessDialogKind ? (
           <AccessDialog

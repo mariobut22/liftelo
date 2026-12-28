@@ -39,6 +39,7 @@ function Register() {
     google_account_inactive: t('auth:login.userAccountInactive'),
     signup_rate_limited: t('auth:register.googleSignupRateLimited'),
     signup_email_not_allowed: t('auth:register.googleSignupEmailNotAllowed'),
+    terms_required: t('auth:register.googleAcceptFirst'),
   }
   const oauthErrorMessage = oauthError ? oauthErrorByCode[oauthError] || t('auth:login.googleSignFailedTryAgain') : null
   const [companyName, setCompanyName] = useState('')
@@ -132,17 +133,25 @@ function Register() {
           </div>
         ) : null}
 
+        {termsEnabled ? (
+          <div className="mb-5" data-testid="register-consent">
+            <LegalConsent checked={acceptTerms} onChange={setAcceptTerms} />
+          </div>
+        ) : null}
+
         <div className="mb-5 space-y-3" data-testid="register-google">
           <button
             type="button"
+            disabled={termsEnabled && !acceptTerms}
             onClick={() => {
-              window.location.href = `/api/auth/google/start?mode=signup&lang=${encodeURIComponent(normalizeLanguage(i18n.language))}&return_to=${encodeURIComponent('/onboarding')}`
+              window.location.href = `/api/auth/google/start?mode=signup&lang=${encodeURIComponent(normalizeLanguage(i18n.language))}${termsEnabled ? '&accept_terms=1' : ''}&return_to=${encodeURIComponent('/onboarding')}`
             }}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 sm:py-2.5"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 sm:py-2.5"
           >
             <GoogleIcon />
             {t('auth:login.continueGoogle')}
           </button>
+          {termsEnabled ? null : (
           <p className="text-center text-xs text-slate-500">
             <Trans
               i18nKey="auth:register.googleTermsNotice"
@@ -152,6 +161,7 @@ function Register() {
               }}
             />
           </p>
+          )}
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t border-slate-200" />
@@ -259,8 +269,6 @@ function Register() {
               onChange={(event) => setHoneypot(event.target.value)}
             />
           </div>
-
-          {termsEnabled ? <LegalConsent checked={acceptTerms} onChange={setAcceptTerms} /> : null}
 
           {error ? (
             <div role="alert" data-testid="register-error" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-600">

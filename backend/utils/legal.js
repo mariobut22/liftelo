@@ -5,8 +5,11 @@ const db = require('../db');
 // effective date of the published pages (e.g. '2026-12-01'): every user is then asked to accept again on the next login.
 // (Drafts: docs/legal-drafts/. Go-live steps: docs/release-checklist.md.)
 const LEGAL_VERSIONS = Object.freeze({
-  terms: '2026-11-draft',
-  privacy: '2026-11-draft',
+  terms: '2026-12-28',
+  privacy: '2026-12-28',
+  // Explicit BETA notice ("as is", no registered legal entity, own responsibility, keep copies). Stored as its own
+  // document row in legal_acceptances (document is VARCHAR(20), so no migration needed).
+  beta: '2026-12-28',
 });
 
 const LEGAL_DOCUMENTS = Object.freeze(Object.keys(LEGAL_VERSIONS));

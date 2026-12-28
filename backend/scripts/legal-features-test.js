@@ -165,7 +165,7 @@ async function main() {
 
   r = await api('GET', '/api/legal/status', { cookie: cAdminA });
   check('ON: status reports enabled:true and both documents required', r.status === 200 && r.body.enabled === true
-    && JSON.stringify(r.body.required) === JSON.stringify(['terms', 'privacy']), JSON.stringify(r.body));
+    && JSON.stringify(r.body.required) === JSON.stringify(['terms', 'privacy', 'beta']), JSON.stringify(r.body));
   check('existing user that never accepted needs acceptance', r.status === 200 && r.body.needs_acceptance === true
     && r.body.versions.terms === LEGAL_VERSIONS.terms && r.body.accepted.terms === false, JSON.stringify(r.body));
 
@@ -176,18 +176,18 @@ async function main() {
   r = await api('POST', '/api/legal/accept', { cookie: cAdminA, json: { accept: true } });
   check('accept -> needs_acceptance false', r.status === 200 && r.body.needs_acceptance === false, JSON.stringify(r.body));
   let rows = await acceptances(adminA.id);
-  check('one row per document with the current version and method prompt', rows.length === 2
+  check('one row per document with the current version and method prompt', rows.length === 3
     && rows.every((x) => x.version === LEGAL_VERSIONS[x.document] && x.method === 'prompt' && x.company_id === A), JSON.stringify(rows));
   r = await api('POST', '/api/legal/accept', { cookie: cAdminA, json: { accept: true } });
-  check('accepting again records nothing new', (await acceptances(adminA.id)).length === 2);
+  check('accepting again records nothing new', (await acceptances(adminA.id)).length === 3);
   const stored = (await q('SELECT * FROM legal_acceptances LIMIT 1'))[0];
   check('no IP / user agent stored (data minimal)', !Object.keys(stored).some((k) => /ip|agent/i.test(k)), Object.keys(stored).join(','));
 
   await q("UPDATE legal_acceptances SET version = 'old-version' WHERE user_id = ? AND document = 'terms'", [adminA.id]);
   r = await api('GET', '/api/legal/status', { cookie: cAdminA });
-  check('new document version -> acceptance needed again', r.body.needs_acceptance === true && r.body.accepted.terms === false && r.body.accepted.privacy === true);
+  check('new document version -> acceptance needed again', r.body.needs_acceptance === true && r.body.accepted.terms === false && r.body.accepted.privacy === true && r.body.accepted.beta === true);
   r = await api('POST', '/api/legal/accept', { cookie: cAdminA, json: { accept: true } });
-  check('re-acceptance adds only the changed document', r.body.needs_acceptance === false && (await acceptances(adminA.id)).length === 3);
+  check('re-acceptance adds only the changed document', r.body.needs_acceptance === false && (await acceptances(adminA.id)).length === 4);
 
   await q("UPDATE company_subscriptions SET status = 'suspended' WHERE company_id = ?", [A]);
   r = await api('GET', '/api/legal/status', { cookie: cTechA });
@@ -209,7 +209,7 @@ async function main() {
   check('signup with accept_terms -> 201', r.status === 201, JSON.stringify(r.body));
   const su = (await q('SELECT id, company_id FROM users WHERE email = ?', [`s1-${tag}@legal.test`]))[0];
   rows = await acceptances(su.id);
-  check('signup stored both acceptances (method signup, company id, current versions)', rows.length === 2
+  check('signup stored both acceptances (method signup, company id, current versions)', rows.length === 3
     && rows.every((x) => x.method === 'signup' && x.company_id === su.company_id && x.version === LEGAL_VERSIONS[x.document]), JSON.stringify(rows));
 
   // invitation accept (new account)
@@ -228,7 +228,7 @@ async function main() {
   r = await api('POST', '/api/invitations/accept', { json: { token: tok, password: 'Invite-pass-1', accept_terms: true } });
   check('invitation accept with accept_terms -> 200', r.status === 200, JSON.stringify(r.body));
   rows = await acceptances(r.body.id);
-  check('invitation accept stored acceptances (method invitation)', rows.length === 2 && rows.every((x) => x.method === 'invitation' && x.company_id === A));
+  check('invitation accept stored acceptances (method invitation)', rows.length === 3 && rows.every((x) => x.method === 'invitation' && x.company_id === A));
 
   // invitation for an already existing account: no terms needed (existing accounts see the in-app dialog)
   const tok2 = await invite(techA.email);
@@ -242,7 +242,7 @@ async function main() {
   check('activation without accept_terms -> 400', r.status === 400 && r.body.code === 'terms_required');
   r = await api('POST', '/api/auth/set-password', { json: { token: actTok, password: 'Activate-pass-1', accept_terms: true } });
   rows = await acceptances(au.insertId);
-  check('activation with accept_terms -> 200 and recorded (method activation)', r.status === 200 && rows.length === 2 && rows[0].method === 'activation', JSON.stringify(r.body));
+  check('activation with accept_terms -> 200 and recorded (method activation)', r.status === 200 && rows.length === 3 && rows[0].method === 'activation', JSON.stringify(r.body));
 
 
   // =====================================================================================================
@@ -272,7 +272,7 @@ async function main() {
   check('OFF: nothing recorded when accept_terms was not sent', (await acceptances(o1.id)).length === 0);
   r = await api('POST', '/api/signup', { json: offBody(`o2-${tag}@legal.test`, { accept_terms: true }) });
   const o2 = (await q('SELECT id FROM users WHERE email = ?', [`o2-${tag}@legal.test`]))[0];
-  check('OFF: signup with accept_terms:true still works and records the acceptance', r.status === 201 && (await acceptances(o2.id)).length === 2);
+  check('OFF: signup with accept_terms:true still works and records the acceptance', r.status === 201 && (await acceptances(o2.id)).length === 3);
   r = await api('POST', '/api/signup', { json: offBody(`o3-${tag}@legal.test`, { accept_terms: 'no' }) });
   check('OFF: junk accept_terms value is ignored (201, nothing recorded)', r.status === 201);
 
@@ -288,7 +288,7 @@ async function main() {
   check('OFF: activation recorded nothing', (await acceptances(oau.insertId)).length === 0);
 
   r = await api('POST', '/api/legal/accept', { cookie: cOff, json: { accept: true } });
-  check('OFF: POST /api/legal/accept still records when sent (200, enabled:false)', r.status === 200 && r.body.enabled === false && (await acceptances(offUser.id)).length === 2, JSON.stringify(r.body));
+  check('OFF: POST /api/legal/accept still records when sent (200, enabled:false)', r.status === 200 && r.body.enabled === false && (await acceptances(offUser.id)).length === 3, JSON.stringify(r.body));
   await q("UPDATE company_subscriptions SET status = 'suspended' WHERE company_id = ?", [A]);
   r = await api('GET', '/api/legal/status', { cookie: cOff });
   check('OFF + locked company: status still readable', r.status === 200 && r.body.needs_acceptance === false);

@@ -582,8 +582,8 @@ function resolve(method, url, scenario) {
   if (p === '/legal/config') return legalFail ? { __status: 500, body: { error: 'boom' } } : { acceptance_enabled: legalEnabled }
   if (p === '/legal/status' || (method === 'POST' && p === '/legal/accept')) {
     if (method === 'POST') legalNeeded = false
-    if (!legalEnabled) return { enabled: false, required: [], versions: { terms: '2026-11-draft', privacy: '2026-11-draft' }, accepted: { terms: !legalNeeded, privacy: !legalNeeded }, needs_acceptance: false }
-    return { enabled: true, required: legalNeeded ? ['terms', 'privacy'] : [], versions: { terms: '2026-11-draft', privacy: '2026-11-draft' }, accepted: { terms: !legalNeeded, privacy: !legalNeeded }, needs_acceptance: legalNeeded }
+    if (!legalEnabled) return { enabled: false, required: [], versions: { terms: '2026-12-28', privacy: '2026-12-28', beta: '2026-12-28' }, accepted: { terms: !legalNeeded, privacy: !legalNeeded, beta: !legalNeeded }, needs_acceptance: false }
+    return { enabled: true, required: legalNeeded ? ['terms', 'privacy', 'beta'] : [], versions: { terms: '2026-12-28', privacy: '2026-12-28', beta: '2026-12-28' }, accepted: { terms: !legalNeeded, privacy: !legalNeeded, beta: !legalNeeded }, needs_acceptance: legalNeeded }
   }
   if (p === '/company/export/check') return exportState
   if (p === '/billing/current') return billing

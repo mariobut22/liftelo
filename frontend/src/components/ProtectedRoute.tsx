@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { Navigate, useLocation } from 'react-router-dom'
 
+import LegalAcceptanceDialog from './legal/LegalAcceptanceDialog'
 import { readReturnTo } from '../lib/returnTo'
 import useAuthStore from '../store/authStore'
 
@@ -51,7 +52,13 @@ function ProtectedRoute({ children }: ProtectedRouteProps) {
     return <Navigate to={readReturnTo(location.state) ?? '/dashboard/home'} replace />
   }
 
-  return children
+  // Blocking Terms / Privacy / BETA acceptance for EVERY signed-in page (also superadmin and onboarding); sign-out stays possible.
+  return (
+    <>
+      {children}
+      <LegalAcceptanceDialog />
+    </>
+  )
 }
 
 export default ProtectedRoute

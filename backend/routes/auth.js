@@ -5,7 +5,7 @@ const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 const fetch = require('node-fetch');
 const { logAudit } = require('../utils/auditLog');
-const { recordAcceptances, termsRequiredButMissing, shouldRecordAcceptance } = require('../utils/legal');
+const { recordAcceptances, termsRequiredButMissing, shouldRecordAcceptance, isAcceptanceEnabled } = require('../utils/legal');
 const { checkRoleCapacity } = require('../utils/subscriptions');
 const { getUserIdentities } = require('../utils/identities');
 const { establishSessionForUser } = require('../utils/sessionAuth');
@@ -328,6 +328,11 @@ router.get('/google/start', async (req, res) => {
     const returnTo = sanitizeReturnTo(req.query.return_to);
     const signupMode = req.query.mode === 'signup';
     const signupLang = req.query.lang === 'hr' || req.query.lang === 'en' ? req.query.lang : null;
+
+    // Register-initiated Google sign-up needs the explicit acceptance (Terms, Privacy, BETA notice) when the switch is on.
+    if (signupMode && isAcceptanceEnabled() && req.query.accept_terms !== '1') {
+      return redirectToApp(res, config.appUrl, '/register', { oauth_error: 'terms_required' });
+    }
 
     req.session.oauth_google = {
       state,
