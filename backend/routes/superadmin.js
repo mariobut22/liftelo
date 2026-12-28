@@ -6,6 +6,7 @@ const { handlers, getCompanyDetail, parseId } = require('../utils/superadminActi
 const { logAudit } = require('../utils/auditLog');
 const monitoring = require('../utils/superadminMonitoring');
 const purgeHandlers = require('../utils/superadminPurge');
+const superadminTestMail = require('../utils/superadminTestMail');
 
 const router = express.Router();
 
@@ -18,6 +19,9 @@ const requireSuperadmin = (req, res, next) => {
 };
 
 router.use(requireSuperadmin);
+
+// Direct (non-outbox) test e-mail to the logged-in superadmin; 1 per 30 s per superadmin.
+router.post('/test-mail', superadminTestMail.createHandler());
 
 // Overview of all companies from the real billing tables (see utils/superadminOverview.js for the payload).
 const { getProfilesByCompany } = require('../utils/companySignupProfile');

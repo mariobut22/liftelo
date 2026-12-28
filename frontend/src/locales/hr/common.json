@@ -178,6 +178,8 @@
     "generic": "Nešto je pošlo po zlu, pokušajte ponovno.",
     "network": "Poslužitelj nije dostupan. Provjerite vezu i pokušajte ponovno.",
     "codes": {
+      "no_email": "Ovaj superadmin račun nema e-mail adresu.",
+      "test_mail_rate_limited": "Pričekajte prije novog testnog maila.",
       "account_disabled": "Ovaj račun je onemogućen. Obratite se administratoru.",
       "account_not_active": "Ovaj račun još nije aktivan.",
       "already_anonymized": "Osobni podaci ovog korisnika već su izbrisani.",

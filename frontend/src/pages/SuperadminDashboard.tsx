@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Building2, ChevronRight, ClipboardList, Clock, LogOut, Plus, Search, ShieldCheck, Users, Wallet, Wrench, X, type LucideIcon } from 'lucide-react'
+import { Building2, ChevronRight, ClipboardList, Clock, LogOut, Mail, Plus, Search, ShieldCheck, Users, Wallet, Wrench, X, type LucideIcon } from 'lucide-react'
 
-import { API_BASE_URL, getSuperadminCompanies, getSuperadminStats } from '../services/api'
+import { toast } from 'sonner'
+import { API_BASE_URL, getSuperadminCompanies, getSuperadminStats, sendSuperadminTestMail } from '../services/api'
 import type { SuperadminCompanyRow, SuperadminStats } from '../types/superadmin'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
@@ -75,6 +76,7 @@ function SuperadminDashboard() {
   const [error, setError] = useState<string | null>(null)
   const [statsError, setStatsError] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
+  const [testMailSending, setTestMailSending] = useState(false)
   const [year, setYear] = useState(() => new Date().getFullYear())
   const [month, setMonth] = useState<number | 'all'>('all')
   const [now, setNow] = useState(() => Date.now()) // refreshed whenever the companies are (re)loaded
@@ -86,6 +88,22 @@ function SuperadminDashboard() {
   const statusLabel = useOverviewStatusLabel()
   const { formatNumber } = useFormat()
   const logout = useAuthStore((state) => state.logout)
+  const handleTestMail = async () => {
+    setTestMailSending(true)
+    try {
+      const result = await sendSuperadminTestMail()
+      if (result.ok) {
+        toast.success(t('superadmin:testMailSent', { to: result.to ?? '', from: result.from ?? '' }))
+      } else {
+        // Diagnostic tool: the real SMTP error text (no secrets, sanitized by the backend) is shown on purpose.
+        toast.error(t('superadmin:testMailFailed', { error: result.error ?? '' }))
+      }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t('common:apiErrors.generic'))
+    } finally {
+      setTestMailSending(false)
+    }
+  }
   const handleLogout = async () => {
     try {
       await fetch(`${API_BASE_URL}/api/logout`, {
@@ -270,6 +288,13 @@ function SuperadminDashboard() {
               {t('common:actions.signOut')}
             </Button>
           </div>
+        </div>
+
+        <div className="flex justify-end">
+          <Button variant="outline" size="sm" onClick={handleTestMail} disabled={testMailSending} data-testid="superadmin-test-mail" className="max-sm:h-11 max-sm:w-full">
+            <Mail className="h-4 w-4" aria-hidden="true" />
+            {testMailSending ? t('superadmin:testMailSending') : t('superadmin:testMail')}
+          </Button>
         </div>
 
         <div className="sticky top-0 z-20 -mx-4 border-b border-zinc-200 bg-zinc-50/95 px-4 backdrop-blur sm:-mx-6 sm:px-6" data-testid="superadmin-tabbar">

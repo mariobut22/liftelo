@@ -8,6 +8,10 @@
     "adminPassword": "Lozinka administratora",
     "creating": "Kreiranje..."
   },
+  "testMail": "NO REPLY TEST MAIL",
+  "testMailSending": "Šaljem...",
+  "testMailSent": "Poslano na {{to}} s {{from}}",
+  "testMailFailed": "Slanje nije uspjelo: {{error}}",
   "createCompany": "Kreiraj tvrtku",
   "superadminDashboard": {
     "unableLoadCompanies": "Učitavanje tvrtki nije uspjelo",

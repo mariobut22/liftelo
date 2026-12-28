@@ -35,4 +35,7 @@ async function sendMail({ to, subject, html, text }) {
   });
 }
 
-module.exports = { sendMail };
+const isSmtpConfigured = () => Boolean(transporter);
+const getSmtpFrom = () => smtpFrom;
+
+module.exports = { sendMail, isSmtpConfigured, getSmtpFrom };

@@ -178,6 +178,8 @@
     "generic": "Something went wrong, please try again.",
     "network": "Could not reach the server. Check your connection and try again.",
     "codes": {
+      "no_email": "This superadmin account has no e-mail address.",
+      "test_mail_rate_limited": "Please wait before sending another test mail.",
       "account_disabled": "This account has been disabled. Contact your administrator.",
       "account_not_active": "This account is not active yet.",
       "already_anonymized": "This user's personal data has already been erased.",

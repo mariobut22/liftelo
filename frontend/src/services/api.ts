@@ -308,6 +308,14 @@ export function purgeUser(body: { email: string; reason: string; password: strin
   return apiFetch<{ success: boolean; rows_total: number }>('/api/superadmin/users/purge', { method: 'POST', body: JSON.stringify(body) })
 }
 
+/** Sends one direct test e-mail to the logged-in superadmin. SMTP problems come back as ok:false with the real error text. */
+export function sendSuperadminTestMail() {
+  return apiFetch<{ ok: boolean; from?: string; to?: string; messageId?: string | null; error?: string; code?: string }>(
+    '/api/superadmin/test-mail',
+    { method: 'POST' }
+  )
+}
+
 export function createSuperadminCompany(payload: {
   name: string
   admin_email: string
