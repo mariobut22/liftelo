@@ -10,6 +10,9 @@ Pravilo: svaka promjena koda/baze/workflowa/servera/env varijabli/vanjskih servi
 - **Kod:** `backend/utils/superadminTestMail.js`, `routes/superadmin.js`, `utils/mailer.js` (`isSmtpConfigured`, `getSmtpFrom`), `frontend/src/pages/SuperadminDashboard.tsx`, `services/api.ts` (`sendSuperadminTestMail`), locale `superadmin.json`/`common.json` (en+hr).
 - **Commit:** (ovaj commit)
 
+## 2026-12-28 – Web: lokacija servera upisana (Frankfurt, DigitalOcean preko Cloudwaysa)
+- **Tko:** Claude · `website/privatnost.html`, `privacy.html`, `obrada-podataka.html`, `dpa.html`, `podizvrsitelji.html`, `subprocessors.html`, `index.html` (FAQ). "Navodi se na zahtjev" zamijenjeno s: infrastruktura DigitalOcean, podatkovni centar Frankfurt (Njemačka, EU), preko Cloudways Ltd. (Malta). Izvor: Cloudways popis servera (Mario, screenshot). Odvjetnik neka potvrdi formulaciju (DigitalOcean LLC je američka tvrtka: SCC/DPF napomena u Privatnosti ostaje). Deploy automatski (`website-deploy.yml`).
+
 ## 2026-12-21 – Login i registracija: puni logo
 - **Dorada:** u dark modu logo je bijeli (`liftelo-lockup-white.svg`), u light modu crni; `LogoLockupDark` prebacuje po `dark:` klasi.
 - **Tko:** Claude · `frontend/src/components/Logo.tsx` (novi `LogoLockupDark`), `pages/Login.tsx`, `pages/Register.tsx`. Umjesto teksta "Liftelo" na karticama prijave i registracije prikazuje se puni logo (ikona + wordmark, `/logo/liftelo-lockup.svg`). Samo vizualno, bez promjene logike. Testirati na staging.liftelo.app/login i /register.
